@@ -56,7 +56,7 @@ Python 3.10+ is recommended.
 cd experiments/01_parameter_identifiability
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[test]"
+pip install -e ".[test,prosail]"
 ```
 
 The `prosail` package is required for forward simulations. The core utilities and tests do not require PROSAIL to be installed.
@@ -90,7 +90,7 @@ Outputs:
 - **B — LAI confounding:** Cw, Cab and LAI vary; retrieval initially estimates Cw/Cab while nuisance parameters are held at nominal values. This intentionally tests model mismatch/confounding.
 - **C — full nuisance variation:** all configured nuisance parameters vary. Interpret results as a stress test of two-target retrieval, not as proof that all nuisance effects have been solved.
 
-The current implementation generates the full-nuisance synthetic design and reports retrieval performance using a fixed-nuisance inverse model. It is a baseline diagnostic, not a final inversion algorithm. A follow-up should compare fixed-nuisance, constrained nuisance profiling and independent LAI information.
+The current implementation generates the selected synthetic design and directly inverts every spectrum using a fixed-nuisance inverse model. This is a baseline diagnostic, not a learned model or final inversion algorithm. A follow-up should compare fixed-nuisance, constrained nuisance profiling and independent LAI information.
 
 ## Interpretation and limitations
 
