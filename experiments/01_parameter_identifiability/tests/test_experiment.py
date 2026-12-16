@@ -29,7 +29,7 @@ def test_load_srf_and_convolve(tmp_path):
 def test_srf_rejects_missing_band(tmp_path):
     path = tmp_path / "srf.csv"
     pd.DataFrame(
-        {"band": ["B2"], "wavelength_nm": [1.0], "response": [1.0]}
+        {"band": ["B2", "B2"], "wavelength_nm": [1.0, 2.0], "response": [1.0, 1.0]}
     ).to_csv(path, index=False)
     with pytest.raises(ValueError, match="missing"):
         load_srf(path, expected_bands=["B2", "B3"])
