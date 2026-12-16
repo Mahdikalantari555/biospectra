@@ -24,7 +24,7 @@ The active thesis direction includes two distinct targets: local sugarcane leaf 
 - Method comparison matrix: method_matrix.csv
 - Full-text access catalogue: full_text_catalog.md
 - Physics-guided deep-learning / data-assimilation comparators: physics_guided_method_addendum.md
-- BibTeX references: references.bib
+- BibTeX references: references.bib\n- Recent temporal, transfer and local LSM review: time_series_transfer_lsm_review.md
 
 An interactive SciSpace table was also generated during this research session with extracted comparison columns.
 
