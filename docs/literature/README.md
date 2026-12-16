@@ -14,6 +14,10 @@ The first implementation should not be a deep neural network, Transformer, or la
 
 No field measurements are assumed to be available. Synthetic recovery is a diagnostic of identifiability under the selected forward model, not field validation.
 
+## Current thesis alignment
+
+The active thesis direction includes two distinct targets: local sugarcane leaf sheath moisture (LSM) and leaf equivalent water thickness (EWT/Cw). See ../research_plan_water_retrieval.md, ../prosail_guide.md and ../datasets_water_retrieval.md. The 2020 LSM field dataset in Hajeb et al. (2023) is available on request; LSM is not EWT validation. Temporal crop-trait archetypes are covered by Yin et al. (2025), and physics-constrained Sentinel-2 inversion by Zérah et al. (2024).
+
 ## Literature package
 
 - Research synthesis: research_synthesis.md
