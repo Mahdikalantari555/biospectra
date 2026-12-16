@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biospectra-experiment-01"
+version = "0.1.0"
+description = "Synthetic PROSAIL identifiability experiment for Sentinel-2 Cw and Cab retrieval"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+prosail = ["prosail>=2.0"]
+test = ["pytest>=7.4"]
+
+[tool.setuptools]
+py-modules = ["experiment"]
+package-dir = {"" = "src"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
