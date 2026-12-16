@@ -139,7 +139,11 @@ def identifiability_diagnostics(jacobian: np.ndarray) -> dict:
     singular = np.linalg.svd(jac, compute_uv=False)
     tol = (singular[0] * max(jac.shape) * np.finfo(float).eps) if len(singular) else 0.0
     rank = int(np.sum(singular > tol))
-    condition = float(singular[0] / singular[-1]) if len(singular) and singular[-1] > 0 else float("inf")
+    condition = (
+        float(singular[0] / singular[-1])
+        if len(singular) and singular[-1] > 0
+        else None
+    )
     return {
         "absolute_column_correlation": float(abs(corr[0, 1])) if jac.shape[1] >= 2 else None,
         "signed_column_correlation": float(corr[0, 1]) if jac.shape[1] >= 2 else None,
@@ -147,6 +151,7 @@ def identifiability_diagnostics(jacobian: np.ndarray) -> dict:
         "singular_values": singular.tolist(),
         "rank": rank,
         "condition_number": condition,
+        "condition_number_is_infinite": condition is None,
         "column_norms": norms.tolist(),
     }
 
