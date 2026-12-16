@@ -262,11 +262,11 @@ def retrieval_benchmark(
     rng = np.random.default_rng(seed)
     reflectance_cols = [f"R_{band}" for band in srf]
     matrix = data[reflectance_cols].to_numpy(dtype=float)
-    indices = rng.permutation(len(data))
-    split = max(1, int(0.7 * len(data)))
-    train_idx, test_idx = indices[:split], indices[split:]
+    # This is direct nonlinear inversion, not a trained model or LUT.
+    # Every generated synthetic case is evaluated; there is no train/test split.
+    test_idx = np.arange(len(data))
     if len(test_idx) == 0:
-        raise ValueError("Not enough samples for a held-out test set.")
+        raise ValueError("No synthetic cases were supplied.")
     nominal = DEFAULT_FIXED.copy()
     bounds = [PARAMETER_RANGES[name] for name in TARGETS]
     lower = np.array([x[0] for x in bounds])
@@ -295,8 +295,8 @@ def retrieval_benchmark(
     estimates = np.asarray(estimates)
     truths = np.asarray(truths)
     return {
-        "n_train": int(len(train_idx)),
-        "n_test": int(len(test_idx)),
+        "n_synthetic_cases": int(len(data)),
+        "n_retrieved": int(len(test_idx)),
         "noise_std_reflectance": float(noise_std),
         "Cw": {
             "MAE": float(np.mean(np.abs(estimates[:, 0] - truths[:, 0]))),
