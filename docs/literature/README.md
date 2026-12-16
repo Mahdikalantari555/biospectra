@@ -19,6 +19,7 @@ No field measurements are assumed to be available. Synthetic recovery is a diagn
 - Research synthesis: research_synthesis.md
 - Method comparison matrix: method_matrix.csv
 - Full-text access catalogue: full_text_catalog.md
+- Physics-guided deep-learning / data-assimilation comparators: physics_guided_method_addendum.md
 - BibTeX references: references.bib
 
 An interactive SciSpace table was also generated during this research session with extracted comparison columns.
