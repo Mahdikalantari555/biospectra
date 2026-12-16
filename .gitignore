@@ -1,0 +1,7 @@
+# Ignore PDF files
+*.pdf
+
+# Ignore any .gitignore itself
+!.gitignore
+
+# Keep the repo lightweight - only text and code
