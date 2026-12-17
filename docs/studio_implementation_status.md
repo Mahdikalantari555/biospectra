@@ -1,35 +1,55 @@
 # BioSpectra Studio implementation status
 
-**Current milestone:** Phase 1 — scientific backend foundation and first UI shell.
+**Current milestone:** Complete — all phases of
+`openspec/changes/build-biospectra-studio` implemented, tested and documented.
 
-## Implemented
+## What exists today
 
-- Python package skeleton and local FastAPI application.
-- Typed 15-parameter PROSPECT-D + 4SAIL registry with units, default values, model groups,
-  physical guardrails and `free` / `fixed` / `bounded` / `prior` modes.
-- Lazy adapter targeting upstream `prosail==2.0.5` with explicit PROSPECT-D selection.
-- Spectral-response-function CSV loader and weighted band convolution.
-- Health, parameter-registry and forward-model API endpoints.
-- TypeScript/Vite Persian RTL interface with green/black theme, parameter sliders,
-  220 ms debounced updates, connection state and spectrum plot.
-- Tests for registry validation, SRF convolution, API contracts and mocked model adapter.
+- **`studio-app/backend/`** — FastAPI application (`/api/v1`) with the full
+  science stack: PROSPECT-D + 4SAIL adapter (`prosail==2.0.5`, pinned),
+  unit-aware 15-parameter registry (`free`/`fixed`/`bounded`/`prior`),
+  SRF ingestion/validation/convolution with authority labels, weighted
+  inversion (LUT/local/hybrid/DE/anneal) with diagnostics, uncertainty lab
+  (sensitivity, conditioning, correlations, multi-start, profile likelihood),
+  seeded experiment designs (noise/LHS/algorithms/multistart/sweep) with
+  reproducible manifests, tiled GeoTIFF processing with masks/preview/status
+  outputs, job lifecycle
+  (`queued/running/succeeded/failed/cancelled` with progress, logs,
+  cooperative cancel), run persistence and artifact exports.
+- **`studio-app/frontend/`** — Vite + strict TypeScript, Persian RTL
+  green/dark UI, hash router with six views (workbench, synthetic,
+  uncertainty, experiments, satellite, results), registry-driven parameter
+  controls with mode-specific constraints, inline-SVG charts, 250 ms
+  debounce with sequence-token race safety, job progress/logs, artifact
+  downloads.
+- **`studio-app/tests/`** — integration workflow + scientific synthetic
+  recovery suites (13 tests) in addition to the 112 backend tests.
+- **`studio-app/docs/`** — architecture, endpoint reference, Persian usage
+  guide, test strategy; `studio-app/README.md` quick start.
 
-## Important limitations
+## Verification (final pass)
 
-- The upstream `prosail` package declares GPLv3. It is an optional dependency and is not
-  vendored. Distribution compatibility has not been approved; see `prosail_engine_decision.md`.
-- No official Sentinel-2 SRF file has yet been added. The SRF loader accepts the documented
-  `band,wavelength_nm,response` format but scientific convolution awaits official curves.
-- The real upstream PROSAIL package was not installed in the implementation environment.
-  Adapter behavior was tested with a mocked module; a real forward-model integration test is
-  still required after the dependency/license decision.
-- Raster processing, inversion algorithms, uncertainty diagnostics and automated experiments
-  are not implemented yet.
+- `studio-app/backend/.venv/bin/pytest -q` → **112 passed**
+- `.venv/bin/python -m pytest ../tests -q` → **13 passed**
+- `studio-app/frontend`: `tsc -b` (strict, no errors) + `vite build` ✓
+- Live smoke through the Vite proxy: health → forward → synthetic →
+  inversion (recovery cab 55.09 / lai 4.46 vs truth 55 / 4.5) → exports →
+  diagnostics → multi-start → experiment + manifest reconstruction; raster
+  upload → inspect → tiled process (preview cap honoured, masked pixel
+  counted) → manifest with source CRS/transform → output GeoTIFF verified
+  (EPSG:32639, 10 m transform, nodata −9999, 32×32).
 
-## Verification (initial implementation pass)
+## Standing limitations (unchanged)
 
-- Backend: `PYTHONPATH=src pytest -q` — **15 passed**.
-- Backend syntax: `python -m compileall -q src tests` — **passed**.
-- Frontend: `tsc --noEmit` — **passed** with TypeScript 5.8.3.
-- Vite production build — **not run**; frontend npm dependencies have not been installed in this environment.
-- Real PROSAIL execution — **not run**; only the adapter contract was verified with a mocked `prosail` module.
+- The upstream `prosail` package declares **GPLv3**; it is an optional,
+  non-vendored dependency pinned at 2.0.5. Distribution compatibility is
+  still undecided — see `prosail_engine_decision.md`.
+- The only built-in SRF is the **exploratory** Gaussian Sentinel-2
+  approximation (`sentinel2-gaussian-exploratory`); production retrievals
+  must import official tabulated SRFs. Outputs derived from exploratory SRFs
+  carry warnings and `authority: exploratory` in their manifests.
+- Synthetic recovery is a **software test only**
+  (`claim_level: synthetic-recovery-software-test`); uncertainty outputs are
+  method-specific local diagnostics, never a posterior. No synthetic-to-real
+  validation is claimed anywhere.
+- The six historical snapshots under `studio/` remain untouched.
