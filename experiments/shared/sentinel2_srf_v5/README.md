@@ -62,3 +62,21 @@ Point the experiment CLI at these files, e.g.:
 Do not mix satellites; B2–B8/B8A keep their native band definitions and the
 per-detector spread is available for the SRF-uncertainty component of
 Experiment 03.
+
+## Per-detector spread (for Experiment 03 uncertainty)
+
+Measured from `isrf_per_detector_s2*_v1.npz` (12 detectors per band):
+
+| Band | S2A area CV / centroid std | S2B | S2C |
+|------|----------------------------|-----|-----|
+| B2 | 2.72 % / 0.48 nm | 3.29 % / 0.51 nm | 2.34 % / 0.58 nm |
+| B5 | 2.25 % / 0.11 nm | 2.86 % / 0.25 nm | 2.82 % / 0.17 nm |
+| B8 | 0.93 % / 0.33 nm | 2.62 % / 0.47 nm | 2.83 % / 0.57 nm |
+| B11 | 1.16 % / 2.51 nm | 0.45 % / 1.85 nm | 0.64 % / 0.88 nm |
+| B12 | 0.45 % / 1.72 nm | 1.31 % / 1.49 nm | 1.19 % / 1.56 nm |
+
+The per-detector `AV` curve equals the xlsx V5 average curve to 0.0 exactly
+(max abs difference across 3 satellites × 10 bands). Note the raw mean of the
+12 detector curves is not the published AV (detectors are peak-normalised, not
+area-normalised), so treat per-detector curves as a *relative-shape spread*
+perturbation, not an additive uncertainty on the average SRF.
