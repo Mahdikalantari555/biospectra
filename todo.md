@@ -22,8 +22,9 @@ The active plan and acceptance criteria are documented in
 - [Experiment scales and practical guidance (Persian)](docs/scientific_audit/03_experiment_scales_fa.md)
 - [Sentinel-2 SRF sources and conversion (source files supplied separately)](data/sentinel2_srf/README.md)
 - [SRF and experiment follow-up](docs/scientific_audit/04_srf_followup.md)
+- [Experiment-focused scientific assessment and new results](docs/scientific_audit/05_experiment_audit.md)
 
-The clean-checkout audit identified blockers; the original plan baseline was not available in the supplied shallow checkout. None of the A–F acceptance gates is claimed complete.
+New forward-invariant checks, a paired structural-mismatch experiment, and an exploratory measured-leaf check are recorded. The clean-checkout audit identified blockers; the original plan baseline was not available in the supplied shallow checkout. The original acceptance gates remain open where independent verification, provenance, validation or review is missing; SugarcaneRTM-specific work is deferred.
 
 ## Rules
 
