@@ -25,7 +25,7 @@
 </section>
 <section id="calculator"><div class="heading"><small>03 / محاسبه‌گر آموزشی</small><h2>تبدیل Leaf EWT به CWC</h2><p>این ابزار فقط تبدیل واحد و مقیاس‌گذاری فیزیکی را نشان می‌دهد؛ خروجی آن از تصویر Sentinel‑2 یا PROSAIL بازیابی نشده است.</p></div>
 <div class="inv-card"><div class="inv-controls"><div><label for="cw">Leaf EWT / Cw (g cm⁻²)</label><input id="cw" type="range" min="0.002" max="0.060" step="0.001" value="0.015"><output id="cwout" class="inv-value">0.015</output></div><div><label for="lai">LAI (m² leaf m⁻² ground)</label><input id="lai" type="range" min="0.2" max="8" step="0.1" value="3"><output id="laiout" class="inv-value">3.0</output></div></div>
-<div class="inv-result"><div>ضخامت معادل آب برگ</div><output id="mmout" class="inv-value">0.15 mm</output><div>آب برگ مقیاس‌شده بر سطح زمین (با فرض برگ‌های مدل‌شده)</div><output id="c wcout" class="inv-value">0.45 kg m⁻²</output><small>رابطه: CWC (kg m⁻²) = 10 × Cw (g cm⁻²) × LAI</small></div>
+<div class="inv-result"><div>ضخامت معادل آب برگ</div><output id="mmout" class="inv-value">0.15 mm</output><div>آب برگ مقیاس‌شده بر سطح زمین (با فرض برگ‌های مدل‌شده)</div><output id="cwcout" class="inv-value">0.45 kg m⁻²</output><small>رابطه: CWC (kg m⁻²) = 10 × Cw (g cm⁻²) × LAI</small></div>
 <div class="inv-note">این محاسبه فقط زمانی معتبر است که واحد Cw و قرارداد LAI سازگار باشند. در نیشکر، آب ساقه و غلاف الزاماً در Cw برگ PROSPECT وارد نمی‌شود.</div></div>
 </section>
 <section><div class="heading"><small>04 / انتخاب الگوریتم</small><h2>از ساده‌ترین روش قابل دفاع شروع کن</h2></div>
@@ -50,7 +50,9 @@
 </section>
 </div></main>
 <footer><div><b>BioSpectra</b><p>راهنمای پژوهش فیزیک‌مبنای سنجش‌ازدور</p></div><div><a href="index.html">بازگشت به صفحه اصلی</a><small>محتوای آموزشی و پروتکل پژوهشی؛ نتایج تنها پس از اجرای آزمایش و اعتبارسنجی افزوده می‌شوند.</small></div></footer>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"],["$","$"]],displayMath:[["\\[","\\]"]]},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <script>
-(()=>{const cw=document.getElementById('cw'),lai=document.getElementById('lai');if(!cw||!lai)return;const fmt=(x,n=3)=>Number(x).toFixed(n);function update(){const c=Number(cw.value),l=Number(lai.value);document.getElementById('cwout').textContent=fmt(c,3);document.getElementById('laiout').textContent=fmt(l,1);document.getElementById('mmout').textContent=fmt(c*10,2)+' mm';document.getElementById('c wcout').textContent=fmt(10*c*l,3)+' kg m⁻²'}cw.addEventListener('input',update);lai.addEventListener('input',update);update()})();
+(()=>{const cw=document.getElementById('cw'),lai=document.getElementById('lai');if(!cw||!lai)return;const fmt=(x,n=3)=>Number(x).toFixed(n);function update(){const c=Number(cw.value),l=Number(lai.value);document.getElementById('cwout').textContent=fmt(c,3);document.getElementById('laiout').textContent=fmt(l,1);document.getElementById('mmout').textContent=fmt(c*10,2)+' mm';document.getElementById('cwcout').textContent=fmt(10*c*l,3)+' kg m⁻²'}cw.addEventListener('input',update);lai.addEventListener('input',update);update()})();
 </script>
 </body></html>
