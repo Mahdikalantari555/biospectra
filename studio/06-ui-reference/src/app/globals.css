@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0b1220;
+  --panel: #111a2e;
+  --panel2: #16223c;
+  --line: #22314f;
+  --accent: #22d3ee;
+  --accent2: #a3e635;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: #e2e8f0;
+  font-family: "Vazirmatn", "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+* { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+
+.panel {
+  background: linear-gradient(180deg, var(--panel), #0e1729);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.panel-hd {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #cbd5e1;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--line); background: #1b2a47; color: #e2e8f0;
+  cursor: pointer; transition: all .15s;
+}
+.btn:hover { background: #24365c; border-color: #3b82f6; }
+.btn-primary { background: #0e7490; border-color: #22d3ee; color: #ecfeff; }
+.btn-primary:hover { background: #0891b2; }
+.btn-ghost { background: transparent; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.inp, .sel {
+  background: #0b1526; border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; font-size: 13px; color: #e2e8f0; width: 100%;
+}
+.inp:focus, .sel:focus { outline: none; border-color: #22d3ee; }
+.lbl { font-size: 11px; color: #94a3b8; margin-bottom: 4px; display: block; }
+.tag {
+  font-size: 10px; padding: 2px 8px; border-radius: 999px;
+  background: #1e293b; border: 1px solid var(--line); color: #94a3b8;
+}
+.kpi-num { font-size: 22px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: #22d3ee; }

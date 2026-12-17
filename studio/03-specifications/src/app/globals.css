@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-vazirmatn), "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  --surface-canvas: #f4f6f8;
+  --surface-panel: #ffffff;
+  --border-hairline: #dce3ea;
+  --accent-ewt: #0f766e;
+  --accent-model: #1d4ed8;
+  --accent-warn: #b45309;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp custom scrollbars for workbench parameter rails */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Ensure Plotly tooltips & axes render properly in RTL root */
+.js-plotly-plot,
+.plotly {
+  direction: ltr;
+}
