@@ -58,6 +58,21 @@ function stepFor(item: ParameterDefinition): number {
 
 const GROUP_ORDER = ["leaf", "canopy", "geometry", "soil"];
 
+/** Parameters hidden behind the "advanced" toggle by default.
+ * Shown by default: n, cab, lai, lidfa, tts — the quick-start set. */
+export const ADVANCED_IDS: ReadonlySet<string> = new Set([
+  "car",
+  "cbrown",
+  "cw",
+  "cm",
+  "ant",
+  "hspot",
+  "tto",
+  "psi",
+  "rsoil",
+  "psoil",
+]);
+
 export interface ControlsOptions {
   /** Show only these groups (default: all). */
   groups?: string[];
@@ -83,15 +98,31 @@ export function renderControls(
       (GROUP_ORDER.indexOf(a[0]) + 1 || 99) - (GROUP_ORDER.indexOf(b[0]) + 1 || 99),
   );
 
-  container.innerHTML = ordered
-    .map(
-      ([group, items]) => `
+  const showAdvanced = container.dataset.showAdvanced === "true";
+  container.innerHTML = `
+    <button type="button" class="text-button advanced-toggle" data-advanced-toggle
+            aria-expanded="${showAdvanced}">${
+      showAdvanced ? fa.controls.hideAdvanced : fa.controls.showAdvanced
+    }</button>
+    ${ordered
+      .map(
+        ([group, items]) => `
       <section class="parameter-group">
         <h3>${fa.groups[group as keyof typeof fa.groups] ?? escapeHtml(group)}</h3>
         ${items.map((item) => controlHtml(item)).join("")}
       </section>`,
-    )
-    .join("");
+      )
+      .join("")}`;
+
+  container
+    .querySelector<HTMLButtonElement>("[data-advanced-toggle]")
+    ?.addEventListener("click", (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
+      const next = container.dataset.showAdvanced !== "true";
+      container.dataset.showAdvanced = String(next);
+      button.setAttribute("aria-expanded", String(next));
+      button.textContent = next ? fa.controls.hideAdvanced : fa.controls.showAdvanced;
+    });
 
   const sync = (item: ParamState): void => {
     const slider = container.querySelector<HTMLInputElement>(`#r-${item.id}`);
@@ -141,6 +172,9 @@ export function renderControls(
       if (item.mode === "prior") {
         item.prior_mean = item.value;
       }
+      // An advanced parameter the user actually touched stays visible.
+      const paramBox = container.querySelector<HTMLElement>(`#param-${item.id}`);
+      if (paramBox) paramBox.dataset.active = item.mode !== "fixed" ? "1" : "0";
       refreshExtraFields(container, item);
       options.on_change();
     });
@@ -186,7 +220,9 @@ function refreshExtraFields(container: HTMLElement, item: ParamState): void {
 function controlHtml(item: ParamState): string {
   const step = stepFor(item);
   return `
-    <div class="parameter" id="param-${item.id}">
+    <div class="parameter" id="param-${item.id}"${
+      ADVANCED_IDS.has(item.id) ? ' data-advanced="1"' : ""
+    }${item.mode !== "fixed" ? ' data-active="1"' : ""}>
       <div class="parameter-label">
         <label for="r-${item.id}">
           <strong>${escapeHtml(item.symbol)}</strong>

@@ -7,6 +7,7 @@ paths are validated against configured sandbox roots.
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError as PydanticValidationError
@@ -52,6 +53,38 @@ async def pydantic_error_handler(_request: Request, exc: PydanticValidationError
             "error": "request_error",
             "message": "درخواست با قرارداد API مطابقت ندارد",
             "details": {"issues": exc.errors()},
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Standard error shape for FastAPI body-validation failures.
+
+    FastAPI's default payload is ``{"detail": [...]}`` (an array); the UI
+    expects the unified ``{error, message, details, detail}`` shape with a
+    readable single-line message.
+    """
+    issues = exc.errors()
+    parts: list[str] = []
+    for issue in issues[:3]:
+        msg = str(issue.get("msg", ""))
+        loc = " › ".join(
+            str(part) for part in issue.get("loc", ()) if str(part) != "body"
+        )
+        parts.append(f"{loc}: {msg}" if loc else msg)
+    message = "؛ ".join(parts) or "درخواست با قرارداد API مطابقت ندارد"
+    if len(issues) > 3:
+        message += " …"
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "validation_error",
+            "message": message,
+            "details": {"issues": issues},
+            "detail": message,
         },
     )
 

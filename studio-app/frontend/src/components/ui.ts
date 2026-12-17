@@ -28,8 +28,12 @@ export function escapeHtml(text: string): string {
 
 export function errorMessage(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
-    return String((error as { message: unknown }).message);
+    const message = (error as { message: unknown }).message;
+    if (typeof message === "string" && message.trim() && message !== "[object Object]") {
+      return message;
+    }
   }
+  if (typeof error === "string" && error.trim()) return error;
   return fa.errors.generic;
 }
 

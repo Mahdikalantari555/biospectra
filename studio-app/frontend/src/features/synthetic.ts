@@ -2,7 +2,7 @@
 
 import { api, type SettingsPayload } from "../api/client";
 import type { InversionResult, ParameterDefinition } from "../api/types";
-import { lineChart, type Series } from "../components/charts";
+import { InteractiveLineChart, type Series } from "../components/charts";
 import {
   loadParams,
   renderControls,
@@ -79,6 +79,14 @@ export async function renderSynthetic(container: HTMLElement): Promise<void> {
 
   const settings = (): SettingsPayload => toSettings(params);
 
+  // Zoom / pan / crosshair tools on the signature plot.
+  const chart = new InteractiveLineChart(chartBox, {
+    xLabel: "طول موج (nm)",
+    yLabel: "بازتابندگی / باقی‌مانده",
+    height: 330,
+  });
+  chart.setSeries([], fa.synthetic.noObservation);
+
   const draw = (result?: InversionResult): void => {
     const obs = observation;
     if (!obs) return;
@@ -111,11 +119,7 @@ export async function renderSynthetic(container: HTMLElement): Promise<void> {
         })),
       });
     }
-    chartBox.innerHTML = lineChart(series, {
-      xLabel: "طول موج (nm)",
-      yLabel: "بازتابندگی / باقی‌مانده",
-      height: 330,
-    });
+    chart.setSeries(series);
   };
 
   const buildObservation = async (): Promise<void> => {
@@ -268,7 +272,7 @@ export async function renderSynthetic(container: HTMLElement): Promise<void> {
     renderControls(controlsBox, params, { on_change: () => undefined });
     observation = null;
     resultPanels.hidden = true;
-    chartBox.innerHTML = `<div class="chart-placeholder">${fa.synthetic.noObservation}</div>`;
+    chart.setSeries([], fa.synthetic.noObservation);
     setBanner(banner, "info", fa.synthetic.noObservation);
   });
 

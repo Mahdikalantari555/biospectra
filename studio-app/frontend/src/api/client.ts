@@ -51,15 +51,48 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const payload = body as { error?: string; message?: string; detail?: string };
+    const payload = body as { error?: string; message?: unknown; detail?: unknown };
     throw new ApiError(
-      payload.message ?? payload.detail ?? `HTTP ${response.status}`,
+      extractMessage(payload, response.status),
       payload.error ?? "http_error",
       response.status,
       payload,
     );
   }
   return body as T;
+}
+
+/** Turn any error payload into a readable single-line message.
+ * FastAPI validation failures carry `detail` as an array of issue objects —
+ * never pass that through raw or the UI would render "[object Object]". */
+function extractMessage(
+  payload: { message?: unknown; detail?: unknown },
+  status: number,
+): string {
+  if (typeof payload.message === "string" && payload.message.trim()) {
+    return payload.message;
+  }
+  const detail = payload.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  const issues = Array.isArray(detail)
+    ? detail
+    : detail && typeof detail === "object" && Array.isArray((detail as { issues?: unknown }).issues)
+      ? ((detail as { issues: unknown[] }).issues as unknown[])
+      : [];
+  const parts = issues.flatMap((issue) => {
+    if (!issue || typeof issue !== "object") return [];
+    const item = issue as { msg?: unknown; loc?: unknown };
+    const msg = typeof item.msg === "string" ? item.msg : "";
+    if (!msg) return [];
+    const loc = Array.isArray(item.loc)
+      ? item.loc.map((part) => String(part)).filter((part) => part !== "body").join(" › ")
+      : "";
+    return [loc ? `${loc}: ${msg}` : msg];
+  });
+  if (parts.length > 0) {
+    return parts.length > 3 ? `${parts.slice(0, 3).join("؛ ")} …` : parts.join("؛ ");
+  }
+  return `HTTP ${status}`;
 }
 
 export type SettingsPayload = Record<string, ParameterSetting>;
@@ -71,7 +104,7 @@ export const api = {
   forward: (settings: SettingsPayload) =>
     request<Spectrum & { model_version: string }>("/forward", {
       method: "POST",
-      body: JSON.stringify({ parameters: settings }),
+      body: JSON.stringify({ settings }),
     }),
 
   srfList: () => request<{ sets: SrfSetInfo[] }>("/srf"),
@@ -169,11 +202,12 @@ export const api = {
     }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const payload = body as { message?: string; detail?: string; error?: string };
+      const payload = body as { message?: unknown; detail?: unknown; error?: string };
       throw new ApiError(
-        payload.message ?? payload.detail ?? `HTTP ${response.status}`,
+        extractMessage(payload, response.status),
         payload.error ?? "http_error",
         response.status,
+        payload,
       );
     }
     return body as { path: string; metadata: RasterMetadata };

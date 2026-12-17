@@ -2,7 +2,7 @@
 
 import { api } from "../api/client";
 import type { ParameterDefinition, Spectrum } from "../api/types";
-import { lineChart, type Series } from "../components/charts";
+import { InteractiveLineChart, type Series } from "../components/charts";
 import {
   loadParams,
   renderControls,
@@ -69,6 +69,20 @@ export async function renderWorkbench(container: HTMLElement): Promise<void> {
 
   const sequencer = createSequencer(DEBOUNCE_MS);
 
+  // Zoom / pan / crosshair tools (mouse wheel, drag, double-click, toolbar).
+  const mainChart = new InteractiveLineChart(chartBox, {
+    xLabel: "طول موج (nm)",
+    yLabel: "بازتابندگی",
+    yDomain: [0, 1],
+    height: 340,
+  });
+  const residualChart = new InteractiveLineChart(residualBox, {
+    xLabel: "طول موج (nm)",
+    horizontalLine: 0,
+    height: 190,
+  });
+  residualChart.setSeries([], fa.workbench.noObservation);
+
   const drawMain = (): void => {
     const series: Series[] = [];
     scenarios.forEach((scenario, index) => {
@@ -91,12 +105,7 @@ export async function renderWorkbench(container: HTMLElement): Promise<void> {
         })),
       });
     }
-    chartBox.innerHTML = lineChart(series, {
-      xLabel: "طول موج (nm)",
-      yLabel: "بازتابندگی",
-      yDomain: [0, 1],
-      height: 340,
-    });
+    mainChart.setSeries(series);
     legendBox.innerHTML = scenarios
       .map((scenario) => `<span class="legend-chip">${escapeHtml(scenario.name)}</span>`)
       .join("");
@@ -105,7 +114,7 @@ export async function renderWorkbench(container: HTMLElement): Promise<void> {
   const drawResidual = (): void => {
     const lab = getLabState();
     if (!latest || !lab.observation || lab.observation.kind !== "spectrum" || !lab.observation.wavelength_nm) {
-      residualBox.innerHTML = `<div class="chart-placeholder">${fa.workbench.noObservation}</div>`;
+      residualChart.setSeries([], fa.workbench.noObservation);
       return;
     }
     const observedX = lab.observation.wavelength_nm;
@@ -114,10 +123,7 @@ export async function renderWorkbench(container: HTMLElement): Promise<void> {
       const simulated = interpolate(latest!, x);
       return { x, y: simulated - (observedY[i] ?? 0) };
     });
-    residualBox.innerHTML = lineChart(
-      [{ label: "باقی‌مانده", points: residual, color: "#f3c879" }],
-      { xLabel: "طول موج (nm)", horizontalLine: 0, height: 190 },
-    );
+    residualChart.setSeries([{ label: "باقی‌مانده", points: residual, color: "#f3c879" }]);
   };
 
   const simulate = (): void => {
