@@ -1,0 +1,3 @@
+# User-supplied SRFs remain local and must not be committed.
+sentinel-2-spectral-response-functions-v5.xlsx
+sentinel-2-spectral-response-functions-per-detector-v1.zip

@@ -38,8 +38,10 @@ def test_srf_rejects_missing_band(tmp_path):
 def test_finite_difference_sensitivity_linear_function():
     x = np.array([1.0, 2.0, 3.0])
     f = lambda z: np.array([2.0 * z[0] + 3.0 * z[1], z[0] - z[1]])
-    jac = finite_difference_sensitivity(f, x, [0.1, 0.1])
-    np.testing.assert_allclose(jac, [[2.0, 3.0], [1.0, -1.0]], rtol=1e-5)
+    jac = finite_difference_sensitivity(f, x, [0.1, 0.1, 0.1])
+    np.testing.assert_allclose(jac, [[2.0, 3.0, 0.0], [1.0, -1.0, 0.0]], rtol=1e-5)
+    with pytest.raises(ValueError, match="same-length"):
+        finite_difference_sensitivity(f, x, [0.1, 0.1])
 
 
 def test_identifiability_diagnostics_flags_collinear_columns():

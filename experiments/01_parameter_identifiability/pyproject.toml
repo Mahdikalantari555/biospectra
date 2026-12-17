@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 prosail = ["prosail>=2.0"]
+srf = ["openpyxl>=3.1,<4"]
 test = ["pytest>=7.4"]
 
 [tool.setuptools]

@@ -65,7 +65,13 @@ oracle per-date LAI.
 
 ## Run
 
-Requires the `geo` environment and Experiment 01 present at
+For portable v5 SRF conversion and a tested smoke command, see the
+[Experiment 01 SRF instructions](../01_parameter_identifiability/README.md#supplied-sentinel-2-v5-srfs).
+In the `run`, `temporal`, and `profile` commands the top-level `--srf` must
+precede the subcommand; old examples below do not reflect this parser detail.
+These v5 inputs are not the same as the inputs of the historical results.
+
+The historical commands below require the `geo` environment and Experiment 01 present at
 `experiments/01_parameter_identifiability/`.
 
 ```bash
