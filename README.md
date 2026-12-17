@@ -2,6 +2,38 @@
 
 Research workspace for physically based retrieval of vegetation optical and biochemical traits from spectroscopy and Sentinel-2.
 
+## BioSpectra Studio
+
+The active application is being implemented as a local-first TypeScript frontend backed by a Python scientific engine. The approved forward model is PROSPECT-D + 4SAIL.
+
+- [Studio development plan](docs/studio_development_plan.md)
+- [Studio implementation status](docs/studio_implementation_status.md)
+- [Backend setup](backend/README.md)
+- [Frontend setup](frontend/README.md)
+- [PROSAIL dependency and licensing decision](docs/prosail_engine_decision.md)
+
+### Run locally
+
+Start the backend in one terminal:
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[test]"
+uvicorn biospectra.api.app:app --host 127.0.0.1 --port 8765
+```
+
+Start the frontend in another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The PROSAIL package remains an optional dependency until the GPLv3 distribution implications are reviewed. The API and parameter registry can be explored without it; the physical forward simulation requires the pinned upstream engine.
+
 ## Current research direction
 
 The active line is **leaf/canopy water retrieval**, with two distinct target tracks:
@@ -20,6 +52,7 @@ LSM and EWT are not interchangeable.
 
 ## Experiments
 - [01 — Sentinel-2 parameter identifiability](experiments/01_parameter_identifiability/README.md)
+- [02 — Constrained inversion](experiments/02_constrained_inversion/README.md)
 
 ## GitHub Pages
 The project overview is [index.html](index.html); a copy is also published from docs/index.html for repositories configured to publish from the docs folder.

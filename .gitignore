@@ -12,3 +12,11 @@ experiments/01_parameter_identifiability/outputs/
 experiments/02_constrained_inversion/outputs/
 __pycache__/
 *.pyc
+
+# BioSpectra Studio local environments and build artifacts
+backend/.venv/
+backend/.pytest_cache/
+backend/.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
