@@ -9,5 +9,6 @@
 # Experiment outputs and converted SRF data (regenerable, keep repo light)
 experiments/01_parameter_identifiability/data/
 experiments/01_parameter_identifiability/outputs/
+experiments/02_constrained_inversion/outputs/
 __pycache__/
 *.pyc
