@@ -128,7 +128,7 @@ def solve_one(
 
 
 def prior_center(value: float, idx: int, fraction: float, rng: np.random.Generator):
-    sigma = max(RANGE[idx] * fraction, 1e-8)
+    sigma = max(abs(value) * fraction, RANGE[idx] * 1e-4)
     mu = float(np.clip(value + rng.normal(0, sigma), LOW[idx], HIGH[idx]))
     return mu, sigma
 
@@ -229,7 +229,7 @@ def run_temporal_experiment(srf: dict, args) -> dict:
 
     # LAI prior is intentionally noisy; temporal regularization is applied to
     # Cw and LAI increments. This tests the prior's effect, not real crop dynamics.
-    lai_sigma = RANGE[2] * 0.10
+    lai_sigma = np.maximum(np.abs(truth[:, 2]) * 0.10, RANGE[2] * 1e-4)
     lai_obs = np.clip(truth[:, 2] + rng.normal(0, lai_sigma, n_dates), LOW[2], HIGH[2])
     free = [0, 1, 2]
     lower = np.tile(LOW[free], n_dates)
@@ -243,7 +243,7 @@ def run_temporal_experiment(srf: dict, args) -> dict:
             full = NOMINAL.copy()
             full[free] = theta[t]
             pieces.append((forward(full, srf) - obs[t]) / args.noise_std)
-            pieces.append(np.array([(theta[t, 2] - lai_obs[t]) / lai_sigma]))
+            pieces.append(np.array([(theta[t, 2] - lai_obs[t]) / lai_sigma[t]]))
         if smooth_lambda > 0:
             # First differences; endpoints are not forced to any fixed value.
             scale = np.array([RANGE[0], RANGE[1], RANGE[2]])
