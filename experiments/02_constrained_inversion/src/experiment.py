@@ -1,35 +1,27 @@
 """Experiment 02: constrained PROSAIL inversion of Cw from Sentinel-2 bands.
 
-Bounded nonlinear least-squares (MAP-style) inversion with Gaussian priors on
-nuisance parameters, profile-likelihood intervals, Fisher-information
-confidence intervals, multi-start consistency checks and temporal priors.
+Combined implementation of two complementary designs:
 
-Synthetic experiment only: PROSAIL-generated observations are inverted. No real
-Sentinel-2 images are touched and no field-level claims are made.
+* Local (this branch): case-based MAP inversion over cases A (oracle LAI),
+  B (noisy LAI: 5%/10%/20%), C (constrained nuisance, prior-strength sweep)
+  and E (unconstrained), plus Cw profile likelihood, multi-start consistency,
+  Fisher-information confidence intervals with empirical coverage, a temporal
+  Cw-only case and a cross-satellite batch over S2A/S2B/S2C.
+* origin/main (merged branch): LHS over all 8 PROSAIL parameters,
+  per-parameter relative Gaussian priors, multistart best-of, scaled-Jacobian
+  and Fisher-eigenvalue identifiability diagnostics at the median design
+  point, and a joint temporal inversion of Cw/Cab/LAI with a noisy LAI prior.
 
-Single-date cases (run on identical synthetic observations where possible):
-
-  A - Oracle LAI:        Cw, Cab free; LAI fixed at truth; remaining nuisance
-                         fixed at nominal. Best case attainable with perfect LAI.
-  B - Noisy LAI:         Cw, Cab free; LAI fixed at truth * (1 + noise), with
-                         noise in {5%, 10%, 20%}. Quantifies LAI uncertainty impact.
-  C - Constrained nuisance: all 8 parameters free; Gaussian priors on the six
-                         nuisance parameters (mu = nominal, sigma = strength *
-                         parameter range). Tests whether nuisance priors rescue
-                         identifiability.
-  E - Unconstrained:     all 8 parameters free, no priors. Baseline; expected to
-                         fail, reproducing Experiment 01 scenario C.
-
-Case D (temporal, separate ``temporal`` subcommand):
-  T dates per field with a known Cw trajectory; static nuisance fixed; joint
-  inversion of Cw per date with a temporal smoothness penalty, compared against
-  per-date independent inversion. Tests whether temporal regularization improves
-  recovery or merely oversmooths the trajectory.
+Synthetic only: PROSAIL-generated Sentinel-2 reflectance is inverted with
+known truth. No real Sentinel-2 images are inverted; no field-level claims
+are made. Experiment 01 showed Cw is not identifiable when all nuisance
+parameters vary freely; this experiment asks which constraints rescue it.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import platform
@@ -41,25 +33,25 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
+from scipy.stats import qmc
 
-# Reuse Experiment 01 forward-model utilities (SRF loading, convolution,
-# PROSAIL wrapper) so both experiments share one forward model and cannot
-# diverge silently. Loaded via importlib under a unique name so it never
-# collides with this module's own `experiment` sys.modules entry.
-_EXP01_SRC = Path(__file__).resolve().parents[2] / "01_parameter_identifiability" / "src"
-_EXP01_MODULE = _EXP01_SRC / "experiment.py"
-if not _EXP01_MODULE.is_file():
+# Load Experiment 01 as a library module under a unique name so it never
+# collides with this module's own sys.modules entry. Experiment 02 reuses
+# Experiment 01's forward-model utilities (SRF loading, convolution,
+# PROSAIL wrapper) so both experiments share exactly one forward model.
+ROOT = Path(__file__).resolve().parents[3]
+_EXP01_PATH = ROOT / "experiments" / "01_parameter_identifiability" / "src" / "experiment.py"
+if not _EXP01_PATH.is_file():
     raise ImportError(
-        f"Experiment 01 source file not found: {_EXP01_MODULE}. "
+        f"Experiment 01 source file not found: {_EXP01_PATH}. "
         "Experiment 02 reuses experiments/01_parameter_identifiability/src/experiment.py"
     )
 
-import importlib.util as _importlib_util
-
-_EXP01_SPEC = _importlib_util.spec_from_file_location("biospectra_experiment01_utils", _EXP01_MODULE)
-_EXP01 = _importlib_util.module_from_spec(_EXP01_SPEC)
+_EXP01_SPEC = importlib.util.spec_from_file_location("biospectra_experiment01_utils", _EXP01_PATH)
+_EXP01 = importlib.util.module_from_spec(_EXP01_SPEC)
 _EXP01_SPEC.loader.exec_module(_EXP01)
 
+# Experiment 01's public values, re-exported under both naming conventions.
 BANDS = _EXP01.BANDS
 WAVELENGTH_NM = _EXP01.WAVELENGTH_NM
 DEFAULT_FIXED = _EXP01.DEFAULT_FIXED
@@ -69,16 +61,26 @@ convolve_spectra = _EXP01.convolve_spectra
 run_prosail = _EXP01.run_prosail
 gaussian_demo_srf = _EXP01.gaussian_demo_srf
 
-TARGETS = ("Cw", "Cab")
-NUISANCE = ("LAI", "N", "Cm", "lidfa", "hspot", "psoil")
-ALL_PARAMETERS = TARGETS + NUISANCE  # matches PARAMETER_RANGES insertion order
+PARAMS = list(PARAMETER_RANGES)                      # all 8 PROSAIL parameters
+TARGETS = ["Cw", "Cab"]                              # retrieval targets
+NUISANCE = [p for p in PARAMS if p not in TARGETS]   # 6 nuisance parameters
+ALL_PARAMETERS = PARAMS
+BOUNDS = np.array([PARAMETER_RANGES[p] for p in PARAMS], dtype=float)
+LOW, HIGH = BOUNDS[:, 0], BOUNDS[:, 1]
+RANGE = HIGH - LOW
+NOMINAL = np.array([DEFAULT_FIXED[p] for p in PARAMS], dtype=float)
 
-# Prior strength as fraction of each nuisance parameter's full range.
+# Prior strength as fraction of each nuisance parameter's full range (local design).
 PRIOR_STRENGTHS = (0.05, 0.20, 0.50, 1.00)
 # LAI noise levels for case B (fraction of true LAI).
 LAI_NOISE_LEVELS = (0.05, 0.10, 0.20)
 # Delta-chi2 threshold for a 95% profile-likelihood interval, one free parameter.
 DELTA_CHI2_95 = 3.84
+# Per-parameter relative prior fractions (origin/main design).
+DEFAULT_PRIOR_FRACTIONS = {
+    "LAI": 0.10, "N": 0.10, "Cm": 0.20,
+    "lidfa": 0.10, "hspot": 0.20, "psoil": 0.20,
+}
 
 
 def _clean(value):
@@ -105,10 +107,12 @@ def write_json(path: Path, payload: dict) -> None:
     )
 
 
+# ---------------------------------------------------------------------------
+# Forward model (Experiment 01's naming convention: 8 core parameters)
+# ---------------------------------------------------------------------------
+
 # Fixed geometry / ancillary PROSAIL arguments, mirroring Experiment 01's
 # run_prosail call (car, cbrown, view/sun geometry, PROSPECT-5, soil brightness).
-# Keys follow Experiment 01's parameter naming, which its run_prosail wrapper
-# expects in a single dict argument.
 _PROSAIL_FIXED = dict(
     car=8.0, cbrown=0.0, tts=30.0, tto=0.0, psi=0.0, ant=0.0, alpha=40.0,
     prospect_version="5", typelidf=2, rsoil=1.0, factor="SDR",
@@ -118,10 +122,10 @@ _PROSAIL_FIXED = dict(
 def forward_bands(params: dict, srf: dict) -> np.ndarray:
     """PROSAIL spectrum convolved to Sentinel-2 band reflectance (10-vector).
 
-    `params` holds the 8 free/core parameters in Experiment 01's naming
-    convention (N, Cab, Cw, Cm, LAI, lidfa, hspot, psoil); fixed geometry and
-    ancillary arguments are added here. Delegates to Experiment 01's
-    run_prosail wrapper, which validates output length and finiteness.
+    `params` holds the 8 core parameters in Experiment 01's naming convention;
+    fixed geometry and ancillary arguments are added here. Delegates to
+    Experiment 01's run_prosail wrapper, which validates output length and
+    finiteness.
     """
     kw = dict(_PROSAIL_FIXED)
     kw["N"] = float(params["N"])
@@ -136,6 +140,258 @@ def forward_bands(params: dict, srf: dict) -> np.ndarray:
     return convolve_spectra(WAVELENGTH_NM, spectrum, srf)[0]
 
 
+# ---------------------------------------------------------------------------
+# origin/main design: array-based interface over the 8 parameters
+# ---------------------------------------------------------------------------
+
+def sample_design(n: int, seed: int) -> pd.DataFrame:
+    """LHS over the same broad parameter ranges as Experiment 01."""
+    unit = qmc.LatinHypercube(d=len(PARAMS), seed=seed).random(n=n)
+    values = qmc.scale(unit, LOW, HIGH)
+    return pd.DataFrame(values, columns=PARAMS)
+
+
+def forward(theta: np.ndarray, srf: dict) -> np.ndarray:
+    return convolve_spectra(
+        WAVELENGTH_NM, run_prosail(dict(zip(PARAMS, map(float, theta)))), srf
+    )[0]
+
+
+def scaled_jacobian(theta: np.ndarray, srf: dict, indices: list[int]) -> np.ndarray:
+    """Finite-difference Jacobian with columns scaled by parameter ranges."""
+    columns = []
+    for idx in indices:
+        step = max(RANGE[idx] * 1e-3, 1e-8)
+        xp, xm = theta.copy(), theta.copy()
+        xp[idx] = min(theta[idx] + step, HIGH[idx])
+        xm[idx] = max(theta[idx] - step, LOW[idx])
+        denom = xp[idx] - xm[idx]
+        columns.append((forward(xp, srf) - forward(xm, srf)) / denom * RANGE[idx])
+    return np.column_stack(columns)
+
+
+def jacobian_diagnostics(jac: np.ndarray, noise_std: float) -> dict:
+    """SVD/Fisher diagnostics; condition number is explicitly scale-dependent."""
+    singular = np.linalg.svd(jac, compute_uv=False)
+    tol = singular[0] * max(jac.shape) * np.finfo(float).eps if len(singular) else 0
+    rank = int(np.sum(singular > tol))
+    cond = (
+        float(singular[0] / singular[-1])
+        if len(singular) and singular[-1] > 0
+        else None
+    )
+    fisher = jac.T @ jac / (float(noise_std) ** 2)
+    eig = np.linalg.eigvalsh(fisher)
+    return {
+        "scaled_jacobian_rank": rank,
+        "n_parameters": int(jac.shape[1]),
+        "singular_values": singular.tolist(),
+        "condition_number": cond,
+        "fisher_eigenvalues": eig.tolist(),
+        "fisher_condition_number": (
+            float(eig[-1] / eig[0]) if len(eig) and eig[0] > 0 else None
+        ),
+        "noise_std_reflectance": float(noise_std),
+    }
+
+
+def metrics(truth: np.ndarray, estimate: np.ndarray) -> dict:
+    err = estimate - truth
+    denom = np.sum((truth - np.mean(truth)) ** 2)
+    return {
+        "MAE": float(np.mean(np.abs(err))),
+        "RMSE": float(np.sqrt(np.mean(err ** 2))),
+        "bias": float(np.mean(err)),
+        "R2": float(1 - np.sum(err ** 2) / denom) if denom > 0 else None,
+    }
+
+
+def solve_one(
+    observed: np.ndarray,
+    srf: dict,
+    noise_std: float,
+    start: np.ndarray,
+    free_indices: list[int],
+    prior: dict[int, tuple[float, float]] | None = None,
+    fixed: np.ndarray | None = None,
+) -> tuple[np.ndarray, object]:
+    """Bounded weighted least squares with optional Gaussian parameter priors."""
+    fixed_theta = NOMINAL.copy() if fixed is None else fixed.copy()
+    prior = prior or {}
+    lo, hi = LOW[free_indices], HIGH[free_indices]
+
+    def assemble(x):
+        theta = fixed_theta.copy()
+        theta[free_indices] = x
+        return theta
+
+    def residual(x):
+        theta = assemble(x)
+        pieces = [(forward(theta, srf) - observed) / noise_std]
+        for idx, (mu, sigma) in prior.items():
+            pieces.append(np.array([(theta[idx] - mu) / sigma]))
+        return np.concatenate(pieces)
+
+    x0 = np.clip(start[free_indices], lo + 1e-10, hi - 1e-10)
+    fit = least_squares(residual, x0=x0, bounds=(lo, hi), max_nfev=250, method="trf")
+    return assemble(fit.x), fit
+
+
+def prior_center(value: float, idx: int, fraction: float, rng: np.random.Generator):
+    sigma = max(abs(value) * fraction, RANGE[idx] * 1e-4)
+    mu = float(np.clip(value + rng.normal(0, sigma), LOW[idx], HIGH[idx]))
+    return mu, sigma
+
+
+def run_static_experiment(data: pd.DataFrame, srf: dict, args, out: Path) -> dict:
+    """Case-based static inversion over a shared design (origin/main design).
+
+    A: oracle LAI; B: LAI observed with relative Gaussian error; C: all
+    nuisance parameters carry noisy external priors; E: unconstrained.
+    """
+    rng = np.random.default_rng(args.seed + 100)
+    noise = args.noise_std
+    results = []
+    jac_records = []
+    cases = {
+        "A_oracle_lai": {"free": [0, 1], "prior_mode": "none"},
+        "B_noisy_lai_05": {"free": [0, 1, 2], "lai_fraction": 0.05},
+        "B_noisy_lai_10": {"free": [0, 1, 2], "lai_fraction": 0.10},
+        "B_noisy_lai_20": {"free": [0, 1, 2], "lai_fraction": 0.20},
+        "C_constrained_nuisance": {"free": list(range(len(PARAMS))), "prior_mode": "all"},
+        "E_unconstrained": {"free": list(range(len(PARAMS))), "prior_mode": "none"},
+    }
+    for case_name, cfg in cases.items():
+        estimates, truths, costs, successes = [], [], [], []
+        for row in data.itertuples(index=False):
+            truth = np.array(row, dtype=float)
+            observed = forward(truth, srf) + rng.normal(0, noise, len(srf))
+            prior = {}
+            fixed = truth.copy() if case_name == "A_oracle_lai" else NOMINAL.copy()
+            if case_name.startswith("B_"):
+                mu, sigma = prior_center(
+                    truth[2], 2, cfg["lai_fraction"], rng
+                )
+                prior[2] = (mu, sigma)
+                fixed[2] = truth[2]
+            elif case_name == "C_constrained_nuisance":
+                for idx, name in enumerate(PARAMS):
+                    if name in TARGETS:
+                        continue
+                    fraction = DEFAULT_PRIOR_FRACTIONS[name]
+                    mu, sigma = prior_center(truth[idx], idx, fraction, rng)
+                    prior[idx] = (mu, sigma)
+            if case_name.startswith("B_"):
+                for idx in range(len(PARAMS)):
+                    if idx not in (0, 1, 2):
+                        fixed[idx] = truth[idx]
+            starts = [truth.copy()]
+            if case_name == "E_unconstrained" or case_name == "C_constrained_nuisance":
+                starts = [
+                    np.clip(
+                        NOMINAL + rng.normal(0, RANGE * 0.15),
+                        LOW + 1e-7,
+                        HIGH - 1e-7,
+                    )
+                    for _ in range(args.multistart)
+                ]
+            best_theta, best_fit = None, None
+            for start in starts:
+                theta, fit = solve_one(
+                    observed, srf, noise, start, cfg["free"], prior=prior, fixed=fixed
+                )
+                if best_fit is None or fit.cost < best_fit.cost:
+                    best_theta, best_fit = theta, fit
+            estimates.append(best_theta[[0, 1]])
+            truths.append(truth[[0, 1]])
+            costs.append(float(best_fit.cost))
+            successes.append(bool(best_fit.success))
+        estimates, truths = np.asarray(estimates), np.asarray(truths)
+        results.append({
+            "case": case_name,
+            "n": len(data),
+            "Cw": metrics(truths[:, 0], estimates[:, 0]),
+            "Cab": metrics(truths[:, 1], estimates[:, 1]),
+            "median_weighted_cost": float(np.median(costs)),
+            "optimizer_success_rate": float(np.mean(successes)),
+        })
+    # Local full-parameter identifiability at the median design point.
+    center = data[PARAMS].median().to_numpy(dtype=float)
+    jac_records.append({
+        "location": "median_parameter_design",
+        **jacobian_diagnostics(
+            scaled_jacobian(center, srf, list(range(len(PARAMS)))), noise
+        ),
+    })
+    return {"static_cases": results, "local_identifiability": jac_records}
+
+
+def run_temporal_experiment(srf: dict, args) -> dict:
+    """Synthetic 12-date joint inversion: independent vs smoothness-prior fits.
+
+    Cw, Cab and LAI are inverted jointly per date with a noisy LAI prior;
+    temporal regularization is applied to first differences of the scaled
+    trajectories. Trajectories are smooth design assumptions, not an empirical
+    phenology model.
+    """
+    rng = np.random.default_rng(args.seed + 200)
+    n_dates = args.n_dates
+    if n_dates < 4:
+        raise ValueError("--n-dates must be >=4")
+    base = NOMINAL.copy()
+    truth = np.tile(base, (n_dates, 1))
+    phase = np.linspace(0.0, 2.0 * np.pi, n_dates)
+    truth[:, 0] = np.clip(base[0] * (1 + 0.20 * np.sin(phase)), LOW[0], HIGH[0])
+    truth[:, 2] = np.clip(base[2] * (1 + 0.25 * np.sin(phase - 0.7)), LOW[2], HIGH[2])
+    obs = np.vstack([forward(row, srf) for row in truth])
+    obs += rng.normal(0, args.noise_std, obs.shape)
+
+    lai_sigma = np.maximum(np.abs(truth[:, 2]) * 0.10, RANGE[2] * 1e-4)
+    lai_obs = np.clip(truth[:, 2] + rng.normal(0, lai_sigma, n_dates), LOW[2], HIGH[2])
+    free = [0, 1, 2]
+    lower = np.tile(LOW[free], n_dates)
+    upper = np.tile(HIGH[free], n_dates)
+    x0 = np.tile(NOMINAL[free], n_dates)
+
+    def objective(x, smooth_lambda):
+        theta = x.reshape(n_dates, len(free))
+        pieces = []
+        for t in range(n_dates):
+            full = NOMINAL.copy()
+            full[free] = theta[t]
+            pieces.append((forward(full, srf) - obs[t]) / args.noise_std)
+            pieces.append(np.array([(theta[t, 2] - lai_obs[t]) / lai_sigma[t]]))
+        if smooth_lambda > 0:
+            scale = np.array([RANGE[0], RANGE[1], RANGE[2]])
+            delta = np.diff(theta, axis=0) / scale
+            pieces.append(np.sqrt(smooth_lambda) * delta.ravel())
+        return np.concatenate(pieces)
+
+    fits = {}
+    for label, lam in [("independent_dates", 0.0), ("temporal_prior", args.temporal_lambda)]:
+        fit = least_squares(
+            lambda x: objective(x, lam), x0=x0, bounds=(lower, upper),
+            max_nfev=500, method="trf",
+        )
+        estimate = fit.x.reshape(n_dates, len(free))
+        fits[label] = {
+            "Cw": metrics(truth[:, 0], estimate[:, 0]),
+            "LAI": metrics(truth[:, 2], estimate[:, 2]),
+            "weighted_cost": float(fit.cost),
+            "optimizer_success": bool(fit.success),
+        }
+    return {
+        "n_dates": n_dates,
+        "temporal_lambda": float(args.temporal_lambda),
+        "synthetic_trajectory_note": "Illustrative smooth trajectories, not calibrated crop phenology.",
+        "comparisons": fits,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Local design: MAP inversion with case runners and diagnostics
+# ---------------------------------------------------------------------------
+
 def build_residual(
     observed: np.ndarray,
     srf: dict,
@@ -144,12 +400,7 @@ def build_residual(
     priors: dict[str, tuple[float, float]],
     noise_std: float,
 ) -> Callable[[np.ndarray], np.ndarray]:
-    """MAP residual: spectral misfit stacked with standardized prior deviations.
-
-    residual = [(F(theta) - y) / noise_std] || [(theta_i - mu_i) / sigma_i]
-    Minimizing its squared norm is the MAP estimate under Gaussian observation
-    noise and Gaussian parameter priors. Fixed parameters are not optimized.
-    """
+    """MAP residual: spectral misfit stacked with standardized prior deviations."""
     observed = np.asarray(observed, dtype=float)
     prior_names = [n for n in free if n in priors]
 
@@ -180,11 +431,7 @@ def invert_case(
     max_nfev: int = 300,
     x0_offset: str = "nominal",
 ) -> dict:
-    """Run one constrained inversion and return estimates plus uncertainty info.
-
-    x0_offset: "nominal" (start at DEFAULT_FIXED) or "truth" (oracle
-    initialization, reported separately).
-    """
+    """Run one constrained inversion and return estimates plus uncertainty info."""
     if case not in ("A", "B", "C", "E"):
         raise ValueError(f"unknown case {case!r}; expected one of A, B, C, E")
     nominal = DEFAULT_FIXED.copy()
@@ -224,19 +471,10 @@ def invert_case(
     residual = build_residual(observed, srf, free, fixed, priors, noise_std)
 
     t0 = time.perf_counter()
-    fit = least_squares(
-        residual,
-        x0=x0,
-        bounds=(lower, upper),
-        max_nfev=max_nfev,
-    )
+    fit = least_squares(residual, x0=x0, bounds=(lower, upper), max_nfev=max_nfev)
     wall_s = time.perf_counter() - t0
 
     estimates = dict(zip(free, map(float, fit.x)))
-    full = dict(fixed)
-    full.update(estimates)
-
-    # --- Fisher-information (approximate posterior) covariance and intervals ---
     jac = np.asarray(fit.jac, dtype=float)
     n_resid, n_free = jac.shape
     dof = n_resid - n_free
@@ -245,7 +483,6 @@ def invert_case(
     jtj = jac.T @ jac
     cond_j = float(np.linalg.cond(jtj)) if jtj.size else np.inf
     if dof <= 0 or not np.isfinite(sigma2):
-        # Underdetermined or degenerate fit: no meaningful uncertainty.
         cov = np.full((n_free, n_free), np.inf)
         se = np.full(n_free, np.inf)
     else:
@@ -293,7 +530,6 @@ def invert_case(
 
 
 def metrics_for_case(results: list[dict]) -> dict:
-    """Aggregate R2 / RMSE / bias over synthetic cases for Cw and Cab."""
     out = {}
     for name in TARGETS:
         truths = np.array([r["truth"][name] for r in results], dtype=float)
@@ -328,11 +564,6 @@ def simulate_sample_frame(samples: int, seed: int, scenario: str = "A") -> pd.Da
 
 def simulate_observations(frame: pd.DataFrame, srf: dict, noise_std: float,
                           seed: int) -> tuple[np.ndarray, np.ndarray]:
-    """Forward-simulate Sentinel-2 reflectance for every sampled parameter set.
-
-    Returns (reflectance matrix, noise matrix) so the *same* observations can be
-    fed to every case (A/B/C/E) for a fair comparison.
-    """
     rng = np.random.default_rng(seed)
     records = frame.to_dict(orient="records")
     first = forward_bands(records[0], srf)
@@ -348,7 +579,6 @@ def run_single_date_case(frame: pd.DataFrame, observations: np.ndarray, srf: dic
                          case: str, seed: int, noise_std: float,
                          lai_noise: float | None = None,
                          prior_strength: float | None = None) -> list[dict]:
-    """Run one case over all synthetic samples; returns per-sample results."""
     results = []
     for i, record in enumerate(frame.to_dict(orient="records")):
         result = invert_case(
@@ -370,11 +600,6 @@ def profile_likelihood_cw(observed: np.ndarray, srf: dict, truth: dict,
                           noise_std: float = 0.001,
                           prior_strength: float = 0.20,
                           max_nfev: int = 300) -> dict:
-    """Profile likelihood of Cw: fix Cw on a grid, re-optimize the rest.
-
-    Returns Delta chi^2 = SSR(cw) - min(SSR) and the 95% interval from
-    Delta chi^2 <= 3.84 (one degree of freedom).
-    """
     nominal = DEFAULT_FIXED.copy()
     if cw_grid is None:
         lo, hi = PARAMETER_RANGES["Cw"]
@@ -429,18 +654,11 @@ def multi_start_consistency(observed: np.ndarray, srf: dict, truth: dict,
                             n_starts: int = 4, seed: int = 42,
                             noise_std: float = 0.001,
                             prior_strength: float = 0.20) -> dict:
-    """Invert one observation from several starting points under case C.
-
-    Reports agreement across starts: fraction converged, spread of Cw
-    estimates and fraction within tolerance of the truth.
-    """
     nominal = DEFAULT_FIXED.copy()
     free = list(ALL_PARAMETERS)
-    lo_hi = {n: PARAMETER_RANGES[n] for n in free}
+    lo_hi = PARAMETER_RANGES
     lower = np.array([lo_hi[n][0] for n in free], dtype=float)
     upper = np.array([lo_hi[n][1] for n in free], dtype=float)
-    # Priors on nuisance parameters only (matches case C in invert_case);
-    # targets Cw/Cab are identified from the spectral residuals.
     priors = {
         n: (nominal[n], prior_strength * (hi - lo))
         for n, (lo, hi) in PARAMETER_RANGES.items() if n in NUISANCE
@@ -448,9 +666,9 @@ def multi_start_consistency(observed: np.ndarray, srf: dict, truth: dict,
 
     rng = np.random.default_rng(seed)
     starts = [
-        np.array([nominal[n] for n in free], dtype=float),  # nominal
-        np.array([lo_hi[n][0] for n in free], dtype=float),  # low bounds
-        np.array([lo_hi[n][1] for n in free], dtype=float),  # high bounds
+        np.array([nominal[n] for n in free], dtype=float),
+        np.array([lo_hi[n][0] for n in free], dtype=float),
+        np.array([lo_hi[n][1] for n in free], dtype=float),
     ]
     for _ in range(max(0, n_starts - 3)):
         unit = rng.random(len(free))
@@ -482,15 +700,10 @@ def multi_start_consistency(observed: np.ndarray, srf: dict, truth: dict,
 
 
 # ---------------------------------------------------------------------------
-# Case D: temporal prior on Cw trajectory
+# Case D: temporal prior on Cw trajectory (local design, Cw only)
 # ---------------------------------------------------------------------------
 
 def simulate_temporal_field(n_dates: int, seed: int) -> list[dict]:
-    """One field observed on n_dates dates with a known Cw trajectory.
-
-    Cw follows one sine wave across the season; LAI grows linearly; remaining
-    static nuisance parameters are fixed at nominal. Returns truths per date.
-    """
     nominal = DEFAULT_FIXED.copy()
     rng = np.random.default_rng(seed)
     truths = []
@@ -514,16 +727,8 @@ def simulate_temporal_field(n_dates: int, seed: int) -> list[dict]:
 
 def temporal_case(truths: list[dict], srf: dict, noise_std: float,
                   lam: float = 0.3, seed: int = 42) -> dict:
-    """Joint temporal inversion of Cw with smoothness penalty vs independent dates.
-
-    Per-date inversions use oracle per-date LAI (truth), so they are the
-    per-date ceiling; the temporal fit shares smoothness information across
-    dates with LAI fixed at truth per date as well.
-    """
     n_dates = len(truths)
     nominal = DEFAULT_FIXED.copy()
-    # Band count comes from the forward model output so mock forward models
-    # with fewer bands work in tests as well as the real 10-band SRF.
     n_bands = len(forward_bands(truths[0], srf))
     lower = np.array([PARAMETER_RANGES["Cw"][0]] * n_dates, dtype=float)
     upper = np.array([PARAMETER_RANGES["Cw"][1]] * n_dates, dtype=float)
@@ -537,10 +742,9 @@ def temporal_case(truths: list[dict], srf: dict, noise_std: float,
         )
 
     def residual(x):
-        params_base = dict(nominal)
         parts = []
         for i in range(n_dates):
-            params = dict(params_base)
+            params = dict(nominal)
             params["LAI"] = truths[i]["LAI"]  # oracle LAI per date
             params["Cw"] = float(x[i])
             pred = forward_bands(params, srf)
@@ -552,7 +756,6 @@ def temporal_case(truths: list[dict], srf: dict, noise_std: float,
     fit = least_squares(residual, x0=x0, bounds=(lower, upper), max_nfev=500)
     est_cw = np.asarray(fit.x, dtype=float)
 
-    # Independent per-date inversions (per-date ceiling with oracle LAI)
     indep_cw = np.zeros(n_dates, dtype=float)
     for i in range(n_dates):
         rec = truths[i]
@@ -572,7 +775,6 @@ def temporal_case(truths: list[dict], srf: dict, noise_std: float,
         indep_cw[i] = float(f1.x[0])
 
     truth_cw = np.array([r["Cw"] for r in truths], dtype=float)
-    dates = np.arange(n_dates)
 
     def rmse(a, b):
         return float(np.sqrt(np.mean((a - b) ** 2)))
@@ -587,7 +789,7 @@ def temporal_case(truths: list[dict], srf: dict, noise_std: float,
         "truth_cw": truth_cw.tolist(),
         "est_cw_temporal": est_cw.tolist(),
         "est_cw_independent": indep_cw.tolist(),
-        "dates": dates.tolist(),
+        "dates": np.arange(n_dates).tolist(),
         "rmse_temporal": rmse(est_cw, truth_cw),
         "rmse_independent": rmse(indep_cw, truth_cw),
         "amplitude_truth": amplitude(truth_cw),
@@ -602,14 +804,13 @@ def temporal_case(truths: list[dict], srf: dict, noise_std: float,
 
 
 # ---------------------------------------------------------------------------
-# Prior-strength sensitivity for case C
+# Prior-strength sensitivity for case C (local design)
 # ---------------------------------------------------------------------------
 
 def prior_strength_sweep(frame: pd.DataFrame, observations: np.ndarray, srf: dict,
                          strengths: tuple[float, ...] = PRIOR_STRENGTHS,
                          seed: int = 42, noise_std: float = 0.001,
                          max_samples: int | None = None) -> list[dict]:
-    """Case C Cw/Cab RMSE vs prior strength (first max_samples samples)."""
     subset = frame if max_samples is None else frame.head(max_samples)
     sub_obs = observations[: len(subset)]
     out = []
@@ -634,7 +835,7 @@ def prior_strength_sweep(frame: pd.DataFrame, observations: np.ndarray, srf: dic
 
 
 # ---------------------------------------------------------------------------
-# Run metadata
+# Output writers
 # ---------------------------------------------------------------------------
 
 def write_run_metadata(output: Path, seed: int, samples: int, srf_path: str | None,
@@ -660,7 +861,6 @@ def write_run_metadata(output: Path, seed: int, samples: int, srf_path: str | No
 
 def save_plots(output: Path, summary: dict, temporal: dict | None = None,
                profile: bool = False, sweep: bool = False) -> None:
-    """Optional diagnostic figures (matplotlib, Agg backend). Non-fatal on failure."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -698,42 +898,40 @@ def save_plots(output: Path, summary: dict, temporal: dict | None = None,
         fig.savefig(plots_dir / "cw_recovery.png", dpi=120)
         plt.close(fig)
 
-    if sweep:
-        sweep_path = output / "prior_sweep.json"
-        if sweep_path.exists():
-            sweep_data = json.loads(sweep_path.read_text(encoding="utf-8"))
-            fig, ax = plt.subplots(figsize=(5.6, 3.6))
-            xs = [s["prior_strength"] for s in sweep_data]
-            ax.plot(xs, [s["Cw_RMSE"] for s in sweep_data], "o-", label="Cw RMSE")
-            ax.plot(xs, [s["Cab_RMSE"] for s in sweep_data], "s-", label="Cab RMSE")
-            ax.set_xlabel("Prior strength (fraction of nuisance range)")
-            ax.set_ylabel("RMSE")
-            ax.set_title("Case C: prior-strength sensitivity")
-            ax.grid(True, alpha=0.3)
-            ax.legend()
-            fig.tight_layout()
-            fig.savefig(plots_dir / "prior_strength.png", dpi=120)
-            plt.close(fig)
+    sweep_path = output / "prior_sweep.json"
+    if sweep and sweep_path.exists():
+        sweep_data = json.loads(sweep_path.read_text(encoding="utf-8"))
+        fig, ax = plt.subplots(figsize=(5.6, 3.6))
+        xs = [s["prior_strength"] for s in sweep_data]
+        ax.plot(xs, [s["Cw_RMSE"] for s in sweep_data], "o-", label="Cw RMSE")
+        ax.plot(xs, [s["Cab_RMSE"] for s in sweep_data], "s-", label="Cab RMSE")
+        ax.set_xlabel("Prior strength (fraction of nuisance range)")
+        ax.set_ylabel("RMSE")
+        ax.set_title("Case C: prior-strength sensitivity")
+        ax.grid(True, alpha=0.3)
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(plots_dir / "prior_strength.png", dpi=120)
+        plt.close(fig)
 
-    if profile:
-        profile_path = output / "profile_likelihood.json"
-        if profile_path.exists():
-            prof = json.loads(profile_path.read_text(encoding="utf-8"))
-            fig, ax = plt.subplots(figsize=(5.6, 3.6))
-            grid = np.asarray(prof["cw_grid"])
-            dchi2 = np.asarray(prof["dchi2"])
-            ax.plot(grid, dchi2, "-", lw=1.4)
-            ax.axhline(DELTA_CHI2_95, color="r", ls="--", label="95% threshold (3.84)")
-            ax.axvline(prof["truth_cw"], color="g", ls=":", label="Truth")
-            ax.axvline(prof["best_cw"], color="k", ls=":", label="Best fit")
-            ax.set_xlabel("Cw")
-            ax.set_ylabel("Delta chi^2")
-            ax.set_title("Cw profile likelihood (case C, representative sample)")
-            ax.grid(True, alpha=0.3)
-            ax.legend()
-            fig.tight_layout()
-            fig.savefig(plots_dir / "profile_likelihood.png", dpi=120)
-            plt.close(fig)
+    profile_path = output / "profile_likelihood.json"
+    if profile and profile_path.exists():
+        prof = json.loads(profile_path.read_text(encoding="utf-8"))
+        fig, ax = plt.subplots(figsize=(5.6, 3.6))
+        grid = np.asarray(prof["cw_grid"])
+        dchi2 = np.asarray(prof["dchi2"])
+        ax.plot(grid, dchi2, "-", lw=1.4)
+        ax.axhline(DELTA_CHI2_95, color="r", ls="--", label="95% threshold (3.84)")
+        ax.axvline(prof["truth_cw"], color="g", ls=":", label="Truth")
+        ax.axvline(prof["best_cw"], color="k", ls=":", label="Best fit")
+        ax.set_xlabel("Cw")
+        ax.set_ylabel("Delta chi^2")
+        ax.set_title("Cw profile likelihood (case C, representative sample)")
+        ax.grid(True, alpha=0.3)
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(plots_dir / "profile_likelihood.png", dpi=120)
+        plt.close(fig)
 
     if temporal:
         fig, ax = plt.subplots(figsize=(6.4, 3.6))
@@ -756,97 +954,6 @@ def save_plots(output: Path, summary: dict, temporal: dict | None = None,
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-
-def cmd_run(args) -> None:
-    srf = gaussian_demo_srf() if args.demo_srf else load_srf(args.srf)
-    srf_mode = "approximate_gaussian_demo_only" if args.demo_srf else "user_supplied_srf"
-
-    output = Path(args.out)
-    output.mkdir(parents=True, exist_ok=False)
-    write_run_metadata(output, args.seed, args.samples,
-                       str(args.srf) if args.srf else None, srf_mode, args.noise_std)
-
-    frame = simulate_sample_frame(args.samples, args.seed, scenario="A")
-    observations, noise = simulate_observations(frame, srf, args.noise_std, args.seed + 1)
-    frame.to_csv(output / "synthetic_samples.csv", index=False)
-    np.save(output / "observations.npy", observations)
-    np.save(output / "noise_draw.npy", noise)
-
-    lai_levels = [args.lai_noise] if args.lai_noise is not None else LAI_NOISE_LEVELS
-
-    summary = {}
-    if args.case in ("A", "all"):
-        summary["case_A"] = run_single_date_case(
-            frame, observations, srf, "A", args.seed, args.noise_std)
-    if args.case in ("B", "all"):
-        for noise in lai_levels:
-            key = f"case_B_lai_noise_{int(noise * 100):02d}pct"
-            summary[key] = run_single_date_case(
-                frame, observations, srf, "B", args.seed, args.noise_std,
-                lai_noise=noise)
-    if args.case in ("C", "all"):
-        summary["case_C"] = run_single_date_case(
-            frame, observations, srf, "C", args.seed, args.noise_std,
-            prior_strength=args.prior_strength)
-    if args.case in ("E", "all"):
-        summary["case_E"] = run_single_date_case(
-            frame, observations, srf, "E", args.seed, args.noise_std)
-
-    # Aggregate metrics; keep per-sample detail (stripped of bulky fixed/priors).
-    metrics = {}
-    for key, results in summary.items():
-        stripped = []
-        for r in results:
-            stripped.append({
-                "sample_index": r["sample_index"],
-                "case": r["case"], "success": r["success"], "nfev": r["nfev"],
-                "wall_s": r["wall_s"], "cost": r["cost"], "ssr": r["ssr"],
-                "estimates": r["estimates"], "errors": r["errors"],
-                "truth": r["truth"], "ci": r["ci"], "covered": r["covered"],
-                "cond_jti": r["cond_jti"], "dof": r["dof"],
-                "noise_std": r["noise_std"], "lai_noise": r["lai_noise"],
-                "prior_strength": r["prior_strength"],
-            })
-        metrics[key] = metrics_for_case(results)
-        metrics[key]["results"] = stripped
-
-    write_json(output / "summary_metrics.json", metrics)
-
-    if args.profile_likelihood and "case_C" in summary:
-        rep = summary["case_C"][len(summary["case_C"]) // 2]
-        truth = {n: rep["truth"][n] for n in rep["truth"]}
-        prof = profile_likelihood_cw(
-            observations[rep["sample_index"]], srf, truth,
-            noise_std=args.noise_std, prior_strength=args.prior_strength,
-        )
-        write_json(output / "profile_likelihood.json", prof)
-
-    if args.prior_sweep:
-        sweep = prior_strength_sweep(frame, observations, srf,
-                                     seed=args.seed, noise_std=args.noise_std,
-                                     max_samples=args.sweep_samples)
-        write_json(output / "prior_sweep.json", sweep)
-
-    if args.multi_start and "case_C" in summary:
-        rep = summary["case_C"][0]
-        truth = {n: rep["truth"][n] for n in rep["truth"]}
-        ms = multi_start_consistency(
-            observations[rep["sample_index"]], srf, truth,
-            n_starts=args.ms_starts, seed=args.seed,
-            noise_std=args.noise_std, prior_strength=args.prior_strength,
-        )
-        write_json(output / "multi_start.json", ms)
-
-    save_plots(output, metrics,
-               profile=args.profile_likelihood and "case_C" in summary,
-               sweep=args.prior_sweep)
-
-    print(f"Experiment completed. Outputs: {output.resolve()}")
-    for key, m in metrics.items():
-        print(f"  {key}: Cw R2={m['Cw']['R2']:.4f} RMSE={m['Cw']['RMSE']:.5f} "
-              f"| Cab R2={m['Cab']['R2']:.4f} RMSE={m['Cab']['RMSE']:.3f} "
-              f"| converged {m['n_converged']}/{m['Cw']['n']}")
-
 
 def _parse_seeds(value: str) -> list[int]:
     return [int(part) for part in value.split(",") if part.strip()]
@@ -905,16 +1012,13 @@ def cmd_batch(args) -> None:
     print(f"Batch summary written to {root.resolve()}")
 
 
-def cmd_cross_satellite(args) -> None:
-    """Cross-satellite comparison: batch over the three converted SRF CSVs."""
-    import argparse
-    ns = argparse.Namespace(
-        srf_a=args.srf_a, srf_b=args.srf_b, srf_c=args.srf_c,
-        out_root=args.out_root, seeds=args.seeds, samples=args.samples,
-        noise_std=args.noise_std, lai_noise=args.lai_noise,
-        prior_strength=args.prior_strength,
-    )
-    cmd_batch(ns)
+def _add_common(parser) -> None:
+    parser.add_argument("--demo-srf", action="store_true",
+                        help="use approximate Gaussian SRFs (smoke tests only)")
+    parser.add_argument("--samples", type=int, default=100)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--noise-std", type=float, default=0.001)
+    parser.add_argument("--out", type=Path, required=True)
 
 
 def cmd_temporal(args) -> None:
@@ -972,39 +1076,130 @@ def cmd_profile(args) -> None:
                      indent=2))
 
 
+def cmd_run(args) -> None:
+    """Run single-date cases on one SRF (local design)."""
+    srf = gaussian_demo_srf() if args.demo_srf else load_srf(args.srf)
+    srf_mode = "approximate_gaussian_demo_only" if args.demo_srf else "user_supplied_srf"
+
+    output = Path(args.out)
+    output.mkdir(parents=True, exist_ok=False)
+    write_run_metadata(output, args.seed, args.samples,
+                       str(args.srf) if args.srf else None, srf_mode, args.noise_std)
+
+    frame = simulate_sample_frame(args.samples, args.seed, scenario="A")
+    observations, noise = simulate_observations(frame, srf, args.noise_std, args.seed + 1)
+    frame.to_csv(output / "synthetic_samples.csv", index=False)
+    np.save(output / "observations.npy", observations)
+    np.save(output / "noise_draw.npy", noise)
+
+    lai_levels = [args.lai_noise] if args.lai_noise is not None else LAI_NOISE_LEVELS
+
+    summary = {}
+    if args.case in ("A", "all"):
+        summary["case_A"] = run_single_date_case(
+            frame, observations, srf, "A", args.seed, args.noise_std)
+    if args.case in ("B", "all"):
+        for noise in lai_levels:
+            key = f"case_B_lai_noise_{int(noise * 100):02d}pct"
+            summary[key] = run_single_date_case(
+                frame, observations, srf, "B", args.seed, args.noise_std,
+                lai_noise=noise)
+    if args.case in ("C", "all"):
+        summary["case_C"] = run_single_date_case(
+            frame, observations, srf, "C", args.seed, args.noise_std,
+            prior_strength=args.prior_strength)
+    if args.case in ("E", "all"):
+        summary["case_E"] = run_single_date_case(
+            frame, observations, srf, "E", args.seed, args.noise_std)
+
+    metrics = {}
+    for key, results in summary.items():
+        stripped = []
+        for r in results:
+            stripped.append({
+                "sample_index": r["sample_index"],
+                "case": r["case"], "success": r["success"], "nfev": r["nfev"],
+                "wall_s": r["wall_s"], "cost": r["cost"], "ssr": r["ssr"],
+                "estimates": r["estimates"], "errors": r["errors"],
+                "truth": r["truth"], "ci": r["ci"], "covered": r["covered"],
+                "cond_jti": r["cond_jti"], "dof": r["dof"],
+                "noise_std": r["noise_std"], "lai_noise": r["lai_noise"],
+                "prior_strength": r["prior_strength"],
+            })
+        metrics[key] = metrics_for_case(results)
+        metrics[key]["results"] = stripped
+
+    write_json(output / "summary_metrics.json", metrics)
+
+    if args.profile_likelihood and "case_C" in summary:
+        rep = summary["case_C"][len(summary["case_C"]) // 2]
+        truth = {n: rep["truth"][n] for n in rep["truth"]}
+        prof = profile_likelihood_cw(
+            observations[rep["sample_index"]], srf, truth,
+            noise_std=args.noise_std, prior_strength=args.prior_strength,
+        )
+        write_json(output / "profile_likelihood.json", prof)
+
+    if args.prior_sweep:
+        sweep = prior_strength_sweep(frame, observations, srf,
+                                     seed=args.seed, noise_std=args.noise_std,
+                                     max_samples=args.sweep_samples)
+        write_json(output / "prior_sweep.json", sweep)
+
+    if args.multi_start and "case_C" in summary:
+        rep = summary["case_C"][0]
+        truth = {n: rep["truth"][n] for n in rep["truth"]}
+        ms = multi_start_consistency(
+            observations[rep["sample_index"]], srf, truth,
+            n_starts=args.ms_starts, seed=args.seed,
+            noise_std=args.noise_std, prior_strength=args.prior_strength,
+        )
+        write_json(output / "multi_start.json", ms)
+
+    save_plots(output, metrics,
+               profile=args.profile_likelihood and "case_C" in summary,
+               sweep=args.prior_sweep)
+
+    print(f"Experiment completed. Outputs: {output.resolve()}")
+    for key, m in metrics.items():
+        print(f"  {key}: Cw R2={m['Cw']['R2']:.4f} RMSE={m['Cw']['RMSE']:.5f} "
+              f"| Cab R2={m['Cab']['R2']:.4f} RMSE={m['Cab']['RMSE']:.3f} "
+              f"| converged {m['n_converged']}/{m['Cw']['n']}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument("--srf", type=Path, help="SRF CSV: band,wavelength_nm,response")
+    parser.add_argument("--samples", type=int, default=80)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--noise-std", type=float, default=0.001)
+    parser.add_argument("--multistart", type=int, default=5,
+                        help="multistart count for cases C and E")
+    parser.add_argument("--n-dates", type=int, default=12,
+                        help="dates in the default temporal run")
+    parser.add_argument("--temporal-lambda", type=float, default=0.05)
+    parser.add_argument("--out", type=Path, help="output directory")
 
-    def add_common(run):
-        run.add_argument("--srf", type=Path)
-        run.add_argument("--demo-srf", action="store_true",
-                         help="use approximate Gaussian SRFs (smoke tests only)")
-        run.add_argument("--samples", type=int, default=100)
-        run.add_argument("--seed", type=int, default=42)
-        run.add_argument("--noise-std", type=float, default=0.001)
-        run.add_argument("--out", type=Path, required=True)
+    sub = parser.add_subparsers(dest="command")
 
-    run = sub.add_parser("run", help="Run single-date cases on one SRF.")
-    add_common(run)
-    run.add_argument("--case", choices=["A", "B", "C", "E", "all"], default="all")
-    run.add_argument("--lai-noise", type=float, default=None,
-                     help="LAI noise fraction for case B (default: 0.05/0.10/0.20 grid)")
-    run.add_argument("--prior-strength", type=float, default=0.20)
-    run.add_argument("--profile-likelihood", action="store_true")
-    run.add_argument("--prior-sweep", action="store_true")
-    run.add_argument("--sweep-samples", type=int, default=40)
-    run.add_argument("--multi-start", action="store_true")
-    run.add_argument("--ms-starts", type=int, default=4)
-    run.set_defaults(func=cmd_run)
+    run_parser = sub.add_parser("run", help="Run single-date cases on one SRF (local design).")
+    _add_common(run_parser)
+    run_parser.add_argument("--case", choices=["A", "B", "C", "E", "all"], default="all")
+    run_parser.add_argument("--lai-noise", type=float, default=None)
+    run_parser.add_argument("--prior-strength", type=float, default=0.20)
+    run_parser.add_argument("--profile-likelihood", action="store_true")
+    run_parser.add_argument("--prior-sweep", action="store_true")
+    run_parser.add_argument("--sweep-samples", type=int, default=40)
+    run_parser.add_argument("--multi-start", action="store_true")
+    run_parser.add_argument("--ms-starts", type=int, default=4)
+    run_parser.set_defaults(func=cmd_run)
 
-    batch = sub.add_parser("batch", help="Run all single-date cases for S2A/S2B/S2C, sharing observations per seed.")
+    batch = sub.add_parser("batch", help="Cross-satellite comparison over S2A/S2B/S2C.")
     batch.add_argument("--srf-a", type=Path, required=True)
     batch.add_argument("--srf-b", type=Path, required=True)
     batch.add_argument("--srf-c", type=Path, required=True)
     batch.add_argument("--out-root", type=Path, required=True)
-    batch.add_argument("--seeds", type=str, default="42,123",
-                       help="comma-separated seeds")
+    batch.add_argument("--seeds", type=str, default="42,123")
     batch.add_argument("--samples", type=int, default=60)
     batch.add_argument("--noise-std", type=float, default=0.001)
     batch.add_argument("--lai-noise", type=float, default=0.10)
@@ -1021,9 +1216,9 @@ def build_parser() -> argparse.ArgumentParser:
     cross.add_argument("--noise-std", type=float, default=0.001)
     cross.add_argument("--lai-noise", type=float, default=0.10)
     cross.add_argument("--prior-strength", type=float, default=0.20)
-    cross.set_defaults(func=cmd_cross_satellite)
+    cross.set_defaults(func=lambda a: cmd_batch(a))
 
-    temp = sub.add_parser("temporal", help="Case D: temporal prior on the Cw trajectory.")
+    temp = sub.add_parser("temporal", help="Case D: temporal prior on the Cw trajectory (local design).")
     temp.add_argument("--srf", type=Path)
     temp.add_argument("--demo-srf", action="store_true")
     temp.add_argument("--n-dates", type=int, default=6)
@@ -1035,7 +1230,7 @@ def build_parser() -> argparse.ArgumentParser:
     temp.set_defaults(func=cmd_temporal)
 
     prof = sub.add_parser("profile", help="Cw profile likelihood for one synthetic sample (case C).")
-    add_common(prof)
+    _add_common(prof)
     prof.add_argument("--sample-index", type=int, default=None)
     prof.add_argument("--prior-strength", type=float, default=0.20)
     prof.set_defaults(func=cmd_profile)
@@ -1043,6 +1238,41 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.command is None:
+        # Default flow (origin/main design): single SRF, static cases A/B/C/E
+        # plus the joint temporal experiment; writes results.json.
+        if args.srf is None or args.out is None:
+            parser.error("--srf and --out are required in the default flow")
+        srf = load_srf(args.srf)
+        args.out.mkdir(parents=True, exist_ok=False)
+        design = sample_design(args.samples, args.seed)
+        static = run_static_experiment(design, srf, args, args.out)
+        temporal = run_temporal_experiment(srf, args)
+        payload = {
+            "experiment": "02_constrained_inversion",
+            "seed": args.seed,
+            "samples": args.samples,
+            "noise_std_reflectance": args.noise_std,
+            "multistart": args.multistart,
+            "sensor_bands": list(srf),
+            "python": sys.version,
+            "platform": platform.platform(),
+            "parameter_ranges": {p: list(PARAMETER_RANGES[p]) for p in PARAMS},
+            "static": static,
+            "temporal": temporal,
+            "scientific_scope": "synthetic-only; no real imagery or field validation",
+        }
+        (args.out / "results.json").write_text(
+            json.dumps(_clean(payload), indent=2, allow_nan=False), encoding="utf-8"
+        )
+        design.to_csv(args.out / "parameter_design.csv", index=False)
+        print(json.dumps(payload, indent=2))
+    else:
+        args.func(args)
+
+
 if __name__ == "__main__":
-    arguments = build_parser().parse_args()
-    arguments.func(arguments)
+    main()

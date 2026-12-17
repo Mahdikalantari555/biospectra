@@ -5,12 +5,21 @@
 identifiable from Sentinel-2 bands alone when LAI, canopy structure and soil
 parameters vary (scenario C R² ≈ −0.45 across all three satellites).
 
-## Research question
+This experiment asks which constraints rescue Cw retrieval: nuisance-parameter
+priors, profile likelihoods, Fisher-information intervals, multi-start
+consistency and temporal priors. Two complementary designs live in this
+directory:
 
-Can constrained inversion — Gaussian nuisance-parameter priors, profile
-likelihoods, Fisher-information intervals, multi-start consistency and temporal
-priors — make Cw (leaf equivalent water thickness) retrieval defensible from
-Sentinel-2 MSI bands, and under which conditions?
+* **Local design (`run`, `batch`, `temporal`, `profile`, `sweep` subcommands):**
+  case-based MAP inversion over cases A (oracle LAI), B (noisy LAI:
+  5%/10%/20%), C (constrained nuisance, prior-strength sweep) and E
+  (unconstrained), plus Cw profile likelihood, multi-start consistency,
+  Fisher-information confidence intervals with empirical coverage, a temporal
+  Cw-only case and a cross-satellite batch over S2A/S2B/S2C.
+* **origin/main design (no subcommand):** LHS over all 8 PROSAIL parameters,
+  per-parameter relative Gaussian priors, multistart best-of, scaled-Jacobian
+  and Fisher-eigenvalue identifiability diagnostics at the median design point,
+  and a joint temporal inversion of Cw/Cab/LAI with a noisy LAI prior.
 
 This is a **synthetic inversion experiment**: PROSAIL-generated Sentinel-2
 reflectance is inverted with known truth. No real Sentinel-2 images are
@@ -35,7 +44,7 @@ Gaussian prior deviations for priored parameters. Uncertainty from the
 Fisher-information matrix at the solution (JᵀJ)⁻¹ scaled by residual variance;
 95% intervals as estimate ± 1.96·SE.
 
-## Single-date cases
+## Single-date cases (local design)
 
 Identical synthetic observations (same LHS sample frame and noise draw) are
 fed to every case for a fair comparison.
@@ -45,28 +54,14 @@ fed to every case for a fair comparison.
 | **A** — Oracle LAI | Cw, Cab | LAI fixed at truth; remaining nuisance at nominal | Best case with perfect LAI |
 | **B** — Noisy LAI | Cw, Cab | LAI fixed at truth×(1+noise), noise ∈ {5%, 10%, 20%} | LAI uncertainty impact |
 | **C** — Constrained nuisance | all 8 | Gaussian priors on the 6 nuisance parameters (mu = nominal, sigma = strength × range; strength swept 0.05–1.00) | Do nuisance priors rescue identifiability? |
-| **E** — Unconstrained | all 8 | none | Baseline; expected to fail |
+| **E** — Unconstrained | all 8 | none | Baseline; expected to degrade |
 
-## Case D — Temporal prior
+## Case D — temporal prior (local design)
 
 T dates per field with a known Cw trajectory (one sine wave across the season,
 LAI growing linearly). Joint inversion of Cw per date with a temporal
 smoothness penalty √λ·ΔCw, compared against per-date independent inversion with
-oracle per-date LAI. Answers: does temporal regularization improve recovery or
-merely oversmooth the trajectory?
-
-## Validation components
-
-1. **Profile likelihood for Cw** — fix Cw on a grid, re-optimize the rest;
-   95% interval from Δχ² ≤ 3.84 (one degree of freedom).
-2. **Multiple independent seeds** — seed grid {42, 123} reported per case.
-3. **Prior-strength sensitivity** — case C repeated at prior strengths
-   0.05, 0.20, 0.50, 1.00 (fraction of nuisance range).
-4. **Confidence-interval coverage** — Fisher-information 95% intervals;
-   empirical coverage of the truth across synthetic cases.
-5. **Multi-start consistency** — starts at nominal, lower bounds, upper bounds
-   and random; agreement of Cw estimates across starts.
-6. **Per-parameter recovery plots** — true vs estimated scatter for Cw/Cab.
+oracle per-date LAI.
 
 ## Run
 
@@ -78,34 +73,53 @@ cd experiments/02_constrained_inversion
 /home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py --help
 ```
 
-Single SRF, all single-date cases:
+Default flow (origin/main design), one SRF, writes `results.json` and
+`parameter_design.csv`:
+
+```bash
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py \
+  --srf ../01_parameter_identifiability/data/srf_s2a_msi.csv \
+  --samples 80 --seed 42 --out outputs/run_s2a
+```
+
+Local-design single SRF, all single-date cases:
 
 ```bash
 /home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py run \
   --srf ../01_parameter_identifiability/data/srf_s2a_msi.csv \
-  --case all --samples 100 --seed 42 --out outputs/run_s2a
+  --case all --samples 100 --seed 42 --out outputs/run_s2a_local
 ```
 
 Cross-satellite comparison (S2A/S2B/S2C, shared observations per seed):
 
 ```bash
-/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py cross-satellite \
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py batch \
   --srf-a ../01_parameter_identifiability/data/srf_s2a_msi.csv \
   --srf-b ../01_parameter_identifiability/data/srf_s2b_msi.csv \
   --srf-c ../01_parameter_identifiability/data/srf_s2c_msi.csv \
   --out-root outputs/cross_satellite --seeds 42,123 --samples 60
 ```
 
-Temporal case (D) and profile likelihood are separate subcommands
-(`temporal`, `profile`); run `--demo-srf` for smoke tests that do not need the
-converted SRFs.
+Prior-strength sweep, Cw profile likelihood and temporal case:
+
+```bash
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py sweep \
+  --srf ../01_parameter_identifiability/data/srf_s2a_msi.csv --out outputs/sweep
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py profile \
+  --srf ../01_parameter_identifiability/data/srf_s2a_msi.csv --out outputs/profile
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 src/experiment.py temporal \
+  --srf ../01_parameter_identifiability/data/srf_s2a_msi.csv --out outputs/temporal
+```
+
+Use `--demo-srf` for smoke tests that do not need the converted SRFs.
 
 ## Outputs
 
 All generated CSVs, NPY arrays, JSON metrics and plots live under `outputs/`
 and `plots/`, which are gitignored (regenerable; see `.gitignore` at the repo
-root). Committed files: source (`src/experiment.py`), tests (`tests/`),
-`pyproject.toml`, `README.md`, `RESULTS.md`.
+root and `experiments/02_constrained_inversion/.gitignore`). Committed files:
+source (`src/experiment.py`), tests (`tests/`), `pyproject.toml`, `README.md`,
+`RESULTS.md`.
 
 ## Scientific status
 
