@@ -6,6 +6,12 @@ type Health = { model_available: boolean };
 type Spectrum = { wavelength_nm: number[]; reflectance: number[] };
 
 const API = (import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8765").replace(/\/$/, "");
+const groupLabels: Record<string, string> = {
+  leaf: "\u0648\u06cc\u0698\u06af\u06cc\u200c\u0647\u0627\u06cc \u0628\u0631\u06af",
+  canopy: "\u0633\u0627\u062e\u062a\u0627\u0631 \u062a\u0627\u062c\u200c\u067e\u0648\u0634\u0634",
+  geometry: "\u0647\u0646\u062f\u0633\u0647 \u062a\u0635\u0648\u06cc\u0631\u0628\u0631\u062f\u0627\u0631\u06cc",
+  soil: "\u067e\u0633\u200c\u0632\u0645\u06cc\u0646\u0647 \u062e\u0627\u06a9",
+};
 const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("Missing app root");
 root.innerHTML = `<div class="shell"><header class="topbar"><a class="brand" href="#"><span class="brand-mark">B</span><strong>BioSpectra Studio</strong></a><span id="connection" class="connection pending">Connecting...</span></header><main><section class="intro"><div><p class="eyebrow">PHYSICS-BASED REMOTE SENSING</p><h1>\u0622\u0632\u0645\u0627\u06cc\u0634\u06af\u0627\u0647 \u0637\u06cc\u0641\u06cc \u06af\u06cc\u0627\u0647</h1><p class="subhead">PROSPECT-D + 4SAIL</p></div></section><div id="notice" class="notice info">Loading parameter registry...</div><section class="workspace"><aside class="panel parameter-panel"><div class="panel-heading"><h2>\u067e\u0627\u0631\u0627\u0645\u062a\u0631\u0647\u0627\u06cc \u0641\u06cc\u0632\u06cc\u06a9\u06cc</h2><button id="reset" class="text-button">\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc</button></div><div id="controls"></div></aside><section class="panel spectrum-panel"><div class="panel-heading"><h2>\u0637\u06cc\u0641 \u0628\u0627\u0632\u062a\u0627\u0628\u0646\u062f\u06af\u06cc</h2><span class="unit-tag">Reflectance</span></div><div id="chart" class="chart-wrap"><div class="chart-placeholder">Waiting for PROSAIL engine...</div></div></section></section></main></div>`;
@@ -20,7 +26,7 @@ function step(p: Param): number { const span = p.maximum - p.minimum; return spa
 function render(): void {
   const groups = new Map<string, State[]>();
   params.forEach(p => groups.set(p.model_group, [...(groups.get(p.model_group) ?? []), p]));
-  $("#controls").innerHTML = [...groups].map(([group, items]) => `<section class="parameter-group"><h3>${group}</h3>${items.map(p => `<div class="parameter"><div class="parameter-label"><label for="r-${p.id}"><strong>${p.symbol}</strong><span>${p.label_fa}</span></label><input class="number-input" id="n-${p.id}" type="number" min="${p.minimum}" max="${p.maximum}" step="${step(p)}" value="${p.value}"></div><input id="r-${p.id}" type="range" min="${p.minimum}" max="${p.maximum}" step="${step(p)}" value="${p.value}"><div class="parameter-meta"><span>${p.minimum} – ${p.maximum}</span><span>${p.unit}</span></div></div>`).join("")}</section>`).join("");
+  $("#controls").innerHTML = [...groups].map(([group, items]) => `<section class="parameter-group"><h3>${groupLabels[group] ?? group}</h3>${items.map(p => `<div class="parameter"><div class="parameter-label"><label for="r-${p.id}"><strong>${p.symbol}</strong><span>${p.label_fa}</span></label><input class="number-input" id="n-${p.id}" type="number" min="${p.minimum}" max="${p.maximum}" step="${step(p)}" value="${p.value}"></div><input id="r-${p.id}" type="range" min="${p.minimum}" max="${p.maximum}" step="${step(p)}" value="${p.value}"><div class="parameter-meta"><span>${p.minimum} – ${p.maximum}</span><span>${p.unit}</span></div></div>`).join("")}</section>`).join("");
   params.forEach(p => {
     $<HTMLInputElement>(`#r-${p.id}`).addEventListener("input", e => setValue(p.id, Number((e.target as HTMLInputElement).value)));
     $<HTMLInputElement>(`#n-${p.id}`).addEventListener("change", e => { const v = Number((e.target as HTMLInputElement).value); setValue(p.id, Number.isFinite(v) ? Math.min(p.maximum, Math.max(p.minimum, v)) : p.value); });
