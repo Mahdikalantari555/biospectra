@@ -58,7 +58,7 @@ def load_srf(path: str | Path, expected_bands: Iterable[str] = BANDS) -> dict:
         response = group["response"].to_numpy(dtype=float)
         if len(wave) < 2 or np.any(np.diff(wave) <= 0):
             raise ValueError(f"SRF band {band} needs >=2 unique sorted wavelengths.")
-        if not np.isfinite(response).all() or np.trapz(response, wave) <= 0:
+        if not np.isfinite(response).all() or np.trapezoid(response, wave) <= 0:
             raise ValueError(f"SRF band {band} has invalid/zero response.")
         result[band] = (wave, response)
     missing = set(expected_bands).difference(result)
@@ -99,10 +99,10 @@ def convolve_spectra(
         if wave.min() < wavelengths_nm.min() or wave.max() > wavelengths_nm.max():
             raise ValueError(f"SRF {band} extends outside simulated spectrum.")
         weights = np.interp(wavelengths_nm, wave, response, left=0.0, right=0.0)
-        area = np.trapz(weights, wavelengths_nm)
+        area = np.trapezoid(weights, wavelengths_nm)
         if area <= 0:
             raise ValueError(f"SRF {band} has no overlap with simulated spectrum.")
-        output.append(np.trapz(spectra * weights[None, :], wavelengths_nm, axis=1) / area)
+        output.append(np.trapezoid(spectra * weights[None, :], wavelengths_nm, axis=1) / area)
     return np.column_stack(output)
 
 
@@ -177,7 +177,7 @@ def sample_parameters(n_samples: int, seed: int, scenario: str) -> pd.DataFrame:
     values = {}
     for i, name in enumerate(active):
         low, high = PARAMETER_RANGES[name]
-        values[name] = qmc.scale(unit[:, i], low, high)
+        values[name] = qmc.scale(unit[:, i : i + 1], low, high).ravel()
     frame = pd.DataFrame(values)
     for name, value in DEFAULT_FIXED.items():
         if name not in frame:
