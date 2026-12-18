@@ -1,6 +1,6 @@
 # Experiment 01 — Sentinel-2 Identifiability of Leaf Water and Chlorophyll
 
-**Status:** implementation scaffold; scientific run pending installation of PROSAIL and provision of official Sentinel-2 SRFs.
+**Status:** synthetic experiments; v5 SRF files supplied through Dropbox are available for new runs. Official-byte provenance and independent validation remain open; historical results used different inputs.
 
 ## Research question
 
@@ -83,6 +83,45 @@ Outputs:
 - `identifiability.json`: sensitivity-vector correlation and normalized-Jacobian diagnostics.
 - `retrieval_metrics.json`: held-out synthetic retrieval metrics.
 - `run_metadata.json`: seed, sample count, SRF mode and software context.
+
+## Supplied Sentinel-2 v5 SRFs
+
+The v5 workbook and detector archive are supplied separately and must be placed in
+[`data/sentinel2_srf/`](../../data/sentinel2_srf/); they are not committed.
+That directory documents provenance and checksums.
+The converter uses only the workbook's **average** 10 retrieval bands for S2A,
+S2B and S2C; the detector ZIP is not used by the experiments. It keeps the
+original response values on the PROSAIL 400–2500 nm grid, checks for any
+non-zero response outside that grid, and refuses to overwrite an existing CSV.
+`load_srf` and `convolve_spectra` integrate the responses; output columns follow
+`load_srf`'s band-key order, so use band names rather than assumed positions.
+
+From `experiments/01_parameter_identifiability`:
+
+```bash
+# First obtain the workbook separately and place it under data/sentinel2_srf/.
+pip install -e ".[test,prosail,srf]"
+python tools/convert_srf_v5.py --out-dir data/generated-v5
+python src/experiment.py run --srf data/generated-v5/srf_s2a_msi_v5.csv \
+  --samples 8 --seed 42 --out outputs/v5_s2a_smoke
+```
+
+For a new experiment directory use a fresh output name. The original workbook
+is not modified; generated files under `data/` and run output under `outputs/`
+are gitignored. To use the same S2A file with Experiment 02, its top-level
+`--srf` argument must precede `run`:
+
+```bash
+cd ../02_constrained_inversion
+python src/experiment.py --srf ../01_parameter_identifiability/data/generated-v5/srf_s2a_msi_v5.csv \
+  run --case A --samples 8 --seed 42 --out outputs/v5_s2a_smoke
+```
+
+The v5 workbook was transferred intact from Dropbox; matching its bytes to a
+primary ESA download and verifying redistribution terms remain outstanding.
+Select the SRF version according to the platform and product processing
+baseline. These eight-case same-model smoke tests are not field validation and
+cannot reproduce older runs that used different input SRFs.
 
 ## Experimental scenarios
 

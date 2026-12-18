@@ -2,6 +2,8 @@
 
 ## Current priority: Scientific Audit
 
+**Scope clarification:** prioritize the PROSAIL experiments; SugarcaneRTM is a side project.
+
 The active plan and acceptance criteria are documented in
 [`docs/scientific_audit/00_audit_plan.md`](docs/scientific_audit/00_audit_plan.md).
 
@@ -11,6 +13,18 @@ The active plan and acceptance criteria are documented in
 - [ ] **D — Inversion/statistics:** audit objective functions, priors, bounds, Jacobian/Fisher diagnostics, Profile Likelihood, optimizer convergence, identifiability, and uncertainty coverage.
 - [ ] **E — Independent experiments:** run cross-model validation, fair PROSAIL comparison, structural ablations, noise/SRF sensitivity, and appropriately scoped public-data validation.
 - [ ] **F — Final assessment:** classify scientific claims as verified, conditional, preliminary, or unsupported; publish the final audit report.
+
+## Audit progress (2026-12-17)
+
+- [Reproducibility record](docs/scientific_audit/01_reproducibility.md)
+- [Interim scientific assessment](docs/scientific_audit/02_scientific_assessment.md)
+- [Finding register](docs/scientific_audit/findings.csv)
+- [Experiment scales and practical guidance (Persian)](docs/scientific_audit/03_experiment_scales_fa.md)
+- [Sentinel-2 SRF sources and conversion (source files supplied separately)](data/sentinel2_srf/README.md)
+- [SRF and experiment follow-up](docs/scientific_audit/04_srf_followup.md)
+- [Experiment-focused scientific assessment and new results](docs/scientific_audit/05_experiment_audit.md)
+
+New forward-invariant checks, a paired structural-mismatch experiment, and an exploratory measured-leaf check are recorded. The clean-checkout audit identified blockers; the original plan baseline was not available in the supplied shallow checkout. The original acceptance gates remain open where independent verification, provenance, validation or review is missing; SugarcaneRTM-specific work is deferred.
 
 ## Rules
 

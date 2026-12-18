@@ -1,6 +1,6 @@
 # BioSpectra Scientific Audit Plan
 
-**Status:** Planned  
+**Status:** In progress — see [reproducibility record](01_reproducibility.md), [interim assessment](02_scientific_assessment.md), [findings](findings.csv), and [experiment-focused follow-up](05_experiment_audit.md); gates remain open.
 **Baseline branch:** `main`  
 **Baseline commit:** `1a3c0ca2d58aa92bd9a4d25a3b48a8ae4f6d0ac9`  
 **Scope:** scientific validity, numerical correctness, reproducibility, and defensible research claims.
