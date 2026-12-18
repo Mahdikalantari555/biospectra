@@ -14,9 +14,15 @@ __pycache__/
 *.pyc
 
 # BioSpectra Studio local environments and build artifacts
-backend/.venv/
-backend/.pytest_cache/
-backend/.ruff_cache/
-frontend/node_modules/
-frontend/dist/
-frontend/.vite/
+studio-app/backend/.venv/
+studio-app/backend/.pytest_cache/
+studio-app/backend/.ruff_cache/
+studio-app/backend/src/*.egg-info/
+studio-app/backend/data/
+studio-app/.pytest_cache/
+studio-app/frontend/node_modules/
+studio-app/frontend/dist/
+studio-app/frontend/.vite/
+studio-app/frontend/tsconfig.tsbuildinfo
+*.egg-info/
+.tsbuildinfo
