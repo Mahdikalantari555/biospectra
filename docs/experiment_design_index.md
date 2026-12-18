@@ -164,3 +164,17 @@ These checks must precede any claim that the real retrieval is quantitatively va
 - [Experiment 04 README](../experiments/04_real_sentinel2/README.md)
 - [Scientific audit](scientific_audit/05_experiment_audit.md)
 - [Water retrieval research plan](research_plan_water_retrieval.md)
+
+
+## 9. Experiment 05 — independent EWT validation and data intake
+
+**Question:** how much independent evidence supports PROSPECT-D leaf EWT retrieval, and how much information is lost when measured hyperspectral leaf spectra are convolved to Sentinel-2 MSI bands?
+
+**Status:** registered; source manifest, selective acquisition script, structural inspection script and intake protocol are in `experiments/05_independent_ewt_validation/`. No raw data are committed or downloaded by this change.
+
+Keep leaf EWT and canopy EWT separate. Zenodo 20118175's SAIHANBA reference is canopy-scale. Dryad 10.5061/dryad.4qrfj6qr3 is a candidate: public metadata confirms leaf spectra and physiological measurements but does not explicitly confirm paired EWT. Hyperspectral-to-MSI convolution is an information-loss experiment, not real satellite validation.
+
+References:
+- [Experiment 05 README](../experiments/05_independent_ewt_validation/README.md)
+- [Data acquisition protocol](../experiments/05_independent_ewt_validation/DATA_ACQUISITION.md)
+- [Dataset manifest](../experiments/05_independent_ewt_validation/data_manifest.json)
