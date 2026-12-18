@@ -46,8 +46,7 @@ def run(args):
                 result["uncertainty_local_se"].get("cw",np.nan),result["spectral_rmse"]]
             if args.progress_every and (count+1)%args.progress_every==0:
                 print(f"Retrieved {count+1}/{len(coords)} pixels")
-        profile.update(count=5,dtype="float32",nodata=-9999.0,compress="deflate",
-                       descriptions=("Cw_cm","LAI","CWC_kg_m2","Cw_local_SE_cm","spectral_RMSE"))
+        profile.update(count=5,dtype="float32",nodata=-9999.0,compress="deflate")
         out=Path(args.out); out.mkdir(parents=True,exist_ok=False)
         output=out/"retrieval_maps.tif"
         with rasterio.open(output,"w",**profile) as dst:
