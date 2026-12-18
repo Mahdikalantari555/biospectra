@@ -35,6 +35,8 @@ def read_band(scene, name, ref_transform, ref_crs, ref_shape):
         source_nodata = src.nodata
         if (src.transform, src.crs, (src.height, src.width)) == (ref_transform, ref_crs, ref_shape):
             arr = data.copy()
+            if source_nodata is not None:
+                arr[data == source_nodata] = NODATA
         else:
             arr = np.empty(ref_shape, dtype="float32")
             reproject(
