@@ -27,6 +27,23 @@ http://opticleaf.ipgp.fr/index.php?page=database
 
 Manual acquisition only after reviewing terms and file descriptions. Record filename, version, licence, wavelength units, reflectance/transmittance convention and sample IDs. No automated downloader is included because current portal access/file contract has not been verified.
 
+## LOPEX93 — leaf-level external reference
+
+JRC report: [Leaf Optical Properties Experiment 93](https://data.ecosis.org/dataset/13aef0ce-dd6f-4b35-91d9-28932e506c41/resource/4029b5d3-2b84-46e3-8fd8-c801d86cf6f1/download/leaf-optical-properties-experiment-93-lopex93.pdf)  
+Data portal: http://opticleaf.ipgp.fr/index.php?page=database
+
+The JRC report describes approximately 70 leaf samples from more than 50 species. Reflectance and transmittance were measured on fresh and dried material. The auxiliary schema `SPEC_AUX.DAT` records spectrum number, spectrum type, sample state, sample type, spectrum block, average leaf thickness, fresh weight, dry weight and leaf area. The report's schema uses -1 for measurements not made or not applicable.
+
+For a valid fresh-leaf record with a defensible spectrum/sample join and all three mass/area values:
+
+`EWT (g cm-2) = (FW_g - DW_g) / leaf_area_cm2`
+
+Do not calculate EWT for dried samples, missing values, invalid areas or ambiguous joins. Retain the original spectrum ID and record the derivation.
+
+The PROSPECT package distributes four LOPEX-derived subsets: `LOPEX_FRESH_CAL`, `LOPEX_FRESH_VAL`, `LOPEX_DRY_CAL` and `LOPEX_DRY_VAL`. They include directional-hemispherical reflectance/transmittance and measured traits including EWT and LMA. Preserve the supplied split initially; verify sample identity and overlap before treating VAL as independent. Do not tune the inversion on VAL.
+
+**Scope:** LOPEX supports external leaf-level model/spectral and EWT tests. It does not validate 4SAIL canopy retrievals, local sugarcane maps or Sentinel-2 field accuracy.
+
 ## Commands
 From repository root:
 ```bash
