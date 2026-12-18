@@ -1,0 +1,49 @@
+{
+  "experiment": "05_independent_ewt_validation",
+  "manifest_version": 1,
+  "sources": [
+    {
+      "id": "zenodo_20118175",
+      "provider": "Zenodo",
+      "record_id": "20118175",
+      "doi": "10.5281/zenodo.20118175",
+      "landing_page": "https://zenodo.org/records/20118175",
+      "api_url": "https://zenodo.org/api/records/20118175",
+      "default_files": ["SAIHANBA_canopy_ref_EWT.csv"],
+      "optional_files": ["PROSAIL_Simulated_Data_5w-LHS+PPF.csv", "PROSAIL_Simulated_Data_5w-LHS+PPF_log.csv", "PROSCALE_Simulated_Data_5w-LHS+PPF.csv", "PROSCALE_Simulated_Data_5w-LHS+PPF_log.csv", "Resampled_Simulated_Data_Quality_Report.txt"],
+      "scale": "canopy reference and synthetic data; not confirmed measured leaf EWT",
+      "acceptance_gate": "Inspect file schema, target definition, units, sample support and provenance."
+    },
+    {
+      "id": "dryad_4qrfj6qr3",
+      "provider": "Dryad",
+      "doi": "10.5061/dryad.4qrfj6qr3",
+      "api_url": "https://datadryad.org/api/v2/datasets/doi%3A10.5061%2Fdryad.4qrfj6qr3",
+      "download_url": "https://datadryad.org/api/v2/datasets/doi%3A10.5061%2Fdryad.4qrfj6qr3/download",
+      "expected_archive": "Tracking_plant_condition_Dryad.zip",
+      "expected_archive_bytes_approx": 1470000000,
+      "default_download": false,
+      "scale": "leaf spectra and physiological traits; paired EWT is unconfirmed",
+      "acceptance_gate": "Require explicit EWT, units and sample-level spectral join before EWT validation."
+    },
+    {
+      "id": "lopex_angers",
+      "provider": "LOPEX / ANGERS",
+      "landing_page": "http://opticleaf.ipgp.fr/index.php?page=database",
+      "default_download": false,
+      "scale": "leaf optical spectra; target variables and terms vary by release",
+      "acceptance_gate": "Manual licence, variable, unit and sample-linkage review."
+    }
+  ],
+  "unit_policy": {
+    "leaf_ewt": "g cm-2; confirm source definition before conversion",
+    "prospect_cw": "cm under selected PROSPECT-D implementation; verify package contract",
+    "canopy_ewt": "preserve source units and canopy support; never relabel as leaf EWT"
+  },
+  "download_policy": {
+    "stream_to_disk": true,
+    "verify_provider_checksum_when_available": true,
+    "never_load_large_source_files_fully_into_memory": true,
+    "never_commit_raw_data": true
+  }
+}
