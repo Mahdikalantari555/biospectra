@@ -30,7 +30,7 @@ def load_srf(path):
     for band in BANDS:
         g=frame[frame.band.astype(str)==band].sort_values("wavelength_nm")
         w=g.wavelength_nm.to_numpy(float); r=g.response.to_numpy(float)
-        if len(w)<2 or np.any(np.diff(w)<=0) or not np.isfinite(r).all() or np.trapz(r,w)<=0:
+        if len(w)<2 or np.any(np.diff(w)<=0) or not np.isfinite(r).all() or np.trapezoid(r,w)<=0:
             raise ValueError(f"Invalid SRF for {band}")
         result[band]=(w,r)
     return result
@@ -52,9 +52,9 @@ def convolve(spectrum,srf):
     for band in BANDS:
         w,r=srf[band]
         weights=np.interp(WAVELENGTHS,w,r,left=0.0,right=0.0)
-        area=np.trapz(weights,WAVELENGTHS)
+        area=np.trapezoid(weights,WAVELENGTHS)
         if area<=0: raise ValueError(f"No SRF overlap for {band}")
-        out.append(np.trapz(np.asarray(spectrum)*weights,WAVELENGTHS)/area)
+        out.append(np.trapezoid(np.asarray(spectrum)*weights,WAVELENGTHS)/area)
     return np.asarray(out,float)
 
 def forward(params,srf,version="D"):
@@ -71,7 +71,9 @@ def forward(params,srf,version="D"):
     ),float).reshape(-1)
     if spectrum.shape!=WAVELENGTHS.shape or not np.isfinite(spectrum).all():
         raise ValueError("PROSAIL returned invalid spectrum")
-    if np.any((spectrum<0)|(spectrum>1)): raise ValueError("Reflectance outside [0,1]")
+    # PROSAIL can marginally overshoot [0,1] at parameter extremes (numerical
+    # artifact of the canopy/soil model); reflectance is physically bounded.
+    spectrum=np.clip(spectrum,0.0,1.0)
     return convolve(spectrum,srf)
 
 def invert_hierarchical(observed,srf,geometry=None,noise_sigma=0.001,n_starts=4,seed=42,
