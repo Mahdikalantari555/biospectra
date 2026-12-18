@@ -178,3 +178,16 @@ References:
 - [Experiment 05 README](../experiments/05_independent_ewt_validation/README.md)
 - [Data acquisition protocol](../experiments/05_independent_ewt_validation/DATA_ACQUISITION.md)
 - [Dataset manifest](../experiments/05_independent_ewt_validation/data_manifest.json)
+
+
+## 10. Validation strategy without local field measurements
+
+**Decision:** no local field EWT/LAI measurements are currently available for Khuzestan crops. The project therefore separates external leaf-level validation, synthetic tests, sensor information-loss analysis and exploratory regional satellite application. No real-scene EWT accuracy claim is permitted without compatible independent reference observations.
+
+- LOPEX93 is the primary external leaf-level reference: measured leaf reflectance/transmittance can be paired with auxiliary fresh weight, dry weight and leaf area to derive EWT where all values and identifiers are valid.
+- LOPEX cannot validate local sugarcane canopy retrievals or Sentinel-2 maps.
+- Wheat, rice and rapeseed in Khuzestan are application domains, not ground truth. They enter quantitative EWT validation only if public measured leaf spectra are paired with independently measured EWT and sample IDs.
+- Sentinel-2 spectral fit, synthetic recovery, phenological consistency and weather agreement are diagnostics/plausibility checks, not independent validation.
+- Keep leaf EWT separate from canopy CWC; derive CWC only with compatible LAI definition/units.
+
+Detailed protocol: [Validation strategy without local field measurements](validation_strategy_without_local_ground_truth.md).
