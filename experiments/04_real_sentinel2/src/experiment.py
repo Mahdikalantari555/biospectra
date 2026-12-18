@@ -21,9 +21,6 @@ def run(args):
         profile=src.profile.copy(); h,w=src.height,src.width
         if args.max_pixels and args.max_pixels>0:
             rng=np.random.default_rng(args.seed)
-            valid=np.ones((h,w),bool)
-            for _,win in src.block_windows(1):
-                pass
             # Random, deterministic pilot sample; unselected pixels remain nodata.
             total=h*w; chosen=np.sort(rng.choice(total,min(args.max_pixels,total),replace=False))
             selected=np.zeros(total,bool); selected[chosen]=True; selected=selected.reshape(h,w)
