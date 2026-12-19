@@ -145,6 +145,7 @@ def test_small_end_to_end_synthetic_run(tmp_path):
         "srf_audit.json",
         "baseline_benchmark.csv",
         "symbolic_candidate.json",
+        "model_comparison.json",
         "feature_sensitivity.csv",
         "local_parameter_sensitivity.csv",
         "robustness.csv",
