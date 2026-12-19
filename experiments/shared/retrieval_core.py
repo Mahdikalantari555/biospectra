@@ -47,15 +47,38 @@ def load_detector_srfs(path, detector=0):
         result[band]=(wave,curves[detector])
     return result
 
+# The Sentinel-2 observation operator is invariant throughout a retrieval run.
+# Build its normalized trapezoidal integration weights once per process/SRF.
+_FORWARD_OPERATOR_CACHE = {}
+
+def _forward_operator(srf):
+    key = id(srf)
+    cached = _FORWARD_OPERATOR_CACHE.get(key)
+    if cached is not None and cached[0] is srf:
+        return cached[1]
+    trap = np.ones(WAVELENGTHS.size, dtype=float)
+    trap[[0, -1]] = 0.5
+    operator = np.empty((len(BANDS), WAVELENGTHS.size), dtype=float)
+    for index, band in enumerate(BANDS):
+        wave, response = srf[band]
+        response_grid = np.interp(WAVELENGTHS, wave, response, left=0.0, right=0.0)
+        weights = response_grid * trap
+        area = float(weights.sum())
+        if area <= 0:
+            raise ValueError(f"No SRF overlap for {band}")
+        operator[index] = weights / area
+    operator.setflags(write=False)
+    _FORWARD_OPERATOR_CACHE.clear()
+    _FORWARD_OPERATOR_CACHE[key] = (srf, operator)
+    return operator
+
 def convolve(spectrum,srf):
-    out=[]
-    for band in BANDS:
-        w,r=srf[band]
-        weights=np.interp(WAVELENGTHS,w,r,left=0.0,right=0.0)
-        area=np.trapezoid(weights,WAVELENGTHS)
-        if area<=0: raise ValueError(f"No SRF overlap for {band}")
-        out.append(np.trapezoid(np.asarray(spectrum)*weights,WAVELENGTHS)/area)
-    return np.asarray(out,float)
+    spectrum = np.asarray(spectrum, dtype=float).reshape(-1)
+    if spectrum.shape != WAVELENGTHS.shape:
+        raise ValueError(f"Expected spectrum shape {WAVELENGTHS.shape}, got {spectrum.shape}")
+    # Equivalent to the previous per-band trapezoidal integral, but avoids
+    # ten interp + ten reductions for every optimizer function evaluation.
+    return _forward_operator(srf) @ spectrum
 
 def forward(params,srf,version="D"):
     try: import prosail

@@ -33,3 +33,20 @@ def test_output_band_contract():
     assert OUTPUT_BANDS == (
         "Cw_cm", "LAI", "CWC_kg_m2_leaf", "Cw_local_SE_cm", "Spectral_RMSE"
     )
+
+
+def test_cached_srf_convolution_matches_trapezoidal_reference():
+    from retrieval_core import BANDS, WAVELENGTHS, convolve, load_srf
+    root = Path(__file__).resolve().parents[3]
+    srf = load_srf(root / "experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv")
+    spectrum = np.linspace(0.05, 0.65, WAVELENGTHS.size) ** 1.3
+    expected = []
+    for band in BANDS:
+        wave, response = srf[band]
+        weights = np.interp(WAVELENGTHS, wave, response, left=0.0, right=0.0)
+        expected.append(np.trapezoid(spectrum * weights, WAVELENGTHS) /
+                        np.trapezoid(weights, WAVELENGTHS))
+    actual = convolve(spectrum, srf)
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
+    # A repeated call exercises the cached observation operator.
+    np.testing.assert_array_equal(convolve(spectrum, srf), actual)
