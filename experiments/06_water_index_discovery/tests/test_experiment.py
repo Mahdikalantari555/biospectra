@@ -158,7 +158,7 @@ def test_small_end_to_end_synthetic_run(tmp_path):
 def test_frozen_candidate_applies_to_windowed_sentinel2_raster(tmp_path):
     import json
     import rasterio
-    from rasterio.transform import from_origin
+    from affine import Affine
 
     input_path = tmp_path / "input_stack.tif"
     output_path = tmp_path / "candidate_cwc.tif"
@@ -178,7 +178,7 @@ def test_frozen_candidate_applies_to_windowed_sentinel2_raster(tmp_path):
     profile = {
         "driver": "GTiff", "height": 2, "width": 2, "count": 10,
         "dtype": "float32", "crs": "EPSG:32639",
-        "transform": from_origin(500000, 3500000, 20, 20),
+        "transform": Affine(20, 0, 500000, 0, -20, 3500000),
     }
     with rasterio.open(input_path, "w", **profile) as dst:
         dst.write(cube)
