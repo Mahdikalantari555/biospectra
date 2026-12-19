@@ -49,11 +49,17 @@ A successful smoke run verifies software execution, not retrieval accuracy.
 Process every valid pixel with eight workers by setting `--max-pixels 0`.
 Progress logs include completed pixels, percentage, successful optimizer
 solutions, processing rate, elapsed time and estimated remaining time (ETA).
+The worker queue is bounded (at most two tasks per worker are pending), so a
+full scene does not allocate one Future per batch. The default batch size is
+128 pixels. The fixed Sentinel-2 SRF integration operator is precomputed once
+per worker and reused across optimizer evaluations. Tune workers and batch
+size with a representative 1,000-pixel pilot; CPU saturation does not imply
+that adding more workers will improve throughput.
 
 ```bash
 python src/experiment.py --reflectance /path/to/boa_10band_20m.tif \
   --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
-  --geometry /path/to/geometry.json --max-pixels 0 --workers 8 \
+  --geometry /path/to/geometry.json --max-pixels 0 --workers 8 --batch-size 128 \
   --out outputs/scene_full
 ```
 
