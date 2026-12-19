@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "PROSAIL-informed Sentinel-2 vegetation water index discovery"
 requires-python = ">=3.11"
 dependencies = [
-  "numpy>=1.26,<3",
+  "numpy>=2.0,<3",
   "scipy>=1.11,<2",
   "pandas>=2.1,<4",
   "scikit-learn>=1.4,<2",
