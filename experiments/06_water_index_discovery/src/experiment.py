@@ -433,7 +433,7 @@ def run(args: argparse.Namespace) -> dict:
         "elapsed_seconds": round(elapsed, 3),
         "target_definition": "CWC_green = Cw_cm * LAI * 10; green-leaf water only; excludes stems and sheaths.",
         "target_units": {"cw_cm": "cm", "ewt_g_cm2": "g cm-2", "cwc_kg_m2": "kg m-2 ground", "relative_cwc": "dimensionless ratio to median CWC of each independent design"},
-        "split_policy": "Independent LHS designs with distinct seeds; no noisy replica leakage.",
+        "split_policy": "Independent LHS designs with distinct seeds; no noisy replica leakage. Baseline affine calibrations and relative-CWC reference are fitted on training only and reused unchanged on validation/test.",\n        "relative_cwc_training_reference_kg_m2": relative_reference,
         "symbolic_method": "Lasso over enumerated physically restricted basis terms; not unrestricted GP.",
         "symbolic_locked_test": symbolic_test,
         "target_comparison": target_rows,
