@@ -1,6 +1,6 @@
 # Experiment 05 — Scientific finding
 
-**Status: Acquisition attempted 2026-12-19; Dryad download blocked by Dryad login (HTTP 401); intake tests pass; model evaluation not started (no leaf data).**  
+**Status: CANCELLED 2026-12-19 by user decision.** Dryad account access will not permit downloads for approximately three weeks; no leaf data were acquired. Intake tests pass; model evaluation was not started.  
 **Environment:** mandatory `micromamba geo` (see repository `AGENTS.md`).  
 **Evidence class intended:** measured leaf-level EWT and hyperspectral reflectance; not canopy or satellite field validation.
 
@@ -99,14 +99,19 @@ The agent must inspect available disk space before downloading, stream downloads
 - All metrics reconcile with per-sample predictions and exclusions.
 - Report conclusions distinguish measured leaf-level evidence from canopy/satellite performance.
 
-## Results
+## Results and cancellation decision
 
-Pending: the Dryad archive is blocked by the provider login (HTTP 401), so no
-leaf spectra or physiological workbook has been acquired. The only present
-data are the Zenodo canopy-scale CSV (17 samples, not leaf EWT) and intake
-reports. No sample-level join, PROSPECT-D inversion, MSI convolution or
-validation metric has been run. Intake tests pass (3/3); the scientific
-acceptance checklist remains entirely unchecked.
+The user cancelled this experiment on 2026-12-19 because Dryad will not enable
+account downloads for approximately three weeks. The acquisition attempt
+returned HTTP 401 and no Dryad archive was downloaded. The only available
+external data are the Zenodo canopy-scale CSV (17 forest samples; not leaf
+EWT) and intake reports. No sample-level join, PROSPECT-D inversion, MSI
+convolution or validation metric was run. Intake tests pass (3/3).
+
+This is a **cancelled experiment**, not a negative scientific result and not
+a completed validation. Preserve the code, metadata and this finding as an
+audit trail. Do not substitute canopy-scale Zenodo data for leaf-level EWT or
+resume acquisition/execution unless the user explicitly reopens the work.
 
 ## Limitations
 
