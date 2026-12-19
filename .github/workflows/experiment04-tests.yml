@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "experiments/04_real_sentinel2/**"
+      - "experiments/06_water_index_discovery/**"
       - "experiments/shared/retrieval_core.py"
       - ".github/workflows/experiment04-tests.yml"
   pull_request:
@@ -28,4 +29,10 @@ jobs:
         run: python -m pip install -e ".[test]"
       - name: Run Experiment 04 tests
         working-directory: experiments/04_real_sentinel2
+        run: python -m pytest -q tests
+      - name: Install Experiment 06 dependencies
+        working-directory: experiments/06_water_index_discovery
+        run: python -m pip install -e ".[test]"
+      - name: Run Experiment 06 tests
+        working-directory: experiments/06_water_index_discovery
         run: python -m pytest -q tests
