@@ -256,8 +256,9 @@ def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
         raise RuntimeError("No symbolic Lasso candidate converged; increase sample size or regularization.")
     pareto = [
         row for row in sweep
-        if not any(
-            other["validation_rmse"] <= row["validation_rmse"]
+        if row["converged"] and not any(
+            other["converged"]
+            and other["validation_rmse"] <= row["validation_rmse"]
             and other["active_terms"] <= row["active_terms"]
             and (other["validation_rmse"] < row["validation_rmse"]
                  or other["active_terms"] < row["active_terms"])
