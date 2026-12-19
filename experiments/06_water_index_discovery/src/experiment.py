@@ -618,9 +618,13 @@ def run(args: argparse.Namespace) -> dict:
     target_rows = []
     target_fits = {}
     for target in ("ewt_g_cm2", "cwc_kg_m2", "relative_cwc"):
-        tf = _symbolic_fit(train_features, train_y[target].to_numpy(),
-                           val_features, val_y[target].to_numpy())
-        pred = _predict_symbolic(tf, test_features)
+        if target == "cwc_kg_m2":
+            tf = fit
+            pred = test_pred
+        else:
+            tf = _symbolic_fit(train_features, train_y[target].to_numpy(),
+                               val_features, val_y[target].to_numpy())
+            pred = _predict_symbolic(tf, test_features)
         metrics = _metrics(test_y[target].to_numpy(), pred)
         target_rows.append({"target": target, **metrics,
                             "alpha": tf["alpha"], "active_terms": tf["n_active_terms"]})
