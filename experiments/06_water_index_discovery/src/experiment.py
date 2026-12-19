@@ -496,8 +496,13 @@ def run(args: argparse.Namespace) -> dict:
         paired_local_sensitivity(base_params, srf, args.sensitivity_samples,
                                  args.seed + 30_000).to_csv(out / "local_parameter_sensitivity.csv", index=False)
 
+    srf_variants = {}
+    for platform_name in ("S2B", "S2C"):
+        sibling = args.srf.with_name(args.srf.name.replace("s2a", platform_name.lower()))
+        if sibling.is_file():
+            srf_variants[platform_name] = load_srf(sibling)
     robustness = robustness_test(fit, srf, args.robustness_samples, args.seed + 40_000,
-                                 tuple(args.noise_levels))
+                                 tuple(args.noise_levels), srf_variants=srf_variants)
     robustness.to_csv(out / "robustness.csv", index=False)
 
     # Target comparison: train one independent sparse model per target; all evaluated on locked test.
@@ -522,7 +527,8 @@ def run(args: argparse.Namespace) -> dict:
                           "locked_test": args.test_samples, "robustness": args.robustness_samples},
         "sensitivity_samples": args.sensitivity_samples,
         "srf_audit": srf_audit,
-        "srf_platform": args.srf_platform,\n        "official_srf_variants_tested": list(srf_variants),
+        "srf_platform": args.srf_platform,
+        "official_srf_variants_tested": list(srf_variants),
         "python": sys.version,
         "platform": platform.platform(),
         "elapsed_seconds": round(elapsed, 3),
@@ -557,17 +563,28 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--sensitivity-samples", type=int, default=32, help="paired local perturbation bases; 0 disables")
     p.add_argument("--noise-levels", type=float, nargs="+", default=(0.0, 0.001, 0.003, 0.005))
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, help="new output directory for discovery run")
+    p.add_argument("--apply-reflectance", type=Path, help="apply a frozen candidate to a 10-band BOA GeoTIFF")
+    p.add_argument("--candidate-json", type=Path, help="symbolic_candidate.json from a completed discovery run")
+    p.add_argument("--apply-out", type=Path, help="output GeoTIFF path for frozen candidate application")
     return p
 
 
 def main() -> None:
     args = parser().parse_args()
+    if args.apply_reflectance is not None:
+        if args.candidate_json is None or args.apply_out is None:
+            raise SystemExit("--apply-reflectance requires --candidate-json and --apply-out")
+        result = apply_candidate_raster(args.apply_reflectance, args.candidate_json, args.apply_out)
+        print(json.dumps(result, indent=2))
+        return
     for name in ("samples", "validation_samples", "test_samples", "robustness_samples"):
         if getattr(args, name) < 8:
             raise SystemExit(f"--{name.replace('_', '-')} must be >= 8")
     if args.sensitivity_samples < 0 or any(v < 0 for v in args.noise_levels):
         raise SystemExit("Sensitivity count and noise levels must be non-negative")
+    if args.out is None:
+        raise SystemExit("--out is required for a discovery run")
     if not args.srf.is_file():
         raise SystemExit(f"SRF file not found: {args.srf}")
     result = run(args)
