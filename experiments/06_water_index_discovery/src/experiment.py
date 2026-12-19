@@ -185,7 +185,9 @@ def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.
 
 
 def _metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
-    rho = (spearmanr(y_true, y_pred).statistic\n           if len(y_true) > 2 and np.std(y_true) > EPS and np.std(y_pred) > EPS\n           else np.nan)
+    rho = (spearmanr(y_true, y_pred).statistic
+           if len(y_true) > 2 and np.std(y_true) > EPS and np.std(y_pred) > EPS
+           else np.nan)
     return {
         "n": int(len(y_true)),
         "mae": float(mean_absolute_error(y_true, y_pred)),
