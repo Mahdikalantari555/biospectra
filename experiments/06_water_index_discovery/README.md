@@ -77,7 +77,7 @@ micromamba run -n geo python experiments/06_water_index_discovery/src/experiment
 - `feature_sensitivity.csv`
 - `local_parameter_sensitivity.csv` (when enabled)
 - `robustness.csv`
-- `target_comparison.csv`
+- `target_comparison.csv` and `target_candidates.json` (separate EWT, CWC and relative-CWC equations/metrics)
 - `run_metadata.json`
 
 Output directories must be new and are ignored by Git. Never overwrite an earlier run.
