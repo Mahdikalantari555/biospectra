@@ -1,0 +1,33 @@
+name: Experiment 06 tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "experiments/06_water_index_discovery/**"
+      - "experiments/shared/retrieval_core.py"
+      - "experiments/shared/sentinel2_srf_v5/**"
+      - ".github/workflows/experiment06-tests.yml"
+  pull_request:
+    paths:
+      - "experiments/06_water_index_discovery/**"
+      - "experiments/shared/retrieval_core.py"
+      - "experiments/shared/sentinel2_srf_v5/**"
+      - ".github/workflows/experiment06-tests.yml"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: experiments/06_water_index_discovery/pyproject.toml
+      - name: Install Experiment 06 dependencies
+        working-directory: experiments/06_water_index_discovery
+        run: python -m pip install -e ".[test]"
+      - name: Run Experiment 06 tests
+        working-directory: experiments/06_water_index_discovery
+        run: python -m pytest -q tests
