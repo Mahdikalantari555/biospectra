@@ -154,6 +154,9 @@ def test_small_end_to_end_synthetic_run(tmp_path):
         "run_metadata.json",
     }
     assert expected.issubset({p.name for p in args.out.iterdir()})
+    target_candidates = json.loads((args.out / "target_candidates.json").read_text(encoding="utf-8"))
+    assert set(target_candidates) == {"ewt_g_cm2", "cwc_kg_m2", "relative_cwc"}
+    assert all("intercept" in model and "terms" in model for model in target_candidates.values())
 
 
 def test_frozen_candidate_applies_to_windowed_sentinel2_raster(tmp_path):
