@@ -1,6 +1,6 @@
 # Experiment 06 — Scientific finding
 
-**Status:** Designed; not implemented or executed.  
+**Status:** Core implementation committed; CI verification queued; local `micromamba geo` tests and PROSAIL execution pending.  
 **Evidence class:** planned synthetic PROSAIL/MSI experiments; no results exist yet.  
 **Primary target:** green-canopy CWC (kg m-2 ground).  
 **Primary sensor:** Sentinel-2 MSI.  
@@ -128,9 +128,24 @@ If no candidate passes, the correct finding is that no new index was supported b
 - Raw data and bulk generated arrays stay outside Git.
 - Exact commands, versions, hardware, runtime and memory must be recorded after implementation/execution.
 
+## Implementation record
+
+Implemented in `src/experiment.py`:
+- 06A SRF structural audit with SHA-256; reuses shared PROSAIL forward model and CWC conversion.
+- 06B established water indices and training-only affine baseline calibration reused on validation/locked test.
+- 06C nuisance-conditioned partial correlations and paired local finite-difference reflectance sensitivities.
+- 06D sparse symbolic-basis regression over an explicit feature grammar; validation selects alpha and locked test is evaluated once. This is not unrestricted genetic programming.
+- 06E frozen-model perturbations for reflectance noise, geometry, soil, leaf structure and available official S2B/S2C SRF curves.
+- 06F separate EWT, CWC and relative-CWC target comparisons. The relative-CWC reference is fitted on training only and reused on held-out splits.
+- 06H windowed single-scene GeoTIFF application of a frozen candidate.
+
+Added `tests/test_experiment.py` with unit tests for formulas, units, split leakage, feature grammar, partial correlation, symbolic fitting and one real PROSAIL/SRF forward call. Added `pyproject.toml`, output ignore rules and a GitHub Actions test step.
+
+**Not implemented:** Landsat 8/9 OLI SRF ingestion and sensor-held-out transfer (06G); full real-scene time-series/farm-year holdouts, event association and negative-control reporting (06H follow-up).
+
 ## Execution record
 
-**Pending.** No code, tests, pilot, main run or result artifacts are claimed at this stage.
+**Pending.** No local `geo` test run or PROSAIL experiment run is claimed. GitHub Actions verification is queued; its result must be recorded separately.
 
 ## Results
 
