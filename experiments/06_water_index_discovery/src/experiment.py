@@ -1,0 +1,484 @@
+"""Experiment 06: PROSAIL-informed Sentinel-2 water-index discovery.
+
+CPU-first pipeline:
+  06A target/SRF audit -> 06B baselines -> 06C local sensitivities
+  -> 06D constrained symbolic-basis regression -> 06E falsification.
+No field-validation claim is made by this synthetic experiment.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import platform
+import sys
+import time
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+from sklearn.linear_model import Lasso
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.preprocessing import StandardScaler
+
+HERE = Path(__file__).resolve()
+EXP_ROOT = HERE.parents[1]
+REPO_ROOT = HERE.parents[3]
+SHARED = REPO_ROOT / "experiments" / "shared"
+sys.path.insert(0, str(SHARED))
+from retrieval_core import (  # noqa: E402
+    BANDS, BOUNDS, WAVELENGTHS, cwc_kg_m2, forward, load_srf, sample_truths
+)
+
+BAND_INDEX = {name: i for i, name in enumerate(BANDS)}
+TARGETS = ("cwc", "ewt", "relative_cwc")
+NUISANCE = ("lai", "cab", "car", "cm", "n", "rsoil", "psoil", "lidfa", "hspot")
+SENSITIVITY_PARAMETERS = ("cw", "lai", "cab", "cm", "rsoil", "lidfa")
+EPS = 1e-8
+
+
+def safe_ratio(a: np.ndarray, b: np.ndarray, eps: float = EPS) -> np.ndarray:
+    """Numerically protected a/b; preserves sign of non-zero denominator."""
+    den = np.asarray(b, dtype=float)
+    den_safe = np.where(np.abs(den) < eps, np.where(den < 0, -eps, eps), den)
+    return np.asarray(a, dtype=float) / den_safe
+
+
+def normalized_difference(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return safe_ratio(a - b, a + b)
+
+
+def build_indices(reflectance: np.ndarray) -> pd.DataFrame:
+    """Compute named, explicitly defined Sentinel-2 indices from (..., 10) bands."""
+    x = np.asarray(reflectance, dtype=float)
+    if x.ndim != 2 or x.shape[1] != len(BANDS):
+        raise ValueError(f"Expected (n, {len(BANDS)}) reflectance matrix")
+    b = {name: x[:, i] for name, i in BAND_INDEX.items()}
+    nir, swir1, swir2 = b["B8A"], b["B11"], b["B12"]
+    return pd.DataFrame({
+        "NDMI_B8A_B11": normalized_difference(nir, swir1),
+        "NDWI_B8A_B12": normalized_difference(nir, swir2),
+        "MSI_B11_B8A": safe_ratio(swir1, nir),
+        # Gao GVMI definition, with the published additive constants.
+        "GVMI_B8A_B11": safe_ratio((nir + 0.1) - (swir1 + 0.02),
+                                    (nir + 0.1) + (swir1 + 0.02)),
+        # Hunt NMDI form: (NIR - (SWIR1 - SWIR2))/(NIR + (SWIR1 - SWIR2)).
+        "NMDI_B8A_B11_B12": safe_ratio(nir - (swir1 - swir2),
+                                        nir + (swir1 - swir2)),
+        "NDVI_B8A_B4": normalized_difference(b["B8A"], b["B4"]),
+        "NDRE_B8A_B5": normalized_difference(b["B8A"], b["B5"]),
+        "NDRE_B8A_B6": normalized_difference(b["B8A"], b["B6"]),
+        "NDRE_B8A_B7": normalized_difference(b["B8A"], b["B7"]),
+    })
+
+
+def targets_from_parameters(params: list[dict[str, float]], reference_cwc: float | None = None) -> pd.DataFrame:
+    """Create distinct synthetic targets. relative_cwc is dimensionless, not RWC."""
+    cw = np.asarray([p["cw"] for p in params], dtype=float)
+    lai = np.asarray([p["lai"] for p in params], dtype=float)
+    ewt_g_cm2 = cw  # PROSAIL Cw is equivalent water thickness in cm; 1 cm water = 1 g cm-2.
+    cwc = np.asarray([cwc_kg_m2(v, l) for v, l in zip(cw, lai)], dtype=float)
+    ref = float(reference_cwc if reference_cwc is not None else np.median(cwc))
+    if not np.isfinite(ref) or ref <= 0:
+        raise ValueError("relative CWC reference must be finite and positive")
+    return pd.DataFrame({
+        "cw_cm": cw,
+        "ewt_g_cm2": ewt_g_cm2,
+        "lai": lai,
+        "cwc_kg_m2": cwc,
+        "relative_cwc": cwc / ref,
+    })
+
+
+def make_design(n: int, seed: int, srf: dict, noise_sigma: float = 0.0,
+                parameter_ranges: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
+    """Independent LHS design; each row is one latent PROSAIL parameter vector."""
+    params = sample_truths(n, seed)
+    if parameter_ranges:
+        # Optional range overrides are explicit and validated against shared bounds.
+        rng = np.random.default_rng(seed + 100_003)
+        for p in params:
+            for key, (lo, hi) in parameter_ranges.items():
+                base_lo, base_hi = BOUNDS[key]
+                if not (base_lo <= lo < hi <= base_hi):
+                    raise ValueError(f"Invalid override for {key}: {(lo, hi)}")
+                p[key] = float(rng.uniform(lo, hi))
+    spectra = np.vstack([forward(p, srf) for p in params])
+    if noise_sigma:
+        spectra = spectra + np.random.default_rng(seed + 17).normal(0.0, noise_sigma, spectra.shape)
+    spectra = np.clip(spectra, -0.1, 1.2)
+    latent = pd.DataFrame(params)
+    targets = targets_from_parameters(params)
+    return latent, targets, spectra
+
+
+def audit_srf(srf_path: Path, srf: dict) -> dict:
+    """Structural SRF audit; provenance is supplied by the tracked ESA SRF README."""
+    checks = {}
+    for band in BANDS:
+        wave, response = srf[band]
+        checks[band] = {
+            "n": int(len(wave)),
+            "wavelength_min_nm": float(np.min(wave)),
+            "wavelength_max_nm": float(np.max(wave)),
+            "strictly_increasing": bool(np.all(np.diff(wave) > 0)),
+            "finite_nonnegative_response": bool(np.isfinite(response).all() and np.all(response >= 0)),
+            "integral": float(np.trapezoid(response, wave)),
+        }
+        if not checks[band]["strictly_increasing"] or not checks[band]["finite_nonnegative_response"] or checks[band]["integral"] <= 0:
+            raise ValueError(f"SRF audit failed for {band}")
+    digest = hashlib.sha256(srf_path.read_bytes()).hexdigest()
+    return {
+        "path": str(srf_path),
+        "sha256": digest,
+        "bands": checks,
+        "status": "PASS",
+        "provenance_note": "Use the repository's ESA Sentinel-2 MSI SRF v5 provenance record; this structural audit does not independently authenticate the source workbook.",
+    }
+
+
+def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.DataFrame, dict]:
+    """Compact symbolic grammar: base features, pair products, protected ratios, squares."""
+    raw = pd.DataFrame(reflectance, columns=[f"R_{b}" for b in BANDS])
+    base = pd.concat([raw, indices], axis=1)
+    out = base.copy()
+    names = list(base.columns)
+    # Pairwise interactions restricted to water and canopy-context features.
+    selected = [
+        "R_B8A", "R_B11", "R_B12", "R_B5", "R_B6", "R_B7",
+        "NDMI_B8A_B11", "NDWI_B8A_B12", "MSI_B11_B8A",
+        "GVMI_B8A_B11", "NMDI_B8A_B11_B12",
+        "NDVI_B8A_B4", "NDRE_B8A_B5", "NDRE_B8A_B6", "NDRE_B8A_B7",
+    ]
+    for name in selected:
+        out[f"sq({name})"] = base[name] ** 2
+    for i, left in enumerate(selected):
+        for right in selected[i + 1:]:
+            out[f"({left})*({right})"] = base[left] * base[right]
+    # Ratios of physically distinct water and canopy features, protected numerically.
+    ratio_pairs = [
+        ("NDMI_B8A_B11", "NDRE_B8A_B5"),
+        ("NDWI_B8A_B12", "NDRE_B8A_B5"),
+        ("NDMI_B8A_B11", "NDVI_B8A_B4"),
+        ("R_B11", "R_B8A"),
+        ("R_B12", "R_B8A"),
+    ]
+    for left, right in ratio_pairs:
+        out[f"({left})/({right})"] = safe_ratio(base[left].to_numpy(), base[right].to_numpy())
+    out = out.replace([np.inf, -np.inf], np.nan)
+    out = out.loc[:, out.notna().all(axis=0)]
+    metadata = {"base_features": names, "generated_features": list(out.columns),
+                "grammar": "linear terms + squares + pairwise products + selected protected ratios"}
+    return out, metadata
+
+
+def _metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+    return {
+        "n": int(len(y_true)),
+        "mae": float(mean_absolute_error(y_true, y_pred)),
+        "rmse": float(math.sqrt(mean_squared_error(y_true, y_pred))),
+        "bias": float(np.mean(y_pred - y_true)),
+        "r2": float(r2_score(y_true, y_pred)) if len(y_true) > 1 else None,
+        "spearman": float(spearmanr(y_true, y_pred).statistic) if len(y_true) > 2 else None,
+    }
+
+
+def baseline_benchmark(indices: pd.DataFrame, targets: pd.DataFrame, split: str) -> pd.DataFrame:
+    rows = []
+    y = targets["cwc_kg_m2"].to_numpy()
+    for name in indices:
+        values = indices[name].to_numpy()
+        # Fit a one-dimensional affine calibration on this split for fair target-scale metrics.
+        design = np.column_stack([np.ones(len(values)), values])
+        coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+        pred = design @ coef
+        row = {"split": split, "model": name, "formula": name, **_metrics(y, pred)}
+        row["slope"] = float(coef[1])
+        row["intercept"] = float(coef[0])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
+                  x_val: pd.DataFrame, y_val: np.ndarray,
+                  alphas: tuple[float, ...] = (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1)) -> dict:
+    """Sparse symbolic-basis regression; expression is a sparse sum of grammar terms."""
+    scaler = StandardScaler()
+    xt = scaler.fit_transform(x_train.to_numpy())
+    xv = scaler.transform(x_val.to_numpy())
+    best = None
+    for alpha in alphas:
+        model = Lasso(alpha=alpha, max_iter=20_000, tol=1e-5, selection="cyclic")
+        model.fit(xt, y_train)
+        pred = model.predict(xv)
+        score = _metrics(y_val, pred)
+        # Prefer validation RMSE; complexity is a deterministic tie-breaker.
+        key = (score["rmse"], int(np.count_nonzero(model.coef_)))
+        if best is None or key < best["key"]:
+            best = {"key": key, "alpha": alpha, "model": model, "metrics": score,
+                    "scaler": scaler, "feature_names": list(x_train.columns)}
+    assert best is not None
+    coef = best["model"].coef_
+    active = np.flatnonzero(np.abs(coef) > 1e-10)
+    terms = []
+    for idx in active:
+        terms.append({
+            "term": best["feature_names"][int(idx)],
+            "standardized_coefficient": float(coef[idx]),
+            "mean": float(best["scaler"].mean_[idx]),
+            "scale": float(best["scaler"].scale_[idx]),
+        })
+    return {
+        "alpha": float(best["alpha"]),
+        "intercept": float(best["model"].intercept_),
+        "validation_metrics": best["metrics"],
+        "n_active_terms": len(terms),
+        "terms": terms,
+        "feature_names": best["feature_names"],
+        "scaler_mean": best["scaler"].mean_.tolist(),
+        "scaler_scale": best["scaler"].scale_.tolist(),
+        "coefficients": best["model"].coef_.tolist(),
+        "model": best["model"],
+        "scaler": best["scaler"],
+    }
+
+
+def _predict_symbolic(fit: dict, features: pd.DataFrame) -> np.ndarray:
+    selected = features.reindex(columns=fit["feature_names"])
+    return fit["model"].predict(fit["scaler"].transform(selected.to_numpy()))
+
+
+def _partial_corr(x: np.ndarray, y: np.ndarray, controls: np.ndarray) -> float:
+    """Pearson correlation of residuals after least-squares removal of controls."""
+    controls = np.asarray(controls, float)
+    design = np.column_stack([np.ones(len(controls)), controls])
+    rx = x - design @ np.linalg.lstsq(design, x, rcond=None)[0]
+    ry = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+    if np.std(rx) < EPS or np.std(ry) < EPS:
+        return float("nan")
+    return float(np.corrcoef(rx, ry)[0, 1])
+
+
+def sensitivity_report(latent: pd.DataFrame, targets: pd.DataFrame,
+                       indices: pd.DataFrame) -> pd.DataFrame:
+    """Observational/conditional sensitivity summary; not a causal derivative."""
+    rows = []
+    nuisance = latent[[c for c in NUISANCE if c in latent.columns]].to_numpy()
+    y = targets["cwc_kg_m2"].to_numpy()
+    for name in indices.columns:
+        x = indices[name].to_numpy()
+        rho = spearmanr(x, y).statistic
+        partial = _partial_corr(x, y, nuisance)
+        rows.append({"feature": name, "spearman_cwc": float(rho),
+                     "partial_pearson_cwc_given_nuisance": partial,
+                     "mean": float(np.mean(x)), "std": float(np.std(x))})
+    return pd.DataFrame(rows).sort_values("partial_pearson_cwc_given_nuisance",
+                                          key=lambda s: s.abs(), ascending=False)
+
+
+def paired_local_sensitivity(base_params: list[dict], srf: dict, n: int, seed: int) -> pd.DataFrame:
+    """Finite-difference reflectance response while varying one latent parameter at a time."""
+    rng = np.random.default_rng(seed)
+    chosen = rng.choice(len(base_params), size=min(n, len(base_params)), replace=False)
+    rows = []
+    for sample_id in chosen:
+        base = dict(base_params[int(sample_id)])
+        for parameter in SENSITIVITY_PARAMETERS:
+            lo, hi = BOUNDS[parameter]
+            delta = max((hi - lo) * 0.01, 1e-5)
+            low = dict(base); high = dict(base)
+            low[parameter] = max(lo, base[parameter] - delta)
+            high[parameter] = min(hi, base[parameter] + delta)
+            width = high[parameter] - low[parameter]
+            if width <= 0:
+                continue
+            r_low = forward(low, srf)
+            r_high = forward(high, srf)
+            deriv = (r_high - r_low) / width
+            rows.append({"sample": int(sample_id), "parameter": parameter,
+                         "delta_parameter": float(width),
+                         "mean_abs_dreflectance_per_unit": float(np.mean(np.abs(deriv))),
+                         **{f"dR_{band}": float(deriv[i]) for i, band in enumerate(BANDS)}})
+    return pd.DataFrame(rows)
+
+
+def robustness_test(fit: dict, srf: dict, n: int, seed: int,
+                    noise_levels: tuple[float, ...]) -> pd.DataFrame:
+    """Frozen-expression stress tests on new draws; no refitting on perturbation arms."""
+    params = sample_truths(n, seed)
+    clean = np.vstack([forward(p, srf) for p in params])
+    targets = targets_from_parameters(params)
+    rows = []
+    for noise in noise_levels:
+        observed = clean.copy()
+        if noise:
+            observed += np.random.default_rng(seed + int(noise * 1e7) + 71).normal(0, noise, clean.shape)
+        observed = np.clip(observed, -0.1, 1.2)
+        idx = build_indices(observed)
+        features, _ = _feature_matrix(idx, observed)
+        pred = _predict_symbolic(fit, features)
+        rows.append({"perturbation": "white_reflectance_noise", "level": float(noise),
+                     **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
+    # Geometry perturbation: same latent biophysical parameters, changed observation geometry.
+    changed = []
+    for p in params:
+        q = dict(p)
+        q["tts"] = float(np.clip(q.get("tts", 30.0) + 8.0, 0, 80))
+        q["tto"] = float(np.clip(q.get("tto", 0.0) + 5.0, 0, 20))
+        q["psi"] = float(np.clip(q.get("psi", 0.0) + 25.0, 0, 180))
+        changed.append(q)
+    geom = np.vstack([forward(p, srf) for p in changed])
+    features, _ = _feature_matrix(build_indices(geom), geom)
+    pred = _predict_symbolic(fit, features)
+    rows.append({"perturbation": "geometry_shift_tts8_tto5_psi25", "level": 1.0,
+                 **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
+    return pd.DataFrame(rows)
+
+
+def _write_json(path: Path, data: dict) -> None:
+    def clean(obj):
+        if isinstance(obj, dict): return {str(k): clean(v) for k, v in obj.items() if k != "model" and k != "scaler"}
+        if isinstance(obj, (list, tuple)): return [clean(v) for v in obj]
+        if isinstance(obj, (np.integer,)): return int(obj)
+        if isinstance(obj, (np.floating,)): return float(obj)
+        if isinstance(obj, Path): return str(obj)
+        return obj
+    path.write_text(json.dumps(clean(data), indent=2, allow_nan=False), encoding="utf-8")
+
+
+def run(args: argparse.Namespace) -> dict:
+    started = time.monotonic()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    srf = load_srf(args.srf)
+    srf_audit = audit_srf(args.srf, srf)
+    _write_json(out / "srf_audit.json", srf_audit)
+
+    # Independent designs by construction; noisy replicas are never shared across splits.
+    train_latent, train_y, train_r = make_design(args.samples, args.seed, srf)
+    val_latent, val_y, val_r = make_design(args.validation_samples, args.seed + 10_000, srf)
+    test_latent, test_y, test_r = make_design(args.test_samples, args.seed + 20_000, srf)
+
+    train_idx = build_indices(train_r)
+    val_idx = build_indices(val_r)
+    test_idx = build_indices(test_r)
+    baseline = pd.concat([
+        baseline_benchmark(train_idx, train_y, "train"),
+        baseline_benchmark(val_idx, val_y, "validation"),
+        baseline_benchmark(test_idx, test_y, "locked_test"),
+    ], ignore_index=True)
+    baseline.to_csv(out / "baseline_benchmark.csv", index=False)
+
+    train_features, grammar = _feature_matrix(train_idx, train_r)
+    val_features, _ = _feature_matrix(val_idx, val_r)
+    test_features, _ = _feature_matrix(test_idx, test_r)
+    fit = _symbolic_fit(train_features, train_y["cwc_kg_m2"].to_numpy(),
+                        val_features, val_y["cwc_kg_m2"].to_numpy())
+    test_pred = _predict_symbolic(fit, test_features)
+    symbolic_test = _metrics(test_y["cwc_kg_m2"].to_numpy(), test_pred)
+    symbolic_test["model"] = "sparse_symbolic_basis"
+    symbolic_test["alpha"] = fit["alpha"]
+    symbolic_test["n_active_terms"] = fit["n_active_terms"]
+    _write_json(out / "symbolic_candidate.json", {
+        "target": "green_canopy_CWC_kg_m2",
+        "validation_metrics": fit["validation_metrics"],
+        "locked_test_metrics": symbolic_test,
+        "alpha": fit["alpha"], "intercept": fit["intercept"],
+        "n_active_terms": fit["n_active_terms"], "terms": fit["terms"],
+        "grammar": grammar,
+        "warning": "Sparse symbolic-basis regression (linear combination of enumerated terms), not unrestricted genetic-programming symbolic regression.",
+    })
+
+    sens_idx = pd.concat([train_idx, val_idx], ignore_index=True)
+    sens_y = pd.concat([train_y, val_y], ignore_index=True)
+    sens_latent = pd.concat([train_latent, val_latent], ignore_index=True)
+    sensitivity_report(sens_latent, sens_y, sens_idx).to_csv(out / "feature_sensitivity.csv", index=False)
+    if args.sensitivity_samples:
+        base_params = train_latent.to_dict(orient="records")
+        paired_local_sensitivity(base_params, srf, args.sensitivity_samples,
+                                 args.seed + 30_000).to_csv(out / "local_parameter_sensitivity.csv", index=False)
+
+    robustness = robustness_test(fit, srf, args.robustness_samples, args.seed + 40_000,
+                                 tuple(args.noise_levels))
+    robustness.to_csv(out / "robustness.csv", index=False)
+
+    # Target comparison: train one independent sparse model per target; all evaluated on locked test.
+    target_rows = []
+    target_fits = {}
+    for target in ("ewt_g_cm2", "cwc_kg_m2", "relative_cwc"):
+        tf = _symbolic_fit(train_features, train_y[target].to_numpy(),
+                           val_features, val_y[target].to_numpy())
+        pred = _predict_symbolic(tf, test_features)
+        metrics = _metrics(test_y[target].to_numpy(), pred)
+        target_rows.append({"target": target, **metrics,
+                            "alpha": tf["alpha"], "active_terms": tf["n_active_terms"]})
+        target_fits[target] = {"alpha": tf["alpha"], "terms": tf["terms"]}
+    pd.DataFrame(target_rows).to_csv(out / "target_comparison.csv", index=False)
+
+    elapsed = time.monotonic() - started
+    metadata = {
+        "experiment": "06_water_index_discovery",
+        "status": "executed_synthetic",
+        "seed": args.seed,
+        "sample_counts": {"train": args.samples, "validation": args.validation_samples,
+                          "locked_test": args.test_samples, "robustness": args.robustness_samples},
+        "sensitivity_samples": args.sensitivity_samples,
+        "srf_audit": srf_audit,
+        "srf_platform": args.srf_platform,
+        "python": sys.version,
+        "platform": platform.platform(),
+        "elapsed_seconds": round(elapsed, 3),
+        "target_definition": "CWC_green = Cw_cm * LAI * 10; green-leaf water only; excludes stems and sheaths.",
+        "target_units": {"cw_cm": "cm", "ewt_g_cm2": "g cm-2", "cwc_kg_m2": "kg m-2 ground", "relative_cwc": "dimensionless ratio to median CWC of each independent design"},
+        "split_policy": "Independent LHS designs with distinct seeds; no noisy replica leakage.",
+        "symbolic_method": "Lasso over enumerated physically restricted basis terms; not unrestricted GP.",
+        "symbolic_locked_test": symbolic_test,
+        "target_comparison": target_rows,
+        "limitations": [
+            "All target labels are generated by PROSAIL; results measure internal recovery within the selected forward-model domain.",
+            "No independent field EWT/CWC validation is included.",
+            "Relative_CWC is a synthetic normalized canopy-water ratio, not physiological RWC.",
+            "CWC excludes stalk and sheath water.",
+            "Geometry perturbation is a controlled synthetic test, not a sensor/platform validation.",
+            "The locked test is used once for final reporting; do not retune on its results.",
+        ],
+    }
+    _write_json(out / "run_metadata.json", metadata)
+    return metadata
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--srf", type=Path, default=SHARED / "sentinel2_srf_v5" / "srf_v5_s2a_msi.csv")
+    p.add_argument("--srf-platform", choices=("S2A", "S2B", "S2C"), default="S2A")
+    p.add_argument("--samples", type=int, default=512, help="independent training LHS samples")
+    p.add_argument("--validation-samples", type=int, default=256)
+    p.add_argument("--test-samples", type=int, default=512, help="locked final synthetic test")
+    p.add_argument("--robustness-samples", type=int, default=256)
+    p.add_argument("--sensitivity-samples", type=int, default=32, help="paired local perturbation bases; 0 disables")
+    p.add_argument("--noise-levels", type=float, nargs="+", default=(0.0, 0.001, 0.003, 0.005))
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--out", type=Path, required=True)
+    return p
+
+
+def main() -> None:
+    args = parser().parse_args()
+    for name in ("samples", "validation_samples", "test_samples", "robustness_samples"):
+        if getattr(args, name) < 8:
+            raise SystemExit(f"--{name.replace('_', '-')} must be >= 8")
+    if args.sensitivity_samples < 0 or any(v < 0 for v in args.noise_levels):
+        raise SystemExit("Sensitivity count and noise levels must be non-negative")
+    if not args.srf.is_file():
+        raise SystemExit(f"SRF file not found: {args.srf}")
+    result = run(args)
+    print(json.dumps({k: v for k, v in result.items()
+                       if k in ("status", "elapsed_seconds", "symbolic_locked_test",
+                                "target_comparison")}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
