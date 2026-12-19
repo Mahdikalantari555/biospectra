@@ -145,9 +145,10 @@ def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.
     """Compact symbolic grammar: base features, pair products, protected ratios, squares."""
     raw = pd.DataFrame(reflectance, columns=[f"R_{b}" for b in BANDS])
     base = pd.concat([raw, indices], axis=1)
-    out = base.copy()
     names = list(base.columns)
-    # Pairwise interactions restricted to water and canopy-context features.
+    # Build the complete feature dictionary before constructing the frame.
+    # Repeated DataFrame column insertion fragments memory and slows Lasso fitting.
+    columns = {name: base[name].to_numpy(copy=False) for name in names}
     selected = [
         "R_B8A", "R_B11", "R_B12", "R_B5", "R_B6", "R_B7",
         "NDMI_B8A_B11", "NDWI_B8A_B12", "MSI_B11_B8A",
@@ -155,11 +156,12 @@ def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.
         "NDVI_B8A_B4", "NDRE_B8A_B5", "NDRE_B8A_B6", "NDRE_B8A_B7",
     ]
     for name in selected:
-        out[f"sq({name})"] = base[name] ** 2
+        columns[f"sq({name})"] = base[name].to_numpy() ** 2
     for i, left in enumerate(selected):
         for right in selected[i + 1:]:
-            out[f"({left})*({right})"] = base[left] * base[right]
-    # Ratios of physically distinct water and canopy features, protected numerically.
+            columns[f"({left})*({right})"] = (
+                base[left].to_numpy() * base[right].to_numpy()
+            )
     ratio_pairs = [
         ("NDMI_B8A_B11", "NDRE_B8A_B5"),
         ("NDWI_B8A_B12", "NDRE_B8A_B5"),
@@ -168,7 +170,10 @@ def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.
         ("R_B12", "R_B8A"),
     ]
     for left, right in ratio_pairs:
-        out[f"({left})/({right})"] = safe_ratio(base[left].to_numpy(), base[right].to_numpy())
+        columns[f"({left})/({right})"] = safe_ratio(
+            base[left].to_numpy(), base[right].to_numpy()
+        )
+    out = pd.DataFrame(columns, index=base.index)
     out = out.replace([np.inf, -np.inf], np.nan)
     out = out.loc[:, out.notna().all(axis=0)]
     metadata = {"base_features": names, "generated_features": list(out.columns),
