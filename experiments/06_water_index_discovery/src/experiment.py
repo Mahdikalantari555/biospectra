@@ -32,7 +32,7 @@ REPO_ROOT = HERE.parents[3]
 SHARED = REPO_ROOT / "experiments" / "shared"
 sys.path.insert(0, str(SHARED))
 from retrieval_core import (  # noqa: E402
-    BANDS, BOUNDS, WAVELENGTHS, cwc_kg_m2, forward, load_srf, sample_truths
+    BANDS, BOUNDS, DEFAULTS, WAVELENGTHS, cwc_kg_m2, forward, load_srf, sample_truths
 )
 
 BAND_INDEX = {name: i for i, name in enumerate(BANDS)}
@@ -646,6 +646,9 @@ def run(args: argparse.Namespace) -> dict:
         "sample_counts": {"train": args.samples, "validation": args.validation_samples,
                           "locked_test": args.test_samples, "robustness": args.robustness_samples},
         "sensitivity_samples": args.sensitivity_samples,
+        "parameter_design": "independent Latin hypercube over uniform shared PROSAIL retrieval bounds",
+        "parameter_bounds": {key: list(value) for key, value in BOUNDS.items()},
+        "fixed_geometry_degrees": {key: DEFAULTS[key] for key in ("tts", "tto", "psi")},
         "srf_audit": srf_audit,
         "srf_platform": args.srf_platform,
         "official_srf_variants_tested": list(srf_variants),
