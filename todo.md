@@ -38,30 +38,14 @@
 - [ ] **Only after execution and scientific review:** change this experiment's status to completed/reviewed and summarize the finding. Synthetic evidence is not field validation.
   -> BLOCKED on the remaining audit items above (prior/noise sensitivity, profile likelihood, Jacobian diagnostics, detector run, arm-configuration test); status stays "executed, review partial".
 
-### Experiment 05 — independent measured leaf EWT
+### Experiment 05 — CANCELLED (2026-12-19)
 
-- [x] Verify at least 3 GB free disk space (4 GB recommended); use micromamba `geo`.
-  -> 310 GB free on `/home` (`df -h`); documented ~3 GB budget sufficient.
-- [x] Download Dryad archive (~1.47 GB) plus Zenodo SAIHANBA canopy CSV (~131.2 KB); command:
-  `micromamba run -n geo python experiments/05_independent_ewt_validation/src/acquire_datasets.py --source all --include-dryad-archive`
-  -> Zenodo CSV already valid (131,212 bytes). Dryad metadata retrieved (v6,
-  CC0, 1,474,946,082 bytes) but `/download` returns HTTP 401: Dryad requires
-  login. Nothing downloaded. **Blocker: log in to Dryad and download
-  `README.md` + `Tracking_plant_condition_Dryad.zip` from the landing page
-  into `data/raw/dryad_4qrfj6qr3/`, then rerun acquisition/inspection.**
-- [x] Do **not** download optional Zenodo PROSAIL/PROSCALE synthetic CSVs (~4.2 GB total) unless separately justified.
-  -> Confirmed not downloaded.
-- [x] Inspect archive and run intake tests:
-  `micromamba run -n geo python experiments/05_independent_ewt_validation/src/inspect_datasets.py`
-  `micromamba run -n geo python -m pytest experiments/05_independent_ewt_validation/tests -q`
-  -> inspect reports 2 files (acquisition report + Zenodo canopy CSV only;
-  no Dryad archive); 3/3 tests pass. Intake is structural only.
-- [ ] BLOCKED: obtain Dryad `README.md` + zip after login, then verify Dryad README, physiology workbook schemas, campaign/date plant-order tables, five-scan mapping and plant-code join. Confirm measured EWT field (g cm⁻²); do not substitute RWC/LWC/water potential.
-- [ ] Build an auditable sample-to-spectrum manifest and exclusion report. Average five technical scans only when the published scan-order mapping is verified. Compare reported EWT with (FW-DW)/area as a unit/definition consistency check.
-- [ ] Run leaf-level PROSPECT-D inversion on verified measured spectra; convolve the same spectra to Sentinel-2 S2A MSI bands and compare on identical biological samples and grouped splits. Never split technical scans across train/test.
-- [ ] Report hyperspectral vs MSI bias/MAE/RMSE/R², grouped split, convergence, boundary hits, sample exclusions, runtime and artifact paths in `experiments/05_independent_ewt_validation/FINDING.md`.
-- [ ] Keep Dryad leaf-level findings separate from Zenodo canopy reference and existing exploratory LOPEX results. Do not claim Khuzestan sugarcane canopy or Sentinel-2 field accuracy.
-- [ ] Update this TODO at each state transition; mark complete only after data linkage, execution and scientific review.
+- **Decision:** Cancel the independent measured-leaf EWT experiment. Dryad requires account login and has informed the user that dataset downloads will not be enabled for approximately three weeks; the API currently returns HTTP 401.
+- **Reason:** The primary evidence source (Dryad leaf spectra + physiological workbooks) is unavailable. The available Zenodo SAIHANBA CSV is canopy-scale (17 forest samples), not leaf EWT, and cannot answer this experiment's research question.
+- **Work completed:** acquisition metadata inspected; Zenodo contextual CSV retained; intake inspection completed; 3/3 intake tests passed. No Dryad archive was downloaded, no sample-to-spectrum join was built, and no PROSPECT-D validation was run.
+- **Disposition:** Keep the experiment's scripts, metadata, and finding as an auditable cancelled record. Do not retry downloads, spend compute, or treat the Zenodo canopy CSV as a substitute. Reopen only if the user explicitly decides to resume after Dryad access becomes available.
+- [x] Cancelled and documented; no further execution tasks are active.
+
 
 ## Experiment 04 — completed local run (2026-12-19; verify artifacts remain local)
 
