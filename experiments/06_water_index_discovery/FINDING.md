@@ -135,7 +135,7 @@ Implemented in `src/experiment.py`:
 - 06B established water indices and training-only affine baseline calibration reused on validation/locked test.
 - 06C nuisance-conditioned partial correlations and paired local finite-difference reflectance sensitivities.
 - 06D sparse symbolic-basis regression over an explicit feature grammar; validation selects alpha and locked test is evaluated once. This is not unrestricted genetic programming.
-- 06E frozen-model perturbations for reflectance noise, geometry, soil, leaf structure and available official S2B/S2C SRF curves.
+- 06E frozen-model perturbations for reflectance noise, geometry, soil, leaf structure, Cw–LAI rank-correlation shift and available official S2B/S2C SRF curves.
 - 06F separate EWT, CWC and relative-CWC target comparisons. The relative-CWC reference is fitted on training only and reused on held-out splits.
 - 06H windowed single-scene GeoTIFF application of a frozen candidate.
 
