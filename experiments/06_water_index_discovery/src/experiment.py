@@ -308,6 +308,35 @@ def _partial_corr(x: np.ndarray, y: np.ndarray, controls: np.ndarray) -> float:
     return float(np.corrcoef(rx, ry)[0, 1])
 
 
+def paired_bootstrap_difference(y: np.ndarray, candidate: np.ndarray,
+                                baseline: np.ndarray, seed: int,
+                                n_boot: int = 2000) -> dict:
+    """Paired row bootstrap for candidate-minus-baseline error differences."""
+    y = np.asarray(y, float)
+    candidate = np.asarray(candidate, float)
+    baseline = np.asarray(baseline, float)
+    if not (y.shape == candidate.shape == baseline.shape) or y.ndim != 1 or len(y) < 2:
+        raise ValueError("Paired bootstrap inputs must be same-length 1-D arrays.")
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    delta_rmse = np.empty(n_boot, dtype=float)
+    delta_mae = np.empty(n_boot, dtype=float)
+    for i in range(n_boot):
+        ix = rng.integers(0, n, size=n)
+        ec = candidate[ix] - y[ix]
+        eb = baseline[ix] - y[ix]
+        delta_rmse[i] = np.sqrt(np.mean(ec ** 2)) - np.sqrt(np.mean(eb ** 2))
+        delta_mae[i] = np.mean(np.abs(ec)) - np.mean(np.abs(eb))
+    return {
+        "definition": "candidate error minus baseline error; negative favours candidate",
+        "n_bootstrap": int(n_boot),
+        "delta_rmse_mean": float(delta_rmse.mean()),
+        "delta_rmse_ci95": [float(v) for v in np.quantile(delta_rmse, [0.025, 0.975])],
+        "delta_mae_mean": float(delta_mae.mean()),
+        "delta_mae_ci95": [float(v) for v in np.quantile(delta_mae, [0.025, 0.975])],
+    }
+
+
 def sensitivity_report(latent: pd.DataFrame, targets: pd.DataFrame,
                        indices: pd.DataFrame) -> pd.DataFrame:
     """Observational/conditional sensitivity summary; not a causal derivative."""
@@ -537,6 +566,23 @@ def run(args: argparse.Namespace) -> dict:
     symbolic_test["model"] = "sparse_symbolic_basis"
     symbolic_test["alpha"] = fit["alpha"]
     symbolic_test["n_active_terms"] = fit["n_active_terms"]
+    validation_baselines = baseline[baseline["split"] == "validation"].sort_values("rmse")
+    best_baseline_name = str(validation_baselines.iloc[0]["model"])
+    best_baseline_intercept, best_baseline_slope = baseline_calibrations[best_baseline_name]
+    best_baseline_pred = (best_baseline_intercept
+                          + best_baseline_slope * test_idx[best_baseline_name].to_numpy())
+    best_baseline_metrics = _metrics(test_y["cwc_kg_m2"].to_numpy(), best_baseline_pred)
+    paired_comparison = paired_bootstrap_difference(
+        test_y["cwc_kg_m2"].to_numpy(), test_pred, best_baseline_pred,
+        seed=args.seed + 50_000)
+    model_comparison = {
+        "baseline_selected_on_validation": best_baseline_name,
+        "baseline_locked_test_metrics": best_baseline_metrics,
+        "symbolic_locked_test_metrics": symbolic_test,
+        "paired_bootstrap": paired_comparison,
+        "interpretation": "A negative candidate-minus-baseline error difference favours the symbolic candidate. The locked test is not used for model selection.",
+    }
+    _write_json(out / "model_comparison.json", model_comparison)
     _write_json(out / "symbolic_candidate.json", {
         "target": "green_canopy_CWC_kg_m2",
         "validation_metrics": fit["validation_metrics"],
