@@ -14,7 +14,7 @@ The entry point is `src/experiment.py`. It reuses `experiments/shared/retrieval_
 2. **06B — baselines:** computes NDMI (B8A/B11), SWIR2 normalized difference (B8A/B12), MSI, GVMI, NMDI, NDVI and three red-edge controls. Each baseline gets a one-dimensional affine calibration fitted on training data only; the same calibration is reused for validation and locked test.
 3. **06C — sensitivity:** reports Spearman and nuisance-conditioned partial correlations; optional one-at-a-time finite-difference reflectance derivatives for Cw, LAI, Cab, Cm, soil brightness and leaf-angle parameter.
 4. **06D — discovery:** sparse Lasso regression over a documented finite grammar (raw reflectance, standard indices, squares, pairwise products and selected protected ratios). Alpha is selected on validation; the locked test is evaluated once.
-5. **06E — falsification:** frozen candidate is tested under multiple reflectance-noise levels, geometry shift, soil/background shift, leaf-structure/biochemistry shift and available official S2A/B/C SRF variants.
+5. **06E — falsification:** frozen candidate is tested under multiple reflectance-noise levels, geometry shift, soil/background shift, leaf-structure/biochemistry shift, Cw–LAI rank-correlation shift and available official S2A/B/C SRF variants.
 6. **06F — target comparison:** independent sparse models compare EWT, CWC and normalized relative CWC. The relative target uses the training-set CWC median on all splits; it is not physiological RWC.
 7. **06H — real raster application:** a frozen candidate can be applied window-by-window to a 10-band co-registered Sentinel-2 BOA GeoTIFF. Output is an exploratory synthetic-model estimate, not field-validated CWC.
 
