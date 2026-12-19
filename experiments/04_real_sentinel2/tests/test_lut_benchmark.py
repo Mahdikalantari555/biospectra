@@ -1,5 +1,10 @@
+from pathlib import Path
+import sys
+
 import numpy as np
 
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1] / "src"))
 from lut_benchmark import cwc_target, lut_predict
 
 
