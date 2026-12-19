@@ -15,6 +15,7 @@ import platform
 import re
 import sys
 import time
+import warnings
 from pathlib import Path
 from typing import Callable
 
@@ -22,6 +23,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.linear_model import Lasso
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import StandardScaler
 
@@ -231,19 +233,27 @@ def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
     best = None
     sweep = []
     for alpha in alphas:
-        model = Lasso(alpha=alpha, max_iter=20_000, tol=1e-5, selection="cyclic")
-        model.fit(xt, y_train)
+        model = Lasso(alpha=alpha, max_iter=100_000, tol=1e-4, selection="cyclic")
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ConvergenceWarning)
+            model.fit(xt, y_train)
+        converged = not any(issubclass(w.category, ConvergenceWarning) for w in caught)
         pred = model.predict(xv)
         score = _metrics(y_val, pred)
-        # Prefer validation RMSE; complexity is a deterministic tie-breaker.
         active_count = int(np.count_nonzero(model.coef_))
-        key = (score["rmse"], active_count)
         sweep.append({"alpha": float(alpha), "validation_rmse": score["rmse"],
-                      "active_terms": active_count})
+                      "active_terms": active_count, "converged": converged,
+                      "iterations": int(model.n_iter_),
+                      "dual_gap": float(model.dual_gap_)})
+        # A non-converged optimizer result is never eligible for model selection.
+        if not converged:
+            continue
+        key = (score["rmse"], active_count)
         if best is None or key < best["key"]:
             best = {"key": key, "alpha": alpha, "model": model, "metrics": score,
                     "scaler": scaler, "feature_names": list(x_train.columns)}
-    assert best is not None
+    if best is None:
+        raise RuntimeError("No symbolic Lasso candidate converged; increase sample size or regularization.")
     pareto = [
         row for row in sweep
         if not any(
