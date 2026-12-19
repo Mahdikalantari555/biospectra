@@ -29,7 +29,13 @@ The entry point is `src/experiment.py`. It reuses `experiments/shared/retrieval_
 
 ## Environment and dependencies
 
-Use only the mandatory `micromamba geo` environment. Do not create another environment or install dependencies globally. Dependencies are declared in `pyproject.toml`; raster application additionally needs the already-used project rasterio dependency.
+Use only the mandatory `micromamba geo` environment. Do not create another environment or install dependencies globally. Install the experiment's declared dependencies into that environment when needed:
+
+```bash
+micromamba run -n geo python -m pip install -e "experiments/06_water_index_discovery[test]"
+```
+
+Dependencies are declared in `pyproject.toml`; the test extra includes rasterio for the map-application integration test.
 
 ## Pilot
 
