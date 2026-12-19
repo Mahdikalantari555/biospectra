@@ -150,6 +150,7 @@ def test_small_end_to_end_synthetic_run(tmp_path):
         "local_parameter_sensitivity.csv",
         "robustness.csv",
         "target_comparison.csv",
+        "target_candidates.json",
         "run_metadata.json",
     }
     assert expected.issubset({p.name for p in args.out.iterdir()})
