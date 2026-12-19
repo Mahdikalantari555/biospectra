@@ -318,23 +318,28 @@ def paired_local_sensitivity(base_params: list[dict], srf: dict, n: int, seed: i
 
 
 def robustness_test(fit: dict, srf: dict, n: int, seed: int,
-                    noise_levels: tuple[float, ...]) -> pd.DataFrame:
-    """Frozen-expression stress tests on new draws; no refitting on perturbation arms."""
+                    noise_levels: tuple[float, ...],
+                    srf_variants: dict[str, dict] | None = None) -> pd.DataFrame:
+    """Frozen-expression falsification on independent draws; no refitting on perturbation arms."""
     params = sample_truths(n, seed)
     clean = np.vstack([forward(p, srf) for p in params])
     targets = targets_from_parameters(params)
     rows = []
+
+    def score_arm(name: str, observed: np.ndarray, level: float = 1.0) -> None:
+        observed = np.clip(np.asarray(observed, float), -0.1, 1.2)
+        features, _ = _feature_matrix(build_indices(observed), observed)
+        pred = _predict_symbolic(fit, features)
+        rows.append({"perturbation": name, "level": float(level),
+                     **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
+
     for noise in noise_levels:
         observed = clean.copy()
         if noise:
             observed += np.random.default_rng(seed + int(noise * 1e7) + 71).normal(0, noise, clean.shape)
-        observed = np.clip(observed, -0.1, 1.2)
-        idx = build_indices(observed)
-        features, _ = _feature_matrix(idx, observed)
-        pred = _predict_symbolic(fit, features)
-        rows.append({"perturbation": "white_reflectance_noise", "level": float(noise),
-                     **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
-    # Geometry perturbation: same latent biophysical parameters, changed observation geometry.
+        score_arm("white_reflectance_noise", observed, noise)
+
+    # Geometry: same biophysical target, changed illumination/view geometry.
     changed = []
     for p in params:
         q = dict(p)
@@ -342,12 +347,84 @@ def robustness_test(fit: dict, srf: dict, n: int, seed: int,
         q["tto"] = float(np.clip(q.get("tto", 0.0) + 5.0, 0, 20))
         q["psi"] = float(np.clip(q.get("psi", 0.0) + 25.0, 0, 180))
         changed.append(q)
-    geom = np.vstack([forward(p, srf) for p in changed])
-    features, _ = _feature_matrix(build_indices(geom), geom)
-    pred = _predict_symbolic(fit, features)
-    rows.append({"perturbation": "geometry_shift_tts8_tto5_psi25", "level": 1.0,
-                 **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
+    score_arm("geometry_shift_tts8_tto5_psi25",
+              np.vstack([forward(p, srf) for p in changed]))
+
+    # Soil/background mismatch while preserving Cw and LAI labels.
+    soil_changed = []
+    for p in params:
+        q = dict(p)
+        q["rsoil"] = float(np.clip(q["rsoil"] * 1.5, *BOUNDS["rsoil"]))
+        q["psoil"] = float(np.clip(q["psoil"] + 0.2, *BOUNDS["psoil"]))
+        soil_changed.append(q)
+    score_arm("soil_background_shift", np.vstack([forward(p, srf) for p in soil_changed]))
+
+    # Leaf structural/biochemical mismatch; labels remain the original Cw x LAI.
+    structure_changed = []
+    for p in params:
+        q = dict(p)
+        q["n"] = float(np.clip(q["n"] + 0.35, *BOUNDS["n"]))
+        q["cm"] = float(np.clip(q["cm"] * 1.5, *BOUNDS["cm"]))
+        structure_changed.append(q)
+    score_arm("leaf_structure_shift", np.vstack([forward(p, srf) for p in structure_changed]))
+
+    # Official Sentinel-2A/B/C SRF differences, if sibling v5 files are present.
+    for platform, variant_srf in (srf_variants or {}).items():
+        observed = np.vstack([forward(p, variant_srf) for p in params])
+        score_arm(f"official_srf_{platform.lower()}", observed)
     return pd.DataFrame(rows)
+
+
+def apply_candidate_raster(reflectance_path: Path, candidate_path: Path,
+                           output_path: Path) -> dict:
+    """Apply a frozen candidate to a 10-band S2 BOA stack in bounded raster windows."""
+    try:
+        import rasterio
+    except ImportError as exc:
+        raise RuntimeError("Raster application requires rasterio; install the experiment raster extra in geo.") from exc
+    payload = json.loads(candidate_path.read_text(encoding="utf-8"))
+    terms = payload.get("terms", [])
+    if not terms:
+        raise ValueError("Candidate JSON contains no active symbolic terms.")
+    with rasterio.open(reflectance_path) as src:
+        if src.count != len(BANDS):
+            raise ValueError(f"Expected {len(BANDS)} bands in order {BANDS}; got {src.count}")
+        if any(src.descriptions[i] and src.descriptions[i] != BANDS[i] for i in range(len(BANDS))):
+            raise ValueError(f"Band descriptions do not match {BANDS}: {src.descriptions}")
+        profile = src.profile.copy()
+        profile.update(count=1, dtype="float32", nodata=-9999.0, compress="deflate")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with rasterio.open(output_path, "w", **profile) as dst:
+            for _, window in src.block_windows(1):
+                cube = src.read(window=window, out_dtype="float32")
+                valid = np.all(np.isfinite(cube), axis=0)
+                if src.nodata is not None:
+                    valid &= np.all(cube != src.nodata, axis=0)
+                valid &= np.all((cube >= -0.1) & (cube <= 1.2), axis=0)
+                out = np.full(valid.shape, -9999.0, dtype=np.float32)
+                if np.any(valid):
+                    flat = cube.reshape(len(BANDS), -1).T
+                    selected = flat[valid.ravel()]
+                    features, _ = _feature_matrix(build_indices(selected), selected)
+                    prediction = np.full(len(selected), float(payload["intercept"]), dtype=float)
+                    for term in terms:
+                        name = term["term"]
+                        if name not in features:
+                            raise ValueError(f"Candidate feature {name!r} is not available in the raster feature grammar.")
+                        prediction += float(term["standardized_coefficient"]) * (
+                            features[name].to_numpy() - float(term["mean"])
+                        ) / float(term["scale"])
+                    out.ravel()[valid.ravel()] = prediction.astype(np.float32)
+                dst.write(out, 1, window=window)
+            dst.set_band_description(1, "Synthetic_CWC_candidate_kg_m2")
+            dst.update_tags(
+                target="green-leaf CWC (kg m-2 ground)",
+                model_source=str(candidate_path),
+                evidence="PROSAIL synthetic training only; not field validated",
+                interpretation="Exploratory application; values outside the training domain may be unreliable",
+            )
+    return {"output": str(output_path), "target": "green-leaf CWC kg m-2",
+            "evidence": "synthetic-only; no field validation"}
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -445,7 +522,7 @@ def run(args: argparse.Namespace) -> dict:
                           "locked_test": args.test_samples, "robustness": args.robustness_samples},
         "sensitivity_samples": args.sensitivity_samples,
         "srf_audit": srf_audit,
-        "srf_platform": args.srf_platform,
+        "srf_platform": args.srf_platform,\n        "official_srf_variants_tested": list(srf_variants),
         "python": sys.version,
         "platform": platform.platform(),
         "elapsed_seconds": round(elapsed, 3),
