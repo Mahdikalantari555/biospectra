@@ -238,7 +238,8 @@ def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
         # Prefer validation RMSE; complexity is a deterministic tie-breaker.
         active_count = int(np.count_nonzero(model.coef_))
         key = (score["rmse"], active_count)
-        sweep.append({"alpha": float(alpha), "validation_rmse": score["rmse"],\n                      "active_terms": active_count})
+        sweep.append({"alpha": float(alpha), "validation_rmse": score["rmse"],
+                      "active_terms": active_count})
         if best is None or key < best["key"]:
             best = {"key": key, "alpha": alpha, "model": model, "metrics": score,
                     "scaler": scaler, "feature_names": list(x_train.columns)}
