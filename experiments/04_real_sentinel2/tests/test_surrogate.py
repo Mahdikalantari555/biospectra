@@ -25,7 +25,7 @@ def test_feature_contract_and_angle_encoding():
     features = feature_matrix(reflectance, geometry)
     assert features.shape == (1, len(FEATURE_NAMES))
     np.testing.assert_allclose(features[0, :4], [0.2, 0.6, 0.2, 0.5])
-    np.testing.assert_allclose(features[0, 4:], [0.0, 1.0, -1.0], atol=1e-7)
+    np.testing.assert_allclose(features[0, 4:], [0.5, 1.0, -1.0], atol=1e-7)
 
 
 def test_indices_are_computed_from_documented_bands():

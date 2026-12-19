@@ -10,6 +10,8 @@
 experiments/01_parameter_identifiability/data/
 experiments/01_parameter_identifiability/outputs/
 experiments/02_constrained_inversion/outputs/
+experiments/04_real_sentinel2/models/
+experiments/04_real_sentinel2/outputs/
 __pycache__/
 *.pyc
 
