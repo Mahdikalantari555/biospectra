@@ -229,17 +229,30 @@ def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
     xt = scaler.fit_transform(x_train.to_numpy())
     xv = scaler.transform(x_val.to_numpy())
     best = None
+    sweep = []
     for alpha in alphas:
         model = Lasso(alpha=alpha, max_iter=20_000, tol=1e-5, selection="cyclic")
         model.fit(xt, y_train)
         pred = model.predict(xv)
         score = _metrics(y_val, pred)
         # Prefer validation RMSE; complexity is a deterministic tie-breaker.
-        key = (score["rmse"], int(np.count_nonzero(model.coef_)))
+        active_count = int(np.count_nonzero(model.coef_))
+        key = (score["rmse"], active_count)
+        sweep.append({"alpha": float(alpha), "validation_rmse": score["rmse"],\n                      "active_terms": active_count})
         if best is None or key < best["key"]:
             best = {"key": key, "alpha": alpha, "model": model, "metrics": score,
                     "scaler": scaler, "feature_names": list(x_train.columns)}
     assert best is not None
+    pareto = [
+        row for row in sweep
+        if not any(
+            other["validation_rmse"] <= row["validation_rmse"]
+            and other["active_terms"] <= row["active_terms"]
+            and (other["validation_rmse"] < row["validation_rmse"]
+                 or other["active_terms"] < row["active_terms"])
+            for other in sweep
+        )
+    ]
     coef = best["model"].coef_
     active = np.flatnonzero(np.abs(coef) > 1e-10)
     terms = []
@@ -252,6 +265,8 @@ def _symbolic_fit(x_train: pd.DataFrame, y_train: np.ndarray,
         })
     return {
         "alpha": float(best["alpha"]),
+        "alpha_sweep": sweep,
+        "pareto_frontier": pareto,
         "intercept": float(best["model"].intercept_),
         "validation_metrics": best["metrics"],
         "n_active_terms": len(terms),
@@ -514,6 +529,7 @@ def run(args: argparse.Namespace) -> dict:
         "validation_metrics": fit["validation_metrics"],
         "locked_test_metrics": symbolic_test,
         "alpha": fit["alpha"], "intercept": fit["intercept"],
+        "alpha_sweep": fit["alpha_sweep"], "pareto_frontier": fit["pareto_frontier"],
         "n_active_terms": fit["n_active_terms"], "terms": fit["terms"],
         "grammar": grammar,
         "warning": "Sparse symbolic-basis regression (linear combination of enumerated terms), not unrestricted genetic-programming symbolic regression.",
