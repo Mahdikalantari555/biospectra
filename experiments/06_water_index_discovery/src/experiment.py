@@ -17,7 +17,6 @@ import sys
 import time
 import warnings
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -37,7 +36,6 @@ from retrieval_core import (  # noqa: E402
 )
 
 BAND_INDEX = {name: i for i, name in enumerate(BANDS)}
-TARGETS = ("cwc", "ewt", "relative_cwc")
 NUISANCE = ("lai", "cab", "car", "cm", "n", "rsoil", "psoil", "lidfa", "hspot")
 SENSITIVITY_PARAMETERS = ("cw", "lai", "cab", "cm", "rsoil", "lidfa")
 EPS = 1e-8
