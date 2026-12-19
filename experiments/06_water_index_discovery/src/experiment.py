@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import platform
+import re
 import sys
 import time
 from pathlib import Path
@@ -331,12 +332,13 @@ def robustness_test(fit: dict, srf: dict, n: int, seed: int,
     targets = targets_from_parameters(params)
     rows = []
 
-    def score_arm(name: str, observed: np.ndarray, level: float = 1.0) -> None:
+    def score_arm(name: str, observed: np.ndarray, level: float = 1.0,
+                  target_frame: pd.DataFrame = targets) -> None:
         observed = np.clip(np.asarray(observed, float), -0.1, 1.2)
         features, _ = _feature_matrix(build_indices(observed), observed)
         pred = _predict_symbolic(fit, features)
         rows.append({"perturbation": name, "level": float(level),
-                     **_metrics(targets["cwc_kg_m2"].to_numpy(), pred)})
+                     **_metrics(target_frame["cwc_kg_m2"].to_numpy(), pred)})
 
     for noise in noise_levels:
         observed = clean.copy()
@@ -373,6 +375,18 @@ def robustness_test(fit: dict, srf: dict, n: int, seed: int,
         structure_changed.append(q)
     score_arm("leaf_structure_shift", np.vstack([forward(p, srf) for p in structure_changed]))
 
+    # Joint-distribution shift: impose a positive Cw-LAI rank correlation not present
+    # in the independent LHS training design; recompute the true CWC labels.
+    correlated = [dict(p) for p in params]
+    cw_sorted = sorted(p["cw"] for p in params)
+    lai_order = sorted(range(len(params)), key=lambda i: params[i]["lai"])
+    for rank, sample_index in enumerate(lai_order):
+        correlated[sample_index]["cw"] = cw_sorted[rank]
+    correlated_targets = targets_from_parameters(correlated)
+    score_arm("cw_lai_positive_rank_correlation_shift",
+              np.vstack([forward(p, srf) for p in correlated]),
+              target_frame=correlated_targets)
+
     # Official Sentinel-2A/B/C SRF differences, if sibling v5 files are present.
     for platform, variant_srf in (srf_variants or {}).items():
         observed = np.vstack([forward(p, variant_srf) for p in params])
@@ -389,9 +403,13 @@ def apply_candidate_raster(reflectance_path: Path, candidate_path: Path,
         raise RuntimeError("Raster application requires rasterio; install the experiment raster extra in geo.") from exc
     if reflectance_path.resolve() == output_path.resolve():
         raise ValueError("Output GeoTIFF must not overwrite the input reflectance stack.")
+    if output_path.exists():
+        raise FileExistsError(f"Refusing to overwrite existing output: {output_path}")
     if not reflectance_path.is_file() or not candidate_path.is_file():
         raise FileNotFoundError("Reflectance input or candidate JSON does not exist.")
     payload = json.loads(candidate_path.read_text(encoding="utf-8"))
+    if payload.get("target") != "green_canopy_CWC_kg_m2":
+        raise ValueError("Candidate JSON is not a green-canopy CWC model.")
     terms = payload.get("terms", [])
     if not terms:
         raise ValueError("Candidate JSON contains no active symbolic terms.")
@@ -452,6 +470,9 @@ def run(args: argparse.Namespace) -> dict:
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     srf = load_srf(args.srf)
+    match = re.search(r"s2([abc])", args.srf.name.lower())
+    if match and args.srf_platform != f"S2{match.group(1).upper()}":
+        raise ValueError(f"--srf-platform {args.srf_platform} conflicts with SRF filename {args.srf.name}")
     srf_audit = audit_srf(args.srf, srf)
     _write_json(out / "srf_audit.json", srf_audit)
 
@@ -507,8 +528,9 @@ def run(args: argparse.Namespace) -> dict:
 
     srf_variants = {}
     for platform_name in ("S2B", "S2C"):
-        sibling = args.srf.with_name(args.srf.name.replace("s2a", platform_name.lower()))
-        if sibling.is_file():
+        sibling_name = re.sub(r"s2[a-c]", platform_name.lower(), args.srf.name, count=1)
+        sibling = args.srf.with_name(sibling_name)
+        if sibling.is_file() and sibling.resolve() != args.srf.resolve():
             srf_variants[platform_name] = load_srf(sibling)
     robustness = robustness_test(fit, srf, args.robustness_samples, args.seed + 40_000,
                                  tuple(args.noise_levels), srf_variants=srf_variants)
