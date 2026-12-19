@@ -183,13 +183,14 @@ def _feature_matrix(indices: pd.DataFrame, reflectance: np.ndarray) -> tuple[pd.
 
 
 def _metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
+    rho = spearmanr(y_true, y_pred).statistic if len(y_true) > 2 else np.nan
     return {
         "n": int(len(y_true)),
         "mae": float(mean_absolute_error(y_true, y_pred)),
         "rmse": float(math.sqrt(mean_squared_error(y_true, y_pred))),
         "bias": float(np.mean(y_pred - y_true)),
         "r2": float(r2_score(y_true, y_pred)) if len(y_true) > 1 else None,
-        "spearman": float(spearmanr(y_true, y_pred).statistic) if len(y_true) > 2 else None,
+        "spearman": float(rho) if np.isfinite(rho) else None,
     }
 
 
@@ -459,7 +460,8 @@ def _write_json(path: Path, data: dict) -> None:
         if isinstance(obj, dict): return {str(k): clean(v) for k, v in obj.items() if k != "model" and k != "scaler"}
         if isinstance(obj, (list, tuple)): return [clean(v) for v in obj]
         if isinstance(obj, (np.integer,)): return int(obj)
-        if isinstance(obj, (np.floating,)): return float(obj)
+        if isinstance(obj, (np.floating,)): return float(obj) if np.isfinite(obj) else None
+        if isinstance(obj, float) and not math.isfinite(obj): return None
         if isinstance(obj, Path): return str(obj)
         return obj
     path.write_text(json.dumps(clean(data), indent=2, allow_nan=False), encoding="utf-8")
