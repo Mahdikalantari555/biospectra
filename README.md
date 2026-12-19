@@ -8,7 +8,8 @@ Sentinel-2 raster processing for local, auditable research.
 - **`studio/`** — six preserved historical UI snapshots (`01-good-live` …
   `06-ui-reference`). Reference only; not built or modified.
 - **`openspec/`** — active change proposals and capability specs.
-- **`docs/`** — development plan, implementation status, engine decision.
+- **`docs/`** — development plan, implementation status, engine decision,
+  and [water retrieval / relative water-status methods review](docs/water_retrieval_and_relative_status_methods.md).
 
 ## Fresh-clone quick start
 
