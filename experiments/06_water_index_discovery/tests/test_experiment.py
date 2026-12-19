@@ -122,3 +122,33 @@ def test_official_s2a_srf_and_prosail_observation_operator():
     assert observed.shape == (10,)
     assert np.isfinite(observed).all()
     assert np.all((observed >= 0.0) & (observed <= 1.0))
+
+
+def test_small_end_to_end_synthetic_run(tmp_path):
+    repo_root = Path(__file__).resolve().parents[3]
+    srf_path = repo_root / "experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv"
+    args = exp.argparse.Namespace(
+        srf=srf_path,
+        srf_platform="S2A",
+        samples=8,
+        validation_samples=8,
+        test_samples=8,
+        robustness_samples=8,
+        sensitivity_samples=1,
+        noise_levels=(0.0, 0.001),
+        seed=123,
+        out=tmp_path / "small_run",
+    )
+    result = exp.run(args)
+    assert result["status"] == "executed_synthetic"
+    expected = {
+        "srf_audit.json",
+        "baseline_benchmark.csv",
+        "symbolic_candidate.json",
+        "feature_sensitivity.csv",
+        "local_parameter_sensitivity.csv",
+        "robustness.csv",
+        "target_comparison.csv",
+        "run_metadata.json",
+    }
+    assert expected.issubset({p.name for p in args.out.iterdir()})
