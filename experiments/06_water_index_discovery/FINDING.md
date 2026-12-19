@@ -1,6 +1,6 @@
 # Experiment 06 — Scientific finding
 
-**Status:** Core implementation committed; CI verification queued; local `micromamba geo` tests and PROSAIL execution pending.  
+**Status:** Core implementation committed; 13 CI tests pass; local `micromamba geo` tests and the research pilot remain pending.  
 **Evidence class:** planned synthetic PROSAIL/MSI experiments; no results exist yet.  
 **Primary target:** green-canopy CWC (kg m-2 ground).  
 **Primary sensor:** Sentinel-2 MSI.  
@@ -34,7 +34,7 @@ Under the conventional PROSAIL Cw-in-cm and one-sided LAI convention:
 CWC_{green}[kg\,m^{-2}]=10\times Cw[cm]\times LAI
 \]
 
-This conversion is **pending independent verification** against the exact pinned PROSAIL implementation and current repository code. No labels may be generated until the unit audit passes.
+This conversion follows the shared Experiment 04 `cwc_kg_m2` contract and is covered by arithmetic unit tests. The PROSAIL Cw unit and one-sided LAI convention still require an explicit source-level audit before publication; the tests verify code consistency, not independent physical truth.
 
 Secondary targets:
 - leaf EWT / PROSAIL Cw, kept in its native verified unit;
@@ -145,11 +145,13 @@ Added `tests/test_experiment.py` with unit tests for formulas, units, split leak
 
 ## Execution record
 
-**Pending.** No local `geo` test run or PROSAIL experiment run is claimed. GitHub Actions verification is queued; its result must be recorded separately.
+**GitHub Actions:** passed on commit `73d4b91d4d64eb777cd7479d6f436de619452f9f`: **13 passed in 3.18 s**, no pytest warnings. The suite includes an end-to-end synthetic smoke run (8 train / 8 validation / 8 locked-test / 8 robustness samples), a real PROSAIL forward call using the tracked Sentinel-2A SRF, and windowed GeoTIFF candidate application.
+
+**Not yet executed:** no local `micromamba geo` test run, no 48/32/48 pilot, and no main synthetic research run. CI integration tests validate software execution only; they are not research findings or accuracy evidence.
 
 ## Results
 
-No results yet.
+No main experiment results yet. The CI smoke run only confirms pipeline execution and artifact creation; it does not support a new-index performance claim.
 
 ## Limitations
 
