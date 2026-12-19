@@ -626,8 +626,7 @@ def run(args: argparse.Namespace) -> dict:
         metrics = _metrics(test_y[target].to_numpy(), pred)
         target_rows.append({"target": target, **metrics,
                             "alpha": tf["alpha"], "active_terms": tf["n_active_terms"]})
-        target_fits[target] = {"alpha": tf["alpha"], "terms": tf["terms"]}
-    pd.DataFrame(target_rows).to_csv(out / "target_comparison.csv", index=False)
+        target_fits[target] = {\n            "alpha": tf["alpha"], "validation_metrics": tf["validation_metrics"],\n            "locked_test_metrics": metrics, "n_active_terms": tf["n_active_terms"],\n            "terms": tf["terms"], "pareto_frontier": tf["pareto_frontier"],\n        }\n    pd.DataFrame(target_rows).to_csv(out / "target_comparison.csv", index=False)\n    _write_json(out / "target_candidates.json", target_fits)
 
     elapsed = time.monotonic() - started
     metadata = {
