@@ -15,7 +15,7 @@
 | Free parameters | Progressive hierarchical release | Fixed design; exact stage table below |
 | Uncertainty | Multi-start + local MAP/Jacobian covariance + empirical synthetic coverage | Implemented as diagnostics; not a calibrated posterior |
 | CPU policy | Small pilot first; deterministic seeds; cap real-image pixels | Fixed |
-| Experiments | 03 synthetic robustness; 04 real L2A retrieval | Separate runs, shared forward/inversion core |
+| Experiments | 03 synthetic robustness; 04 MLP real-image retrieval + LUT benchmark | MLP remains the fast production path; LUT is an isolated CPU benchmark |
 
 ## 2. Hierarchical parameter release
 
@@ -59,20 +59,47 @@ Cross-model perturbations measure sensitivity to selected structural mismatch;
 neither establishes field accuracy. Coverage estimates require more independent
 cases and confidence intervals before strong claims.
 
-## 4. Experiment 04 — real Sentinel-2 L2A retrieval
+## 4. Experiment 04 — fast real Sentinel-2 L2A CWC retrieval
 
-Input contract: ten bands B2/B3/B4/B5/B6/B7/B8/B8A/B11/B12, unitless BOA
-reflectance, common 20 m grid, co-registration, valid-data mask, and scene
-geometry. Product-specific quantification and BOA offsets must be applied exactly
-once upstream. Do not mix TOA and BOA or silently clip negative reflectance.
+**Current implemented production path:** a compact ensemble of twelve
+one-hidden-layer MLP regressors (five hidden neurons each), trained once on
+synthetic PROSAIL-D spectra convolved with Sentinel-2 MSI SRF. The model uses
+B4, B8A, B11, NDII and acquisition-angle cosine features. Full-scene inference
+is vectorized by raster block; PROSAIL is not called per real-image pixel.
 
-Outputs:
-- Cw (cm), LAI, derived leaf CWC (kg m⁻²), local Cw standard error,
-  spectral-fit RMSE; GeoTIFF plus quick-look maps.
-- Retrieval masks and metadata/provenance.
+**Target:** leaf-canopy CWC (kg m⁻²), calculated from synthetic leaf Cw and LAI
+as Cw[cm] × LAI × 10. This is foliage water only; stalk and sheath water are
+excluded. The output is not a direct independent measurement of total crop
+water.
 
-No retrieval RMSE or accuracy claim without independent reference EWT/CWC at
-compatible spatial and temporal support. Spectral-fit RMSE is not retrieval RMSE.
+**Input contract:** ten bands B2/B3/B4/B5/B6/B7/B8/B8A/B11/B12, unitless BOA
+reflectance, common 20 m grid, co-registration, validity checks and scene
+geometry. Product-specific quantification and BOA offsets must be applied
+exactly once upstream. View zenith and relative azimuth are required; they are
+not silently set to zero.
+
+**Parallel benchmark branch:** `experiments/04_real_sentinel2/src/lut_benchmark.py`
+builds a CPU 1-nearest-neighbour LUT with **80,460 PROSAIL-D entries** by
+default. It uses standardized seven-dimensional feature space and evaluates
+LUT and the trained MLP on the same independent 5,000-case synthetic holdout.
+It reports MAE/RMSE/R², index-build and lookup time, MLP prediction throughput,
+mean neighbour distance and LUT storage size. Outputs are `cwc_lut.npz` and
+`benchmark.json`. This is a controlled synthetic benchmark, not field or
+real-satellite validation.
+
+**Run command:**
+
+```bash
+python src/lut_benchmark.py \
+  --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
+  --model models/cwc_surrogate.joblib \
+  --out outputs/lut_vs_mlp
+```
+
+No quantitative real-scene accuracy claim is permitted without independent
+reference CWC at compatible spatial and temporal support. Synthetic holdout
+metrics measure internal consistency with PROSAIL-D, not retrieval accuracy
+against vegetation measurements.
 
 ## 5. Remaining design questions (documented, not silently assumed)
 
