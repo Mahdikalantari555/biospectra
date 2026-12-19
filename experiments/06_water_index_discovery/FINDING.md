@@ -136,7 +136,7 @@ Implemented in `src/experiment.py`:
 - 06C nuisance-conditioned partial correlations and paired local finite-difference reflectance sensitivities.
 - 06D sparse symbolic-basis regression over an explicit feature grammar; only converged Lasso fits are eligible, validation selects alpha, and an accuracy-complexity Pareto frontier is reported. This is not unrestricted genetic programming. A paired bootstrap compares the frozen candidate with the baseline selected on validation.
 - 06E frozen-model perturbations for reflectance noise, geometry, soil, leaf structure, Cw–LAI rank-correlation shift and available official S2B/S2C SRF curves.
-- 06F separate EWT, CWC and relative-CWC target comparisons. The relative-CWC reference is fitted on training only and reused on held-out splits.
+- 06F separate EWT, CWC and relative-CWC target comparisons, each with a saved target-specific equation and held-out metrics. The relative-CWC reference is fitted on training only and reused on held-out splits.
 - 06H windowed single-scene GeoTIFF application of a frozen candidate.
 
 Added `tests/test_experiment.py` with unit tests for formulas, units, split leakage, feature grammar, partial correlation, symbolic fitting and one real PROSAIL/SRF forward call. Added `pyproject.toml`, output ignore rules and a GitHub Actions test step.
