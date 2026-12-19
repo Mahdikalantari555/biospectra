@@ -72,7 +72,8 @@ micromamba run -n geo python experiments/06_water_index_discovery/src/experiment
 
 - `srf_audit.json`
 - `baseline_benchmark.csv`
-- `symbolic_candidate.json`
+- `symbolic_candidate.json` (alpha sweep and accuracy-complexity Pareto frontier)
+- `model_comparison.json` (validation-selected baseline vs candidate on locked test, paired bootstrap CIs)
 - `feature_sensitivity.csv`
 - `local_parameter_sensitivity.csv` (when enabled)
 - `robustness.csv`
