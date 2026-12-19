@@ -1,76 +1,148 @@
-# Experiment 04 — Real Sentinel-2 retrieval
+# Experiment 04 — Fast Sentinel-2 canopy water retrieval
 
-Pixel-wise PROSAIL-D retrieval from a prepared 10-band Sentinel-2 L2A BOA
-reflectance GeoTIFF. The experiment supports a small end-to-end smoke run and
-parallel processing of the selected valid pixels.
+## Purpose
 
-## Input contract
+Estimate **leaf-canopy water content (CWC, kg m-2)** from Sentinel-2 L2A
+reflectance using a compact surrogate trained on synthetic PROSAIL-D spectra.
+PROSAIL is used during one-time model training; it is **not** called for each
+real image pixel. Real-image inference is vectorized by raster block.
 
-- One co-registered 10-band GeoTIFF in this exact order:
-  B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12.
-- Unitless BOA surface reflectance. Apply product-specific L2A quantification
-  and BOA_ADD_OFFSET exactly once before creating the stack.
-- Common 20 m grid, same CRS/transform/extent.
-- SCL is deliberately not used for masking. Pixels are excluded only for
-  source NoData, non-finite values, or reflectance outside [-0.1, 1.2].
-- Geometry JSON with `tts`, `tto`, `psi` (degrees) using the PROSAIL
-  relative-azimuth convention. Missing view geometry must not be guessed.
+This is a paper-inspired implementation of Ma et al. (2025), not an exact
+reproduction. The reference study used a small one-hidden-layer ANN ensemble
+and Sentinel-2 red, NIR, SWIR and NDII information. This implementation uses
+B4, B8A, B11, NDII and scene-angle cosine features, with twelve five-neuron
+MLPs by default. Synthetic parameter sampling currently uses the repository's
+PROSAIL parameter bounds; it does not reproduce the paper's TRY/OSSL sampling.
 
-Example geometry file:
+**Interpretation:** CWC is foliage water content. It does not represent water
+stored in sugarcane stalks or sheaths. The model's ensemble spread is a
+between-network diagnostic, not a calibrated prediction interval.
 
-```json
-{"tts": 32.0, "tto": 5.0, "psi": 120.0}
-```
+Reference: Ma et al. (2025), *Satellite canopy water content from Sentinel-2,
+Landsat-8 and MODIS: Principle, algorithm and assessment*,
+Remote Sensing of Environment 326, 114801.
+DOI: https://doi.org/10.1016/j.rse.2025.114801
 
-## Install
+## 1. Install
 
-```bash
-python -m pip install -e ".[test]"
-```
+    python -m pip install -e ".[test]"
 
-## Smoke run
+## 2. Prepare the real Sentinel-2 stack
 
-Run a complete pipeline check on at most 12 deterministically sampled valid
-pixels. It uses the same inversion and output-writing code as the regular run.
+Required band order and common grid:
 
-```bash
-python src/experiment.py --reflectance /path/to/boa_10band_20m.tif \
-  --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
-  --geometry /path/to/geometry.json --smoke --workers 8 \
-  --out outputs/scene_smoke
-```
+    B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12
 
-The command validates the GeoTIFF band count/descriptions, CRS and transform,
-and checks that the metadata and quick-look files were written successfully.
-A successful smoke run verifies software execution, not retrieval accuracy.
+The script divides by the product quantification value and applies
+BOA_ADD_OFFSET only when supplied in an explicit JSON file. Do not apply
+offsets twice. Check the scene processing baseline and product metadata first.
 
-## Full run
+View zenith and PROSAIL relative azimuth are mandatory arguments. The script
+never silently substitutes zero for missing view geometry.
 
-Process every valid pixel with eight workers by setting `--max-pixels 0`.
-Progress logs include completed pixels, percentage, successful optimizer
-solutions, processing rate, elapsed time and estimated remaining time (ETA).
-The worker queue is bounded (at most two tasks per worker are pending), so a
-full scene does not allocate one Future per batch. The default batch size is
-128 pixels. The fixed Sentinel-2 SRF integration operator is precomputed once
-per worker and reused across optimizer evaluations. Tune workers and batch
-size with a representative 1,000-pixel pilot; CPU saturation does not imply
-that adding more workers will improve throughput.
+    python prepare_stack.py /path/to/scene \
+      data/scene_20m_boa.tif data/scene_geometry.json \
+      --view-zenith 5.0 --relative-azimuth 120.0
 
-```bash
-python src/experiment.py --reflectance /path/to/boa_10band_20m.tif \
-  --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
-  --geometry /path/to/geometry.json --max-pixels 0 --workers 8 --batch-size 128 \
-  --out outputs/scene_full
-```
+If the product has non-zero per-band BOA offsets, provide their signed DN
+values, for example:
 
-For a bounded non-smoke pilot, retain the default `--max-pixels 1000` or set
-another positive cap. Output directories must not already exist.
+    {
+      "B2": -1000, "B3": -1000, "B4": -1000, "B5": -1000,
+      "B6": -1000, "B7": -1000, "B8": -1000, "B8A": -1000,
+      "B11": -1000, "B12": -1000
+    }
 
-## Outputs and interpretation
+    python prepare_stack.py /path/to/scene \
+      data/scene_20m_boa.tif data/scene_geometry.json \
+      --offsets-json /path/to/boa_offsets.json \
+      --view-zenith 5.0 --relative-azimuth 120.0
 
-The five-band GeoTIFF contains Cw (cm), LAI, derived leaf CWC (kg m-2), local
-Cw standard error, and spectral-fit RMSE, plus quick-look PNGs and
-`run_metadata.json`. Spectral-fit RMSE is not Cw retrieval RMSE. CWC uses
-`Cw_cm * LAI * 10` and represents leaf water only; it excludes stems and
-sheaths. No accuracy claim is supported without independent field EWT/CWC
-reference measurements.
+The example values are illustrative only. Use actual product metadata.
+SCL is not used as a hard mask; validity checks cover NoData, finite values and
+reflectance range [-0.1, 1.2]. All bands must be co-registered to the B5 20 m grid.
+
+## 3. Train the surrogate once
+
+Training generates synthetic Sentinel-2 observations by convolving PROSAIL-D
+spectra with the repository's Sentinel-2 MSI SRF. Default training follows the
+reference paper's sample-count scale (80,460 simulations; 2/3 train, 1/3
+synthetic holdout). The twelve small MLPs are saved as one reusable artifact.
+
+    python src/train_surrogate.py \
+      --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
+      --out models/cwc_surrogate.joblib
+
+This is the only stage that calls PROSAIL repeatedly. It is a one-time CPU
+training step; retain the .joblib model and its .training.json report for
+subsequent scenes. Training metrics describe agreement with held-out synthetic
+PROSAIL samples only. They are not real-scene accuracy metrics.
+
+For a quick software-only model build, a smaller synthetic set can be used:
+
+    python src/train_surrogate.py \
+      --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
+      --out models/cwc_smoke_model.joblib --samples 600 --ensemble-size 3
+
+Do not use a reduced smoke model for scientific production maps.
+
+## 4. Run modes
+
+There are exactly two image-processing modes. Smoke samples at most twelve
+valid pixels and checks the end-to-end software/output contract. Full processes
+every valid pixel using block-wise, vectorized inference; there is no 1,000-pixel
+cap or hidden pilot mode.
+
+### Smoke
+
+    python src/experiment.py --mode smoke \
+      --reflectance data/scene_20m_boa.tif \
+      --model models/cwc_smoke_model.joblib \
+      --geometry data/scene_geometry.json \
+      --out outputs/scene_smoke
+
+### Full
+
+    python src/experiment.py --mode full \
+      --reflectance data/scene_20m_boa.tif \
+      --model models/cwc_surrogate.joblib \
+      --geometry data/scene_geometry.json \
+      --out outputs/scene_full
+
+Output directory must not already exist. Full mode reads and predicts one
+raster block at a time; it does not allocate the complete ten-band scene or
+one optimizer object per pixel. Progress reports processed valid pixels and
+throughput.
+
+## 5. Outputs
+
+cwc_retrieval.tif contains five bands:
+
+1. CWC_kg_m2_leaf — surrogate estimate of foliage canopy water content.
+2. CWC_ensemble_SD_kg_m2 — between-network spread; not calibrated uncertainty.
+3. NDII — (B8A - B11) / (B8A + B11).
+4. MSI — B11 / B8A.
+5. NDVI — (B8A - B4) / (B8A + B4).
+
+Five quick-look PNGs and run_metadata.json are also written. Unprocessed and
+invalid pixels are NoData. Smoke outputs contain only the sampled pixels.
+
+## 6. Scientific limits
+
+- The surrogate approximates PROSAIL-D over the synthetic parameter ranges. It
+  does not remove PROSAIL structural error or the ill-posedness of optical
+  retrieval.
+- The model is trained on generic parameter bounds, not a sugarcane-specific
+  field-calibrated distribution. Regional/crop transfer must be evaluated.
+- Scene-mean geometry is treated as constant across the raster. Detector-level
+  and pixel-level angular effects are not represented.
+- Optical CWC mainly represents green foliage water; it does not retrieve total
+  plant water in sugarcane stalks/sheaths.
+- Synthetic validation, spectral consistency and index maps are not independent
+  field validation. Do not report synthetic RMSE as real satellite CWC RMSE.
+- Independent leaf EWT/LAI or canopy CWC references are still required for
+  quantitative accuracy claims.
+
+## 7. Tests
+
+    pytest -q tests
