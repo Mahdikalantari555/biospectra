@@ -316,7 +316,8 @@ def sensitivity_report(latent: pd.DataFrame, targets: pd.DataFrame,
     y = targets["cwc_kg_m2"].to_numpy()
     for name in indices.columns:
         x = indices[name].to_numpy()
-        rho = spearmanr(x, y).statistic
+        rho = (spearmanr(x, y).statistic
+               if np.std(x) > EPS and np.std(y) > EPS else np.nan)
         partial = _partial_corr(x, y, nuisance)
         rows.append({"feature": name, "spearman_cwc": float(rho),
                      "partial_pearson_cwc_given_nuisance": partial,
