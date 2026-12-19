@@ -82,18 +82,18 @@
 ## Experiment 06 — Sentinel-2 water-content index discovery
 
 - [x] Research program and staged protocol: `docs/water_content_index_research_program.md`.
-- [x] Implement core synthetic pipeline: `experiments/06_water_index_discovery/src/experiment.py`.
-- [x] Add unit tests: `experiments/06_water_index_discovery/tests/test_experiment.py`.
-- [x] Add dependencies, output ignore rules and CI test step.
-- [x] Implement 06A–06F core: target/SRF audit, baseline indices, nuisance sensitivity, constrained sparse symbolic-basis search, noise/geometry/soil/structure/SRF robustness, and EWT/CWC/relative-CWC target comparison.
-- [x] Implement 06H single-scene frozen-candidate GeoTIFF application (windowed processing).
-- [ ] **Wait for CI result** for the latest push; inspect job logs and fix any failures before calling tests passed.
-- [ ] Run focused tests on the user's workstation in mandatory `micromamba geo`; record exact versions and result.
-- [ ] Run a small PROSAIL pilot with a fresh output directory; inspect elapsed time, memory, failed samples, feature selection and held-out metrics.
-- [ ] Only after pilot review, run the predeclared main synthetic design; keep the locked test untouched during model selection.
+- [x] Implement 06A–06F core: PROSAIL/SRF setup, target construction, water-index baselines, nuisance sensitivity, constrained sparse symbolic-basis search, Pareto frontier, paired baseline bootstrap, perturbation tests and separate EWT/CWC/relative-CWC equations.
+- [x] Implement 06H single-scene, windowed frozen-candidate GeoTIFF application.
+- [x] Add unit and integration tests, pyproject dependencies, output ignore rules and isolated GitHub Actions workflow.
+- [x] CI passed on commit `73d4b91d4d64eb777cd7479d6f436de619452f9f`: 13 tests passed in 3.18 s with no pytest warnings. Includes end-to-end synthetic smoke, PROSAIL/SRF forward call and raster application.
+- [ ] Run the same focused test suite locally in mandatory `micromamba geo`; record local versions and results.
+- [ ] Run the documented 48/32/48 CPU pilot in `geo`; inspect runtime, memory, fit convergence, candidate complexity, baseline comparison and all robustness arms.
+- [ ] Before the main run, source-review the pinned PROSAIL Cw unit and one-sided LAI convention; the arithmetic test currently verifies consistency with Experiment 04's shared conversion, not independent physical truth.
+- [ ] Replace or supplement broad independent-uniform LHS over shared PROSAIL bounds with literature/domain-informed parameter priors and justified correlations. Current broad design is a controlled sensitivity domain, not a crop-calibrated prior.
+- [ ] Only after pilot review and parameter-prior audit, run the predeclared main synthetic design; keep the locked test untouched during model selection.
 - [ ] **06G deferred:** add official Landsat 8/9 OLI SRFs and sensor-held-out transfer only after traceable SRF source data are available.
 - [ ] **06H follow-up:** multi-date real-scene trajectories, farm/year holdouts, event association and negative controls. Single-scene application is not time-series validation.
 - [ ] Do not claim absolute CWC accuracy or physiological water stress without independent compatible field references.
-- [ ] Update `FINDING.md` only with actual CI/local execution records; no run has been executed locally yet.
+- [ ] Update `FINDING.md` only with actual local/main-run evidence; no full research run has been executed yet.
 
-**Current implementation caveats:** symbolic search is sparse regression over a finite interpretable feature grammar (not unrestricted GP); SRF audit checks structure and hashes but relies on the repository's ESA v5 provenance; no Landsat pipeline or full temporal validation is implemented.
+**Implementation caveats:** symbolic search is sparse regression over a finite interpretable feature grammar (not unrestricted GP); SRF audit checks structure and hashes but relies on repository ESA v5 provenance; no Landsat pipeline or full temporal validation is implemented.
