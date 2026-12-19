@@ -1,0 +1,31 @@
+name: Experiment 04 tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "experiments/04_real_sentinel2/**"
+      - "experiments/shared/retrieval_core.py"
+      - ".github/workflows/experiment04-tests.yml"
+  pull_request:
+    paths:
+      - "experiments/04_real_sentinel2/**"
+      - "experiments/shared/retrieval_core.py"
+      - ".github/workflows/experiment04-tests.yml"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: experiments/04_real_sentinel2/pyproject.toml
+      - name: Install Experiment 04 dependencies
+        working-directory: experiments/04_real_sentinel2
+        run: python -m pip install -e ".[test]"
+      - name: Run Experiment 04 tests
+        working-directory: experiments/04_real_sentinel2
+        run: python -m pytest -q tests
