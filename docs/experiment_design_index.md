@@ -1,6 +1,6 @@
 # BioSpectra — Experiment Design & Pre-Implementation Index
 
-**Status:** implementation baseline for Experiments 03–04; open scientific gates are explicit.
+**Status:** Experiments 03–05 registered; E03/E05 local execution and scientific gates are tracked in their FINDING.md files.
 **Model:** PROSPECT-D + 4SAIL, upstream `prosail==2.0.5`; Sentinel-2 MSI ten-band observation operator.
 **Primary retrieved quantity:** leaf equivalent water thickness `Cw/EWT` (cm under the selected PROSPECT convention).
 **Derived quantity:** canopy leaf water content `CWC ≈ Cw[cm] × LAI × 10 kg m⁻²`; excludes stem/sheath water and depends on one-sided LAI consistency.
