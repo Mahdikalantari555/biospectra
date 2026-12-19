@@ -332,6 +332,7 @@ def paired_bootstrap_difference(y: np.ndarray, candidate: np.ndarray,
     return {
         "definition": "candidate error minus baseline error; negative favours candidate",
         "n_bootstrap": int(n_boot),
+        "seed": int(seed),
         "delta_rmse_mean": float(delta_rmse.mean()),
         "delta_rmse_ci95": [float(v) for v in np.quantile(delta_rmse, [0.025, 0.975])],
         "delta_mae_mean": float(delta_mae.mean()),
