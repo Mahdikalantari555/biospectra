@@ -73,9 +73,9 @@ synthetic holdout). The twelve small MLPs are saved as one reusable artifact.
       --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
       --out models/cwc_surrogate.joblib
 
-This is the only stage that calls PROSAIL repeatedly. It is a one-time CPU
-training step; retain the .joblib model and its .training.json report for
-subsequent scenes. Training metrics describe agreement with held-out synthetic
+Surrogate training is a one-time CPU step; retain the .joblib model and its
+.training.json report for subsequent scenes. The optional LUT benchmark below
+also calls PROSAIL to construct its own lookup table and independent holdout. Training metrics describe agreement with held-out synthetic
 PROSAIL samples only. They are not real-scene accuracy metrics.
 
 For a quick software-only model build, a smaller synthetic set can be used:
@@ -85,6 +85,43 @@ For a quick software-only model build, a smaller synthetic set can be used:
       --out models/cwc_smoke_model.joblib --samples 600 --ensemble-size 3
 
 Do not use a reduced smoke model for scientific production maps.
+
+
+## 3A. Optional CPU LUT benchmark
+
+The LUT branch is a **benchmark**, not a replacement for the production MLP
+path. It creates exactly 80,460 synthetic entries by default, using the same
+PROSAIL-D forward model, Sentinel-2 SRF and seven input features as the
+surrogate. Each entry stores its feature vector and leaf-canopy CWC target.
+Retrieval uses standardized 1-nearest-neighbour search with SciPy's CPU
+`cKDTree`; no GPU is required.
+
+The benchmark then generates an independent 5,000-case synthetic PROSAIL-D
+holdout and evaluates both the LUT and the already-trained Experiment 04 MLP
+on that **same holdout**. It reports MAE, RMSE, R², index-build time, lookup
+time/throughput, MLP prediction time/throughput, mean neighbour distance and
+LUT array size. It saves `cwc_lut.npz` and `benchmark.json`.
+
+```bash
+python src/lut_benchmark.py \
+  --srf ../../experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
+  --model models/cwc_surrogate.joblib \
+  --out outputs/lut_vs_mlp
+```
+
+Optional controls: `--samples 80460`, `--test-samples 5000`, `--seed 42`.
+The default LUT contains 80,460 entries; reducing this is useful only for
+software smoke tests, not the agreed benchmark. LUT construction and holdout
+generation require additional PROSAIL CPU time. The saved NPZ can be reused
+for later analyses, although this first benchmark command rebuilds it.
+
+**Fairness and interpretation:** both methods receive identical independent
+holdout feature vectors and are scored against the same synthetic CWC truth.
+The MLP artifact was trained separately, while the LUT has 80,460 entries.
+This tests interpolation/retrieval behavior within the PROSAIL simulation
+domain; it is not field validation or evidence of real Sentinel-2 accuracy.
+The current LUT is 1-NN only; k-NN averaging, radius rejection and uncertainty
+calibration are intentionally outside this first benchmark.
 
 ## 4. Run modes
 
@@ -127,7 +164,7 @@ cwc_retrieval.tif contains five bands:
 Five quick-look PNGs and run_metadata.json are also written. Unprocessed and
 invalid pixels are NoData. Smoke outputs contain only the sampled pixels.
 
-## 6. Scientific limits
+## 7. Scientific limits
 
 - The surrogate approximates PROSAIL-D over the synthetic parameter ranges. It
   does not remove PROSAIL structural error or the ill-posedness of optical
@@ -143,6 +180,6 @@ invalid pixels are NoData. Smoke outputs contain only the sampled pixels.
 - Independent leaf EWT/LAI or canopy CWC references are still required for
   quantitative accuracy claims.
 
-## 7. Tests
+## 8. Tests
 
     pytest -q tests
