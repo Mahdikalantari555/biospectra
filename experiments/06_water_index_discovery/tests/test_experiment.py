@@ -202,3 +202,13 @@ def test_frozen_candidate_applies_to_windowed_sentinel2_raster(tmp_path):
         values = src.read(1)
         assert np.isfinite(values).all()
         assert np.all(values > 0.0)
+
+
+def test_paired_bootstrap_sign_convention():
+    y = np.linspace(0.1, 1.0, 40)
+    candidate = y + 0.01
+    baseline = y + 0.10
+    result = exp.paired_bootstrap_difference(y, candidate, baseline, seed=3, n_boot=200)
+    assert result["delta_rmse_mean"] < 0
+    assert result["delta_mae_mean"] < 0
+    assert result["delta_rmse_ci95"][1] < 0
