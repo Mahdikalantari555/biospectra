@@ -105,3 +105,20 @@ def test_symbolic_search_uses_train_scaler_and_predicts_holdout():
     pred = exp._predict_symbolic(fit, x_val)
     assert np.sqrt(np.mean((pred - y_val) ** 2)) < 0.01
     assert fit["n_active_terms"] >= 1
+
+
+def test_official_s2a_srf_and_prosail_observation_operator():
+    repo_root = Path(__file__).resolve().parents[3]
+    srf_path = repo_root / "experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv"
+    srf = exp.load_srf(srf_path)
+    audit = exp.audit_srf(srf_path, srf)
+    assert audit["status"] == "PASS"
+    params = {
+        "cw": 0.015, "cab": 40.0, "car": 8.0, "cm": 0.009,
+        "n": 1.5, "lai": 3.0, "lidfa": 50.0, "hspot": 0.1,
+        "rsoil": 1.0, "psoil": 1.0,
+    }
+    observed = exp.forward(params, srf)
+    assert observed.shape == (10,)
+    assert np.isfinite(observed).all()
+    assert np.all((observed >= 0.0) & (observed <= 1.0))
