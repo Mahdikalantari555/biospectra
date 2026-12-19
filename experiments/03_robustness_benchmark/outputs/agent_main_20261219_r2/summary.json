@@ -1,0 +1,104 @@
+{
+  "experiment": "03_robustness_benchmark",
+  "seed": 42,
+  "forward_model": "prosail==2.0.5; inversion PROSPECT-D + 4SAIL",
+  "srf": "experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv",
+  "noise_sigma_absolute_reflectance": 0.001,
+  "hierarchical_stages": [
+    [
+      "cw"
+    ],
+    [
+      "cw",
+      "cab",
+      "car",
+      "cm",
+      "n"
+    ],
+    [
+      "cw",
+      "cab",
+      "car",
+      "cm",
+      "n",
+      "lai",
+      "lidfa",
+      "hspot"
+    ],
+    [
+      "cw",
+      "cab",
+      "car",
+      "cm",
+      "n",
+      "lai",
+      "lidfa",
+      "hspot",
+      "rsoil",
+      "psoil"
+    ]
+  ],
+  "prior_scale_fraction_of_parameter_range": 0.35,
+  "scenarios": [
+    {
+      "scenario": "combined_mismatch",
+      "n": 24,
+      "bias_cm": -0.0018202872151274168,
+      "mae_cm": 0.0056274891631921285,
+      "rmse_cm": 0.006979564253435402,
+      "r2": 0.7614552194375732,
+      "mean_spectral_rmse": 0.0029808443087166766,
+      "local_95_coverage": 0.9583333333333334,
+      "success_rate": 0.9583333333333334
+    },
+    {
+      "scenario": "cross_model",
+      "n": 24,
+      "bias_cm": -0.001611598563579933,
+      "mae_cm": 0.006257909541917992,
+      "rmse_cm": 0.008064061176903257,
+      "r2": 0.6815649041940635,
+      "mean_spectral_rmse": 0.0029361585397240848,
+      "local_95_coverage": 0.9166666666666666,
+      "success_rate": 0.9583333333333334
+    },
+    {
+      "scenario": "geometry_mismatch",
+      "n": 24,
+      "bias_cm": -0.0038020112938745043,
+      "mae_cm": 0.004441663231054639,
+      "rmse_cm": 0.006413198387299079,
+      "r2": 0.7985985242517457,
+      "mean_spectral_rmse": 0.0005846360704781822,
+      "local_95_coverage": 0.7916666666666666,
+      "success_rate": 1.0
+    },
+    {
+      "scenario": "matched",
+      "n": 24,
+      "bias_cm": -0.002839243126520025,
+      "mae_cm": 0.0042964809478018935,
+      "rmse_cm": 0.006237879719500406,
+      "r2": 0.8094595038537952,
+      "mean_spectral_rmse": 0.0006013435611106654,
+      "local_95_coverage": 0.7916666666666666,
+      "success_rate": 1.0
+    },
+    {
+      "scenario": "soil_mismatch",
+      "n": 24,
+      "bias_cm": -0.002079471321605361,
+      "mae_cm": 0.004170908923584268,
+      "rmse_cm": 0.0058057147340745815,
+      "r2": 0.8349465202869727,
+      "mean_spectral_rmse": 0.0005959510277487853,
+      "local_95_coverage": 0.8333333333333334,
+      "success_rate": 1.0
+    }
+  ],
+  "limitations": [
+    "Synthetic only; no field accuracy claim.",
+    "Cross-model mismatch is PROSPECT-5 truth vs PROSPECT-D inversion, not an independent field reference.",
+    "Local covariance intervals are approximate; coverage is empirical and sample-size dependent."
+  ]
+}

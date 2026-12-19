@@ -14,6 +14,9 @@ experiments/04_real_sentinel2/models/
 experiments/04_real_sentinel2/outputs/
 __pycache__/
 *.pyc
+*.log
+*.csv
+*.png
 
 # BioSpectra Studio local environments and build artifacts
 studio-app/backend/.venv/
