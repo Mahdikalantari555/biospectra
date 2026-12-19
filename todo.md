@@ -1,36 +1,54 @@
 # BioSpectra — TODO
 
-## Immediate workstation actions
+> **Agent rule:** root `AGENTS.md` is mandatory. Use only micromamba `geo`; update this file at design, implementation, local execution and result-review transitions. Every experiment must have a versioned `FINDING.md`. Never mark a run executed until it has actually completed.
 
-- [ ] **Run Experiment 03 synthetic robustness pilot** (CPU; no real imagery required):
-  `python experiments/03_robustness_benchmark/src/experiment.py --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --samples 24 --starts 3 --out experiments/03_robustness_benchmark/outputs/pilot_s2a`
-- [ ] **Prepare one real Sentinel-2 L2A stack for Experiment 04**: co-register B2/B3/B4/B5/B6/B7/B8/B8A/B11/B12 to a common 20 m grid; convert to unitless BOA reflectance with product-specific offsets/quantification applied once; preserve nodata and cloud/shadow/invalid mask.
-- [ ] **Prepare scene geometry JSON** with `tts`, `tto`, `psi` in degrees. Extract from product metadata using the PROSAIL relative-azimuth convention; if view geometry is unavailable, do not guess—resolve metadata or select another scene.
-- [ ] **Run Experiment 04 pilot** after the above inputs exist:
-  `python experiments/04_real_sentinel2/src/experiment.py --reflectance /path/to/boa_10band_20m.tif --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --geometry /path/to/geometry.json --max-pixels 1000 --starts 2 --out experiments/04_real_sentinel2/outputs/scene_pilot`
-- [ ] Inspect Cw/LAI/CWC/uncertainty/spectral-fit maps and runtime. Only then consider `--max-pixels 0` for all valid pixels.
-- [ ] Obtain independent local leaf EWT measurements (fresh/dry leaf mass + leaf area) and LAI for validation. Do not report retrieval RMSE without these.
-- [ ] Resolve remaining scientific gates in [Experiment Design Index](docs/experiment_design_index.md).
+## Immediate workstation actions — Experiments 03 and 05
 
-## Experiment 04 — LUT vs MLP CPU benchmark
+### Experiment 03 — robustness benchmark
 
-- [ ] Update local checkout to the merged `main` branch and install/check the benchmark dependencies (including SciPy).
-- [ ] Run the focused LUT benchmark tests:
-  `python -m pytest experiments/04_real_sentinel2/tests/test_lut_benchmark.py -q`
-- [ ] Run the default benchmark (80,460 PROSAIL-D LUT entries; 5,000 independent synthetic holdout cases):
-  `python experiments/04_real_sentinel2/src/lut_benchmark.py --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --model experiments/04_real_sentinel2/models/cwc_surrogate.joblib --out experiments/04_real_sentinel2/outputs/lut_vs_mlp`
-- [ ] Record LUT generation/build time, KD-tree lookup time and throughput, MLP inference time and throughput, peak memory/RAM if practical, and output file sizes. Keep LUT construction time separate from query time.
-- [ ] Compare LUT and MLP CWC MAE, RMSE and R² on the same holdout cases; inspect nearest-neighbour distances and ensemble spread. Preserve the generated `benchmark.json` and `cwc_lut.npz` as experiment artifacts.
-- [ ] Check that the LUT and MLP use identical input features, geometry conventions, SRF and target definition; investigate any unexpected metric differences or failed tests before interpreting results.
-- [ ] Document CPU hardware, software versions, random seed, command, elapsed times and memory use so the benchmark is reproducible.
-- [ ] Decide whether LUT remains a benchmark/reference method or merits a separate retrieval path. Do not replace the production MLP path based only on synthetic holdout results.
-- [ ] Keep the scientific scope explicit: benchmark target is leaf-canopy CWC derived from PROSAIL leaf water and LAI; it excludes stem/sheath water and is not field validation or total-crop VWC.
+- [ ] Pull branch `research/prepare-experiments-03-05` (or its merged commit) and verify `micromamba run -n geo python --version`; use no other Python environment.
+- [ ] Review `experiments/03_robustness_benchmark/FINDING.md` and audit/fix scientific and performance issues before the main run.
+- [ ] Run focused tests:
+  `micromamba run -n geo python -m pytest experiments/03_robustness_benchmark/tests -q`
+- [ ] Run a small pilot in a fresh output directory:
+  `micromamba run -n geo python experiments/03_robustness_benchmark/src/experiment.py --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --samples 6 --starts 1 --seed 42 --out experiments/03_robustness_benchmark/outputs/agent_pilot_20261219`
+- [ ] If the pilot is correct and CPU cost is acceptable, run the main five-arm benchmark:
+  `micromamba run -n geo python experiments/03_robustness_benchmark/src/experiment.py --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --samples 24 --starts 3 --seed 42 --out experiments/03_robustness_benchmark/outputs/agent_main_20261219`
+- [ ] Verify geometry/soil/cross-model scenarios, prior sensitivity, noise assumptions, uncertainty calculation, empirical coverage, Jacobian diagnostics and profile-likelihood analysis. Fix demonstrated scientific/performance defects; record any scientifically meaningful design change in FINDING.md.
+- [ ] Record execution date, exact command, environment, seed, runtime, attempted/converged/failed/boundary-hit counts and artifact paths in FINDING.md and this TODO.
+- [ ] **Only after execution and scientific review:** change this experiment's status to completed/reviewed and summarize the finding. Synthetic evidence is not field validation.
+
+### Experiment 05 — independent measured leaf EWT
+
+- [ ] Verify at least 3 GB free disk space (4 GB recommended); use micromamba `geo`.
+- [ ] Download Dryad archive (~1.47 GB) plus Zenodo SAIHANBA canopy CSV (~131.2 KB); command:
+  `micromamba run -n geo python experiments/05_independent_ewt_validation/src/acquire_datasets.py --source all --include-dryad-archive`
+- [ ] Do **not** download optional Zenodo PROSAIL/PROSCALE synthetic CSVs (~4.2 GB total) unless separately justified.
+- [ ] Inspect archive and run intake tests:
+  `micromamba run -n geo python experiments/05_independent_ewt_validation/src/inspect_datasets.py`
+  `micromamba run -n geo python -m pytest experiments/05_independent_ewt_validation/tests -q`
+- [ ] Verify Dryad README, physiology workbook schemas, campaign/date plant-order tables, five-scan mapping and plant-code join. Confirm measured EWT field (g cm⁻²); do not substitute RWC/LWC/water potential.
+- [ ] Build an auditable sample-to-spectrum manifest and exclusion report. Average five technical scans only when the published scan-order mapping is verified. Compare reported EWT with (FW-DW)/area as a unit/definition consistency check.
+- [ ] Run leaf-level PROSPECT-D inversion on verified measured spectra; convolve the same spectra to Sentinel-2 S2A MSI bands and compare on identical biological samples and grouped splits. Never split technical scans across train/test.
+- [ ] Report hyperspectral vs MSI bias/MAE/RMSE/R², grouped split, convergence, boundary hits, sample exclusions, runtime and artifact paths in `experiments/05_independent_ewt_validation/FINDING.md`.
+- [ ] Keep Dryad leaf-level findings separate from Zenodo canopy reference and existing exploratory LOPEX results. Do not claim Khuzestan sugarcane canopy or Sentinel-2 field accuracy.
+- [ ] Update this TODO at each state transition; mark complete only after data linkage, execution and scientific review.
+
+## Experiment 04 — completed local run (2026-12-19; verify artifacts remain local)
+
+- [x] Trained CWC MLP ensemble on 80,460 synthetic PROSAIL-D samples; 12-member ensemble, seed 42.
+- [x] Ran LUT vs MLP benchmark on 5,000 synthetic holdout cases. Results: MLP MAE 0.304 vs LUT 0.424 kg/m²; RMSE 0.440 vs 0.629; R² 0.752 vs 0.492; throughput ~399,548 vs ~106,627 px/s.
+- [x] Ran vectorized full-scene retrieval; `cwc_retrieval.tif`, quicklooks and `run_metadata.json` in `experiments/04_real_sentinel2/outputs/scene_full/`.
+- [x] Corrected the angle-encoding test expectation and CLI entrypoint; 10/10 focused tests passed.
+- [ ] Scientific limitation remains: synthetic holdout is not field validation; nominal near-nadir viewing geometry was used because product metadata did not provide view angles. Do not make a quantitative accuracy claim.
+
+## Experiment 04 — remaining workstation / validation actions
+
+- [ ] Confirm full-scene input product, reflectance preprocessing, cloud/shadow mask and geometry provenance; revisit nominal view geometry before accuracy interpretation.
+- [ ] Obtain independent local leaf EWT (fresh/dry mass + leaf area) and compatible LAI/canopy reference for CWC validation.
+- [ ] Keep leaf Cw/EWT, leaf-canopy CWC and total vegetation water distinct; current CWC excludes stem/sheath water.
 
 ## Current priority: Scientific Audit
-
-The active design index and acceptance criteria are documented in
-[docs/experiment_design_index.md](docs/experiment_design_index.md) and
-[docs/scientific_audit/00_audit_plan.md](docs/scientific_audit/00_audit_plan.md).
 
 - [ ] A — Reproducibility and clean-checkout run.
 - [ ] B — Independent forward-physics verification and units.
@@ -41,8 +59,8 @@ The active design index and acceptance criteria are documented in
 
 ## Rules
 
-- Preserve Experiment 01/02 baselines and their historical outputs.
-- Do not equate leaf EWT/Cw, sheath moisture (LSM), and canopy water content (CWC).
+- Preserve Experiment 01/02 baselines and historical outputs.
 - Same-model synthetic recovery is not independent validation.
 - Do not claim local sugarcane accuracy without independent local reference data.
-- Record evidence and verification criteria before closing scientific findings.
+- Keep raw datasets outside Git and preserve immutable run artifacts.
+- Every experiment needs a `FINDING.md`; every run needs exact command, environment, seed, runtime and artifact locations recorded here.

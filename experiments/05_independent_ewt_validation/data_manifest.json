@@ -1,6 +1,6 @@
 {
   "experiment": "05_independent_ewt_validation",
-  "manifest_version": 1,
+  "manifest_version": 2,
   "sources": [
     {
       "id": "zenodo_20118175",
@@ -11,8 +11,10 @@
       "api_url": "https://zenodo.org/api/records/20118175",
       "default_files": ["SAIHANBA_canopy_ref_EWT.csv"],
       "optional_files": ["PROSAIL_Simulated_Data_5w-LHS+PPF.csv", "PROSAIL_Simulated_Data_5w-LHS+PPF_log.csv", "PROSCALE_Simulated_Data_5w-LHS+PPF.csv", "PROSCALE_Simulated_Data_5w-LHS+PPF_log.csv", "Resampled_Simulated_Data_Quality_Report.txt"],
-      "scale": "canopy reference and synthetic data; not confirmed measured leaf EWT",
-      "acceptance_gate": "Inspect file schema, target definition, units, sample support and provenance."
+      "default_download_bytes_approx": 131200,
+      "optional_simulation_bytes_approx": 4200000000,
+      "scale": "SAIHANBA canopy reference; not leaf EWT",
+      "acceptance_gate": "Inspect target definition, units, spatial support, dates and provenance; keep canopy and leaf scales separate."
     },
     {
       "id": "dryad_4qrfj6qr3",
@@ -23,20 +25,21 @@
       "expected_archive": "Tracking_plant_condition_Dryad.zip",
       "expected_archive_bytes_approx": 1470000000,
       "default_download": false,
-      "scale": "leaf spectra and physiological traits; paired EWT is unconfirmed",
-      "acceptance_gate": "Require explicit EWT, units and sample-level spectral join before EWT validation."
+      "documented_variables": ["ewt (g cm-2)", "lwc (g g-1)", "rwc (%)", "fresh weight", "dry weight", "area", "plant code", "date"],
+      "scale": "Measured leaf spectra and physiological traits including EWT",
+      "acceptance_gate": "Verify campaign-specific plant-order mapping, five technical scans per biological sample, workbook schema, units and sample-level EWT join."
     },
     {
-      "id": "lopex_angers",
-      "provider": "LOPEX / ANGERS",
-      "landing_page": "http://opticleaf.ipgp.fr/index.php?page=database",
+      "id": "lopex93",
+      "provider": "Public LOPEX93 mirror",
+      "landing_page": "https://github.com/ashiklom/spectra_db/tree/79f8c0213702a79790208829043a49eefe807356/lopex",
       "default_download": false,
-      "scale": "leaf optical spectra; target variables and terms vary by release",
-      "acceptance_gate": "Manual licence, variable, unit and sample-linkage review."
+      "scale": "Measured leaf optical spectra and EWT; prior exploratory 66-group fit already documented",
+      "acceptance_gate": "Use only as supplementary leaf-level evidence; LOPEX informed PROSPECT development and is not an independent crop/canopy holdout."
     }
   ],
   "unit_policy": {
-    "leaf_ewt": "g cm-2; confirm source definition before conversion",
+    "leaf_ewt": "g cm-2; verify source convention",
     "prospect_cw": "cm under selected PROSPECT-D implementation; verify package contract",
     "canopy_ewt": "preserve source units and canopy support; never relabel as leaf EWT"
   },
@@ -44,6 +47,7 @@
     "stream_to_disk": true,
     "verify_provider_checksum_when_available": true,
     "never_load_large_source_files_fully_into_memory": true,
-    "never_commit_raw_data": true
+    "never_commit_raw_data": true,
+    "skip_optional_4_2_gb_simulations_by_default": true
   }
 }
