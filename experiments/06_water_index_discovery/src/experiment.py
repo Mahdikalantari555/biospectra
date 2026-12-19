@@ -382,6 +382,10 @@ def apply_candidate_raster(reflectance_path: Path, candidate_path: Path,
         import rasterio
     except ImportError as exc:
         raise RuntimeError("Raster application requires rasterio; install the experiment raster extra in geo.") from exc
+    if reflectance_path.resolve() == output_path.resolve():
+        raise ValueError("Output GeoTIFF must not overwrite the input reflectance stack.")
+    if not reflectance_path.is_file() or not candidate_path.is_file():
+        raise FileNotFoundError("Reflectance input or candidate JSON does not exist.")
     payload = json.loads(candidate_path.read_text(encoding="utf-8"))
     terms = payload.get("terms", [])
     if not terms:
@@ -533,7 +537,7 @@ def run(args: argparse.Namespace) -> dict:
         "platform": platform.platform(),
         "elapsed_seconds": round(elapsed, 3),
         "target_definition": "CWC_green = Cw_cm * LAI * 10; green-leaf water only; excludes stems and sheaths.",
-        "target_units": {"cw_cm": "cm", "ewt_g_cm2": "g cm-2", "cwc_kg_m2": "kg m-2 ground", "relative_cwc": "dimensionless ratio to median CWC of each independent design"},
+        "target_units": {"cw_cm": "cm", "ewt_g_cm2": "g cm-2", "cwc_kg_m2": "kg m-2 ground", "relative_cwc": "dimensionless ratio to training-design median CWC"},
         "split_policy": "Independent LHS designs with distinct seeds; no noisy replica leakage. Baseline affine calibrations and relative-CWC reference are fitted on training only and reused unchanged on validation/test.",
         "relative_cwc_training_reference_kg_m2": relative_reference,
         "symbolic_method": "Lasso over enumerated physically restricted basis terms; not unrestricted GP.",
