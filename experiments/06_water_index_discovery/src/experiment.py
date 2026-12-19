@@ -94,7 +94,8 @@ def targets_from_parameters(params: list[dict[str, float]], reference_cwc: float
 
 
 def make_design(n: int, seed: int, srf: dict, noise_sigma: float = 0.0,
-                parameter_ranges: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
+                parameter_ranges: dict | None = None,
+                relative_reference_cwc: float | None = None) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
     """Independent LHS design; each row is one latent PROSAIL parameter vector."""
     params = sample_truths(n, seed)
     if parameter_ranges:
@@ -111,7 +112,7 @@ def make_design(n: int, seed: int, srf: dict, noise_sigma: float = 0.0,
         spectra = spectra + np.random.default_rng(seed + 17).normal(0.0, noise_sigma, spectra.shape)
     spectra = np.clip(spectra, -0.1, 1.2)
     latent = pd.DataFrame(params)
-    targets = targets_from_parameters(params)
+    targets = targets_from_parameters(params, reference_cwc=relative_reference_cwc)
     return latent, targets, spectra
 
 
@@ -186,18 +187,29 @@ def _metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     }
 
 
-def baseline_benchmark(indices: pd.DataFrame, targets: pd.DataFrame, split: str) -> pd.DataFrame:
+def fit_baseline_calibrations(indices: pd.DataFrame, targets: pd.DataFrame) -> dict[str, tuple[float, float]]:
+    """Fit each 1-D baseline calibration on training data only."""
+    y = targets["cwc_kg_m2"].to_numpy()
+    calibrations = {}
+    for name in indices:
+        values = indices[name].to_numpy()
+        design = np.column_stack([np.ones(len(values)), values])
+        coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+        calibrations[name] = (float(coef[0]), float(coef[1]))
+    return calibrations
+
+
+def baseline_benchmark(indices: pd.DataFrame, targets: pd.DataFrame, split: str,
+                       calibrations: dict[str, tuple[float, float]]) -> pd.DataFrame:
     rows = []
     y = targets["cwc_kg_m2"].to_numpy()
     for name in indices:
         values = indices[name].to_numpy()
-        # Fit a one-dimensional affine calibration on this split for fair target-scale metrics.
-        design = np.column_stack([np.ones(len(values)), values])
-        coef, *_ = np.linalg.lstsq(design, y, rcond=None)
-        pred = design @ coef
+        intercept, slope = calibrations[name]
+        pred = intercept + slope * values
         row = {"split": split, "model": name, "formula": name, **_metrics(y, pred)}
-        row["slope"] = float(coef[1])
-        row["intercept"] = float(coef[0])
+        row["slope"] = float(slope)
+        row["intercept"] = float(intercept)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -359,16 +371,22 @@ def run(args: argparse.Namespace) -> dict:
 
     # Independent designs by construction; noisy replicas are never shared across splits.
     train_latent, train_y, train_r = make_design(args.samples, args.seed, srf)
-    val_latent, val_y, val_r = make_design(args.validation_samples, args.seed + 10_000, srf)
-    test_latent, test_y, test_r = make_design(args.test_samples, args.seed + 20_000, srf)
+    relative_reference = float(train_y["cwc_kg_m2"].median())
+    val_latent, val_y, val_r = make_design(
+        args.validation_samples, args.seed + 10_000, srf,
+        relative_reference_cwc=relative_reference)
+    test_latent, test_y, test_r = make_design(
+        args.test_samples, args.seed + 20_000, srf,
+        relative_reference_cwc=relative_reference)
 
     train_idx = build_indices(train_r)
     val_idx = build_indices(val_r)
     test_idx = build_indices(test_r)
+    baseline_calibrations = fit_baseline_calibrations(train_idx, train_y)
     baseline = pd.concat([
-        baseline_benchmark(train_idx, train_y, "train"),
-        baseline_benchmark(val_idx, val_y, "validation"),
-        baseline_benchmark(test_idx, test_y, "locked_test"),
+        baseline_benchmark(train_idx, train_y, "train", baseline_calibrations),
+        baseline_benchmark(val_idx, val_y, "validation", baseline_calibrations),
+        baseline_benchmark(test_idx, test_y, "locked_test", baseline_calibrations),
     ], ignore_index=True)
     baseline.to_csv(out / "baseline_benchmark.csv", index=False)
 
