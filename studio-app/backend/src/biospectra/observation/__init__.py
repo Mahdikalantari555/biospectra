@@ -1,1 +1,0 @@
-"""Sensor observation operators."""

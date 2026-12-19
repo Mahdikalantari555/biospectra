@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 import json
 import math
 import sys
@@ -156,7 +156,7 @@ def run(args):
 
     # Batches keep process-pool overhead low; the parent process owns all raster I/O.
     batch_size = max(1, args.batch_size)
-    batches = list(_make_batches(coords, cube, width, batch_size=batch_size))
+    batches = iter(_make_batches(coords, cube, width, batch_size=batch_size))
     completed = 0
     successful = 0
     started = time.monotonic()
@@ -171,16 +171,36 @@ def run(args):
         initializer=_init_worker,
         initargs=(str(args.srf), geometry, options),
     ) as executor:
-        futures = [executor.submit(_retrieve_batch, batch) for batch in batches]
-        for future in as_completed(futures):
-            batch_results = future.result()
-            for flat_index, values, ok in batch_results:
-                row, col = divmod(flat_index, width)
-                output_arrays[:, row, col] = values
-                successful += int(ok)
-                completed += 1
-            if completed == total or completed % args.progress_every < len(batch_results):
-                _progress(completed, total, started, successful)
+        # Keep only a small bounded queue of batches in flight. The previous
+        # implementation materialized every batch and Future up front
+        # (tens of thousands of Future objects for a full scene).
+        max_in_flight = max(1, args.workers * 2)
+        pending = set()
+
+        def submit_next():
+            try:
+                batch = next(batches)
+            except StopIteration:
+                return False
+            pending.add(executor.submit(_retrieve_batch, batch))
+            return True
+
+        for _ in range(max_in_flight):
+            if not submit_next():
+                break
+
+        while pending:
+            done, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                batch_results = future.result()
+                for flat_index, values, ok in batch_results:
+                    row, col = divmod(flat_index, width)
+                    output_arrays[:, row, col] = values
+                    successful += int(ok)
+                    completed += 1
+                if completed == total or completed % args.progress_every < len(batch_results):
+                    _progress(completed, total, started, successful)
+                submit_next()
 
     profile.update(
         count=len(OUTPUT_BANDS),
@@ -275,7 +295,7 @@ def parser():
     p.add_argument("--smoke", action="store_true", help="run a small end-to-end check on at most 12 valid pixels")
     p.add_argument("--max-pixels", type=int, default=1000, help="optional deterministic cap; 0 means all valid pixels")
     p.add_argument("--workers", type=int, default=8)
-    p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--batch-size", type=int, default=128, help="pixels per submitted worker task; larger batches reduce process-pool scheduling overhead")
     p.add_argument("--starts", type=int, default=2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--noise-sigma", type=float, default=0.001)
