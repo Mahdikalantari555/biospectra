@@ -1,6 +1,6 @@
 # Experiment 06 — Sentinel-2 water-content index discovery
 
-**Status:** designed; implementation and local execution pending.  
+**Status:** core synthetic pipeline implemented; local execution pending.  
 **Primary target:** green-canopy CWC (kg m-2 ground).  
 **Method:** PROSAIL-controlled synthetic experiments + constrained symbolic regression.  
 **Sensor:** Sentinel-2 MSI first; Landsat 8/9 is a later extension.  
@@ -37,7 +37,7 @@ Discover and test compact Sentinel-2 spectral expressions for green-canopy water
 
 ## Planned source layout
 
-The implementation should remain modular and testable. Proposed layout (adjust only after inspecting current repository conventions):
+The implemented pipeline is modular at the function level and covered by focused unit tests. Current layout:
 
 ```text
 experiments/06_water_index_discovery/
@@ -70,7 +70,7 @@ Shared PROSAIL and SRF utilities should be reused where appropriate; do not copy
 
 ## Execution
 
-No execution command is declared yet because the implementation entry point and configuration are pending. Once implemented, this README and `FINDING.md` must be updated with exact commands and resource estimates. Never mark the experiment executed based on tests alone.
+Implementation is committed. Local tests and a PROSAIL pilot have **not** yet been executed in the user's `geo` environment. Do not mark the experiment executed based on code review or GitHub commits alone.
 
 ## Interpretation
 
