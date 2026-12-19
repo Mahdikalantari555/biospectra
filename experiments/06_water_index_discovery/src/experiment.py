@@ -625,7 +625,9 @@ def run(args: argparse.Namespace) -> dict:
         target_rows.append({"target": target, **metrics,
                             "alpha": tf["alpha"], "active_terms": tf["n_active_terms"]})
         target_fits[target] = {
-            "alpha": tf["alpha"], "validation_metrics": tf["validation_metrics"],
+            "alpha": tf["alpha"], "intercept": tf["intercept"],
+            "alpha_sweep": tf["alpha_sweep"],
+            "validation_metrics": tf["validation_metrics"],
             "locked_test_metrics": metrics, "n_active_terms": tf["n_active_terms"],
             "terms": tf["terms"], "pareto_frontier": tf["pareto_frontier"],
         }
