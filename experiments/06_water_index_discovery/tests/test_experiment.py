@@ -152,3 +152,53 @@ def test_small_end_to_end_synthetic_run(tmp_path):
         "run_metadata.json",
     }
     assert expected.issubset({p.name for p in args.out.iterdir()})
+
+
+def test_frozen_candidate_applies_to_windowed_sentinel2_raster(tmp_path):
+    import json
+    import rasterio
+    from rasterio.transform import from_origin
+
+    input_path = tmp_path / "input_stack.tif"
+    output_path = tmp_path / "candidate_cwc.tif"
+    candidate_path = tmp_path / "candidate.json"
+    cube = np.array([
+        [[0.05, 0.06], [0.04, 0.05]],
+        [[0.08, 0.09], [0.07, 0.08]],
+        [[0.10, 0.12], [0.09, 0.10]],
+        [[0.20, 0.22], [0.18, 0.20]],
+        [[0.25, 0.28], [0.23, 0.25]],
+        [[0.30, 0.32], [0.27, 0.30]],
+        [[0.50, 0.52], [0.48, 0.50]],
+        [[0.60, 0.62], [0.58, 0.60]],
+        [[0.20, 0.22], [0.19, 0.20]],
+        [[0.10, 0.11], [0.09, 0.10]],
+    ], dtype=np.float32)
+    profile = {
+        "driver": "GTiff", "height": 2, "width": 2, "count": 10,
+        "dtype": "float32", "crs": "EPSG:32639",
+        "transform": from_origin(500000, 3500000, 20, 20),
+    }
+    with rasterio.open(input_path, "w", **profile) as dst:
+        dst.write(cube)
+        for i, band in enumerate(exp.BANDS, start=1):
+            dst.set_band_description(i, band)
+    candidate_path.write_text(json.dumps({
+        "target": "green_canopy_CWC_kg_m2",
+        "intercept": 0.1,
+        "terms": [{
+            "term": "NDMI_B8A_B11",
+            "standardized_coefficient": 0.2,
+            "mean": 0.0,
+            "scale": 1.0,
+        }],
+    }), encoding="utf-8")
+
+    result = exp.apply_candidate_raster(input_path, candidate_path, output_path)
+    assert result["evidence"] == "synthetic-only; no field validation"
+    with rasterio.open(output_path) as src:
+        assert src.count == 1
+        assert src.descriptions == ("Synthetic_CWC_candidate_kg_m2",)
+        values = src.read(1)
+        assert np.isfinite(values).all()
+        assert np.all(values > 0.0)
