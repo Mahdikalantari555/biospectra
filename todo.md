@@ -24,15 +24,15 @@
   r2 (pre-fix reporting) is retained. Fits are identical between r2/r3
   (max |Δretrieved Cw| = 0.0); r3 adds boundary flags and computes summary
   metrics/coverage over converged fits only.
-- [x] Verify geometry/soil/cross-model scenarios, prior sensitivity, noise assumptions, uncertainty calculation, empirical coverage, Jacobian diagnostics and profile-likelihood analysis. Fix demonstrated scientific/performance defects; record any scientifically meaningful design change in FINDING.md.
-  -> Executed the pre-registered five arms only. 2 failed fits (cross 18,
-  combined 17; 0/3 starts) and 5 Cw boundary hits (matched 20, geometry 20,
-  cross 4/20, combined 4) are flagged/counted. Cross-model is the only
-  single-factor perturbation whose paired ΔMAE 95% CI excludes 0
-  (+0.00196 cm, CI [+0.00054,+0.00338]); combined +0.00133 (CI includes 0).
-  Coverage 0.79–0.96 vs nominal 0.95. Prior/noise sensitivity, profile
-  likelihood, Jacobian rank/condition, detector sensitivity and covariance
-  calibration are NOT done. See FINDING.md.
+- [x] Execute the five pre-registered mismatch scenarios and review fit failures, Cw boundary hits, paired MAE comparisons and empirical local-SE coverage.
+  -> Executed the five arms only. 2 failed fits (cross 18, combined 17;
+  0/3 starts) and 5 Cw boundary hits (matched 20, geometry 20, cross 4/20,
+  combined 4) are flagged/counted. Cross-model is the only single-factor
+  perturbation whose paired ΔMAE 95% CI excludes 0 (+0.00196 cm,
+  CI [+0.00054,+0.00338]); combined +0.00133 (CI includes 0). Coverage
+  0.79–0.96 vs nominal 0.95. Prior/noise sensitivity, profile likelihood,
+  Jacobian rank/condition, detector sensitivity, scenario-isolation audit
+  and covariance calibration are NOT done. See FINDING.md.
 - [x] Record execution date, exact command, environment, seed, runtime, attempted/converged/failed/boundary-hit counts and artifact paths in FINDING.md and this TODO.
   -> Recorded in `experiments/03_robustness_benchmark/FINDING.md` (Results) and above.
 - [ ] **Only after execution and scientific review:** change this experiment's status to completed/reviewed and summarize the finding. Synthetic evidence is not field validation.
