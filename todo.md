@@ -79,21 +79,21 @@
 - Every experiment needs a `FINDING.md`; every run needs exact command, environment, seed, runtime and artifact locations recorded here.
 
 
-## New research priority: Experiment 06 — Sentinel-2 water-content index discovery
+## Experiment 06 — Sentinel-2 water-content index discovery
 
-- [x] Write the multi-experiment research protocol: `docs/water_content_index_research_program.md`.
-- [x] Create Experiment 06 design and pending scientific finding:
-  - `experiments/06_water_index_discovery/README.md`
-  - `experiments/06_water_index_discovery/FINDING.md`
-- [ ] **06A — target/unit audit:** verify PROSAIL Cw unit, one-sided LAI convention, CWC conversion and current code before generating any target labels. Keep EWT, green CWC and relative Cw/CWC separate; physiological RWC is out of scope without FW/DW/TW measurements.
-- [ ] **06A — official Sentinel-2 SRF:** inventory available ESA MSI SRF assets; verify platform/version and convolution implementation. Do not use the exploratory Gaussian approximation for final index discovery.
-- [ ] **06B — baseline benchmark:** implement and test NDMI/NDII, explicitly defined NDWI variants, MSI, GVMI, NMDI, NDVI and selected red-edge controls; record exact formulas and avoid duplicate-name comparisons.
-- [ ] **06C — sensitivity/feature screening:** controlled sensitivity to Cw/CWC vs LAI, Cab, Car, Cm, N, soil and geometry; freeze a compact feature grammar before symbolic search.
-- [ ] **06D — symbolic discovery:** compare direct, structure-compensated and context-residual formula families; use grouped independent synthetic designs, protected operators, complexity penalty and repeated seeds.
-- [ ] **06E — falsification:** noise, SRF/platform, soil, geometry, structure, LAI–Cw correlation and out-of-domain tests; preserve failures and boundary cases.
-- [ ] **06F — target comparison:** compare EWT, CWC and normalized relative target separately; do not call normalized PROSAIL Cw physiological RWC.
-- [ ] **06G — optional Landsat 8/9:** start only after Sentinel-2 discovery is stable; use official OLI SRFs and sensor-held-out transfer tests.
-- [ ] **06H — real-scene plausibility:** apply the frozen candidate to screened Sentinel-2 time series with farm/year holdouts and negative controls. Without field observations, report plausibility only, not absolute CWC accuracy.
-- [ ] All Python work must use `micromamba geo`; CPU-first pilot/profile before scaling; no raw data or bulk generated arrays in Git.
-- [ ] No Experiment 06 module is executed yet. Update this TODO and `FINDING.md` only after real implementation/test/run milestones; never infer execution from documentation.
+- [x] Research program and staged protocol: `docs/water_content_index_research_program.md`.
+- [x] Implement core synthetic pipeline: `experiments/06_water_index_discovery/src/experiment.py`.
+- [x] Add unit tests: `experiments/06_water_index_discovery/tests/test_experiment.py`.
+- [x] Add dependencies, output ignore rules and CI test step.
+- [x] Implement 06A–06F core: target/SRF audit, baseline indices, nuisance sensitivity, constrained sparse symbolic-basis search, noise/geometry/soil/structure/SRF robustness, and EWT/CWC/relative-CWC target comparison.
+- [x] Implement 06H single-scene frozen-candidate GeoTIFF application (windowed processing).
+- [ ] **Wait for CI result** for the latest push; inspect job logs and fix any failures before calling tests passed.
+- [ ] Run focused tests on the user's workstation in mandatory `micromamba geo`; record exact versions and result.
+- [ ] Run a small PROSAIL pilot with a fresh output directory; inspect elapsed time, memory, failed samples, feature selection and held-out metrics.
+- [ ] Only after pilot review, run the predeclared main synthetic design; keep the locked test untouched during model selection.
+- [ ] **06G deferred:** add official Landsat 8/9 OLI SRFs and sensor-held-out transfer only after traceable SRF source data are available.
+- [ ] **06H follow-up:** multi-date real-scene trajectories, farm/year holdouts, event association and negative controls. Single-scene application is not time-series validation.
+- [ ] Do not claim absolute CWC accuracy or physiological water stress without independent compatible field references.
+- [ ] Update `FINDING.md` only with actual CI/local execution records; no run has been executed locally yet.
 
+**Current implementation caveats:** symbolic search is sparse regression over a finite interpretable feature grammar (not unrestricted GP); SRF audit checks structure and hashes but relies on the repository's ESA v5 provenance; no Landsat pipeline or full temporal validation is implemented.
