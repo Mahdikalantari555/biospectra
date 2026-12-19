@@ -1,6 +1,6 @@
 # Experiment 05 — Scientific finding
 
-**Status: Prepared; data acquisition, sample linkage and model evaluation pending.**  
+**Status: Acquisition attempted 2026-12-19; Dryad download blocked by Dryad login (HTTP 401); intake tests pass; model evaluation not started (no leaf data).**  
 **Environment:** mandatory `micromamba geo` (see repository `AGENTS.md`).  
 **Evidence class intended:** measured leaf-level EWT and hyperspectral reflectance; not canopy or satellite field validation.
 
@@ -37,6 +37,36 @@ Recommended measured-data run:
 
 The agent must inspect available disk space before downloading, stream downloads, verify provider checksums when supplied and never commit raw datasets.
 
+## Acquisition status (2026-12-19)
+
+- Dryad API metadata retrieved: dataset v6 (published 2026-01-08), CC0-1.0,
+  `storageSize` 1,474,946,082 bytes (~1.47 GB). The landing page lists
+  `README.md` (7.40 KB) and `Tracking_plant_condition_Dryad.zip` (1.47 GB).
+  The page states downloads require login; the API `/download` endpoint
+  returned **HTTP 401 Unauthorized** on HEAD, ranged GET and a browser-like
+  GET. `acquire_datasets.py --source all --include-dryad-archive` recorded
+  `download_status: "authorization_required_http_401"` and downloaded nothing.
+- Zenodo record 20118175: `SAIHANBA_canopy_ref_EWT.csv` is present
+  (131,212 bytes, SHA-256 `ceea79b3…94da1`): 17 samples, 634 columns,
+  canopy EWT 0.0719–0.2724 kg m⁻², coniferous/broadleaf/mixed forest.
+  This is canopy-scale, **not leaf EWT**, and is contextual only.
+- Intake: `inspect_datasets.py` inspected 2 files (the acquisition report and
+  the Zenodo CSV); `pytest experiments/05_independent_ewt_validation/tests -q`
+  → 3 passed.
+- Disk: 310 GB free on `/home`; the documented ~3 GB budget is sufficient.
+- To unblock: log in to Dryad, download `README.md` and
+  `Tracking_plant_condition_Dryad.zip` from the dataset landing page, place
+  them in `experiments/05_independent_ewt_validation/data/raw/dryad_4qrfj6qr3/`
+  (keep the zip name), then rerun `inspect_datasets.py` and the intake tests.
+  The Dryad description documents the archive structure: `Physiological_for_dryad`
+  Excel sheets with `ewt` (g cm⁻²), `lwc`, `rwc`, `lwp`, fresh/full-turgor/dry
+  weight, `area` (cm²), plant code, date and thermal timestamps;
+  `Spectral_for_dryad` ASD FieldSpec4 `.asd.sco`/txt files (350–2500 nm, 1 nm,
+  five scans per sample, per-date `plant_order` CSVs, rounds Sept 2018–Dec 2019);
+  `Thermal_for_dryad` (not needed for leaf EWT spectroscopy). The optional
+  Zenodo PROSAIL/PROSCALE CSVs (~4.2 GB) were not downloaded, and LOPEX93 was
+  not redownloaded.
+
 ## Scientific processing protocol
 
 1. Download Dryad archive and Zenodo canopy CSV; inventory archive without loading large files wholly into memory.
@@ -71,7 +101,12 @@ The agent must inspect available disk space before downloading, stream downloads
 
 ## Results
 
-Pending download and local execution. Agent must append the exact commands, source version/checksum, sample counts, join audit, exclusions, model settings, environment, runtime and artifact paths. The existing LOPEX exploratory result must be cited separately and not merged with Dryad metrics.
+Pending: the Dryad archive is blocked by the provider login (HTTP 401), so no
+leaf spectra or physiological workbook has been acquired. The only present
+data are the Zenodo canopy-scale CSV (17 samples, not leaf EWT) and intake
+reports. No sample-level join, PROSPECT-D inversion, MSI convolution or
+validation metric has been run. Intake tests pass (3/3); the scientific
+acceptance checklist remains entirely unchecked.
 
 ## Limitations
 

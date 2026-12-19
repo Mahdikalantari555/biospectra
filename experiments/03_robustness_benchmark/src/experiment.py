@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"shared"))
 from retrieval_core import (load_srf,load_detector_srfs,forward,invert_hierarchical,
-                            sample_truths,write_json,cwc_kg_m2,DEFAULTS)
+                            sample_truths,write_json,cwc_kg_m2,DEFAULTS,BOUNDS)
 
 def run(args):
     srf=load_srf(args.srf)
@@ -45,15 +45,28 @@ def run(args):
                 "success":result["success"],"n_successful_starts":result["n_successful"]})
             coverage.append(abs(err)<=1.96*se if np.isfinite(se) else False)
     frame=pd.DataFrame(rows); frame.to_csv(out/"case_results.csv",index=False)
+    # Reporting-only boundary flag: the optimizer may declare success while Cw sits on a bound.
+    tol=1e-9
+    frame["cw_lower_bound_hit"]=frame.retrieved_cw_cm<=BOUNDS["cw"][0]+tol
+    frame["cw_upper_bound_hit"]=frame.retrieved_cw_cm>=BOUNDS["cw"][1]-tol
+    frame["cw_boundary_hit"]=frame.cw_lower_bound_hit|frame.cw_upper_bound_hit
+    frame.to_csv(out/"case_results.csv",index=False)
+    # Summary metrics use converged fits only; failures stay visible in case_results.csv and counts.
+    ok=frame[frame.success]
     summary=[]
     for name,g in frame.groupby("scenario"):
-        e=g.cw_error_cm.to_numpy()
-        summary.append({"scenario":name,"n":len(g),"bias_cm":float(e.mean()),
-            "mae_cm":float(np.abs(e).mean()),"rmse_cm":float(np.sqrt(np.mean(e**2))),
-            "r2":float(1-np.sum(e**2)/max(np.sum((g.truth_cw_cm-g.truth_cw_cm.mean())**2),1e-12)),
-            "mean_spectral_rmse":float(g.spectral_rmse.mean()),
-            "local_95_coverage":float(np.mean(np.abs(e)<=1.96*g.local_se_cw.to_numpy())),
-            "success_rate":float(g.success.mean())})
+        c=g[g.success]; e=c.cw_error_cm.to_numpy()
+        summary.append({"scenario":name,"n":len(g),"n_converged":len(c),
+            "n_failed":int((~g.success).sum()),
+            "n_boundary_hits":int(g.cw_boundary_hit.sum()),
+            "bias_cm":float(e.mean()) if len(c) else None,
+            "mae_cm":float(np.abs(e).mean()) if len(c) else None,
+            "rmse_cm":float(np.sqrt(np.mean(e**2))) if len(c) else None,
+            "r2":float(1-np.sum(e**2)/max(np.sum((c.truth_cw_cm-c.truth_cw_cm.mean())**2),1e-12)) if len(c) else None,
+            "mean_spectral_rmse":float(c.spectral_rmse.mean()) if len(c) else None,
+            "local_95_coverage":float(np.mean(np.abs(e)<=1.96*c.local_se_cw.to_numpy())) if len(c) else None,
+            "success_rate":float(g.success.mean()),
+            "boundary_hit_rate":float(g.cw_boundary_hit.mean())})
     write_json(out/"summary.json",{"experiment":"03_robustness_benchmark","seed":args.seed,
         "forward_model":"prosail==2.0.5; inversion PROSPECT-D + 4SAIL",
         "srf":str(args.srf),"noise_sigma_absolute_reflectance":args.noise_sigma,
