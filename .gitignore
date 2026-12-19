@@ -31,3 +31,6 @@ studio-app/frontend/.vite/
 studio-app/frontend/tsconfig.tsbuildinfo
 *.egg-info/
 .tsbuildinfo
+
+# Experiment 06 synthetic outputs (immutable local runs)
+experiments/06_water_index_discovery/outputs/
