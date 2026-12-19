@@ -1,0 +1,43 @@
+# BioSpectra
+
+PROSPECT-D + 4SAIL (PROSAIL) radiative-transfer modelling, inversion, and
+Sentinel-2 raster processing for local, auditable research.
+
+- **`studio-app/`** — the current application: FastAPI science backend,
+  Persian RTL web UI, tests and docs. Start here: [`studio-app/README.md`](studio-app/README.md).
+- **`studio/`** — six preserved historical UI snapshots (`01-good-live` …
+  `06-ui-reference`). Reference only; not built or modified.
+- **`openspec/`** — active change proposals and capability specs.
+- **`docs/`** — development plan, implementation status, engine decision.
+
+## Fresh-clone quick start
+
+```bash
+# Backend (Python 3.11+)
+cd studio-app/backend
+python -m venv .venv
+.venv/bin/pip install -e ".[science,raster,test]"
+.venv/bin/pip install prosail==2.0.5
+.venv/bin/uvicorn biospectra.api.app:app --host 0.0.0.0 --port 8765
+
+# Frontend (second terminal; dev server proxies /api → :8765)
+cd studio-app/frontend
+npm install
+npm run dev        # open http://localhost:5173
+```
+
+## Tests
+
+```bash
+cd studio-app/backend
+.venv/bin/pytest -q                    # 112 backend tests
+.venv/bin/python -m pytest ../tests -q  # 13 integration + scientific tests
+```
+
+## Notes
+
+- `prosail==2.0.5` is GPLv3 — see
+  [`docs/prosail_engine_decision.md`](docs/prosail_engine_decision.md) before
+  distributing.
+- The built-in Sentinel-2 SRF is an **exploratory** Gaussian approximation;
+  import official SRFs for real retrievals.

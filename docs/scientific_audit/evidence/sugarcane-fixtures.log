@@ -1,0 +1,57 @@
+Reference: prosail 2.0.5 (J. Gomez-Dans, UCL, GPLv3) | PROSPECT-D + 4SAIL (Verhoef et al. 2007)
+
+== LEAF FIXTURES (PROSPECT-D) ==
+  PASS  green nominal        RMSE_R=2.91e-7 RMSE_T=2.82e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  N=1.2                RMSE_R=2.88e-7 RMSE_T=2.95e-7 maxR=5.00e-7 maxT=5.22e-7
+  PASS  N=2.0                RMSE_R=2.84e-7 RMSE_T=2.87e-7 maxR=5.06e-7 maxT=5.13e-7
+  PASS  N=2.5                RMSE_R=2.81e-7 RMSE_T=2.94e-7 maxR=5.07e-7 maxT=5.12e-7
+  PASS  Cab=10               RMSE_R=2.92e-7 RMSE_T=2.89e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  Cab=60               RMSE_R=2.88e-7 RMSE_T=2.85e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  albino Cab=0         RMSE_R=2.94e-7 RMSE_T=2.85e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  dry Cw=0.004         RMSE_R=2.97e-7 RMSE_T=2.86e-7 maxR=5.04e-7 maxT=5.22e-7
+  PASS  wet Cw=0.020         RMSE_R=2.79e-7 RMSE_T=2.93e-7 maxR=4.98e-7 maxT=5.24e-7
+  PASS  very wet Cw=0.030    RMSE_R=2.77e-7 RMSE_T=2.88e-7 maxR=5.04e-7 maxT=5.18e-7
+  PASS  thin Cm=0.004        RMSE_R=2.90e-7 RMSE_T=2.86e-7 maxR=5.12e-7 maxT=5.13e-7
+  PASS  thick Cm=0.015       RMSE_R=2.98e-7 RMSE_T=2.78e-7 maxR=5.03e-7 maxT=5.09e-7
+  PASS  brown 0.5            RMSE_R=2.88e-7 RMSE_T=2.86e-7 maxR=5.03e-7 maxT=5.04e-7
+  PASS  dry trash            RMSE_R=2.95e-7 RMSE_T=2.86e-7 maxR=5.03e-7 maxT=5.10e-7
+  PASS  anthocyanin 20       RMSE_R=2.96e-7 RMSE_T=2.82e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  anthocyanin 60       RMSE_R=2.91e-7 RMSE_T=2.84e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  high carotenoid      RMSE_R=2.94e-7 RMSE_T=2.87e-7 maxR=5.06e-7 maxT=5.26e-7
+  PASS  sugarcane nominal    RMSE_R=2.86e-7 RMSE_T=3.02e-7 maxR=5.03e-7 maxT=5.10e-7
+  PASS  sugarcane stressed   RMSE_R=2.84e-7 RMSE_T=2.77e-7 maxR=5.06e-7 maxT=5.04e-7
+  PASS  mixed case           RMSE_R=2.83e-7 RMSE_T=3.01e-7 maxR=5.07e-7 maxT=5.15e-7
+  worst leaf RMSE: R=2.98e-7, T=3.02e-7
+
+== CANOPY FIXTURES (FourSAIL) ==
+  PASS  nadir green              rsot=3.02e-7 rsdt=2.91e-7 rddt=2.94e-7 rdot=2.94e-7 maxStreamMeanΔ=5.46e-10
+  PASS  oblique green            rsot=2.88e-7 rsdt=2.91e-7 rddt=2.94e-7 rdot=2.76e-7 maxStreamMeanΔ=5.46e-10
+  PASS  sparse erectophile       rsot=2.95e-7 rsdt=2.80e-7 rddt=2.95e-7 rdot=2.83e-7 maxStreamMeanΔ=1.77e-10
+  PASS  dense upright wet        rsot=2.97e-7 rsdt=2.94e-7 rddt=3.00e-7 rdot=2.92e-7 maxStreamMeanΔ=6.36e-10
+  PASS  closed canopy            rsot=2.96e-7 rsdt=2.92e-7 rddt=2.86e-7 rdot=2.75e-7 maxStreamMeanΔ=1.09e-9
+  PASS  senescent mid            rsot=2.82e-7 rsdt=2.91e-7 rddt=2.73e-7 rdot=2.90e-7 maxStreamMeanΔ=5.95e-10
+  PASS  senescent dense          rsot=2.85e-7 rsdt=2.79e-7 rddt=2.79e-7 rdot=2.74e-7 maxStreamMeanΔ=9.36e-10
+  PASS  bare soil                rsot=1.91e-7 rsdt=1.91e-7 rddt=1.89e-7 rdot=1.89e-7 maxStreamMeanΔ=2.78e-16
+  PASS  hotspot retro            rsot=2.83e-7 rsdt=2.91e-7 rddt=2.94e-7 rdot=2.76e-7 maxStreamMeanΔ=5.46e-10
+  PASS  seedling                 rsot=2.99e-7 rsdt=2.92e-7 rddt=2.89e-7 rdot=2.87e-7 maxStreamMeanΔ=1.01e-10
+  PASS  low sun planophile       rsot=2.89e-7 rsdt=2.96e-7 rddt=2.88e-7 rdot=2.81e-7 maxStreamMeanΔ=3.19e-10
+  PASS  high LAI nadir           rsot=2.86e-7 rsdt=2.92e-7 rddt=2.87e-7 rdot=2.77e-7 maxStreamMeanΔ=1.07e-9
+  PASS  sugarcane rapid elong.   rsot=2.73e-7 rsdt=2.87e-7 rddt=2.77e-7 rdot=2.87e-7 maxStreamMeanΔ=8.76e-10
+  PASS  sugarcane maturity       rsot=2.81e-7 rsdt=2.86e-7 rddt=2.89e-7 rdot=2.99e-7 maxStreamMeanΔ=6.72e-10
+  worst canopy RMSE=3.02e-7, worst stream-mean diff=1.09e-9
+
+== PHYSICS INVARIANTS ==
+  PASS  [P1] بقای انرژی برگ — بیشینه R+T در تمام طول‌موج‌ها و ۵ پیکربندی برگ: 0.978063 (≤ 1)
+  PASS  [P2] بقای انرژی تاج‌پوشش — بیشینه BHR (بازتاب نیم‌کره‌ای دوطرفه): 0.555412 (≤ 1)
+  PASS  [P3] اصل تقارن هلمهولتز — بیشینه اختلاف BRF با جابه‌جایی زاویه خورشید/سنجنده (۳۰°↔۴۵°): 2.22e-16 (< 1e-9)
+  PASS  [P4] اوج هات‌اسپات — بازتاب ۸۵۰nm در حالت پس‌روشنایی (0.6507) ≥ دور از آن (0.4156): 0.6507 vs 0.4156 (hot ≥ away)
+  PASS  [P5] محدوده مجانبی خاک — اختلاف خاک روشن/تیره: LAI=1.5 → 0.3018 ؛ LAI=8 → 0.0089: نسبت 3.0٪ (< 5٪ و < 0.01)
+  PASS  [P6] حد شفافیت — با LAI=0 و بدون لایه‌ها، بازتاب صحنه = بازتاب خاک: 5.55e-17 (< 1e-12)
+  PASS  [P7] یکنوایی آب — کاهش بازتاب برگ در ۱۴۵۰ و ۱۹۴۰nm با افزایش EWT: یکنوا ↓ (یکنوا)
+  PASS  [P8] یکنوایی کلروفیل — کاهش بازتاب ۶۷۰nm با افزایش Cab: یکنوا ↓ (یکنوا)
+  PASS  [P9] تقارن آزیموتی صحنه ردیفی — چرخش کل هندسه (۹۰°) نباید خروجی را تغییر دهد: 0.00e+0 (< 1e-12)
+
+Timing: fourSail ≈ 0.34 ms/run (1nm full grid)
+Timing: prospectD ≈ 0.40 ms/run
+
+ALL CHECKS PASSED ✅

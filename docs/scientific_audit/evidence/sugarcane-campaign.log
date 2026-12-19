@@ -1,0 +1,122 @@
+[0.0s] lut-generic: ساخت LUT پایه ژنریک (PROSAIL-style)…
+[2.1s] lut-canopy: ساخت LUT ساختار نیشکر…
+[4.5s] lut-leaf: ساخت LUT سطح برگ…
+[5.7s] e1: اعتبارسنجی در برابر مرجع Python…
+[5.7s] e2: بازیابی پارامترهای برگ از طیف کامل…
+[6.0s] e3: شبیه‌سازی مراحل رشد…
+[6.0s] e4: آزمون ساختار نیشکر در برابر PROSAIL ژنریک…
+[9.4s] e5: آزمون فرسایشی هندسه ردیف…
+[14.0s] e6: آزمون فرسایشی لایه علف هرز…
+[14.0s] e8: وارون‌سازی EWT و عدم‌قطعیت…
+[14.2s] e7: تحلیل شناسایی‌پذیری Sentinel-2…
+
+Total campaign time: 14.2 s
+
+=== E1 reference validation ===
+allPass: true | worst leaf RMSE: 3.02e-7 | worst canopy RMSE: 3.02e-7 | worst stream mean: 1.09e-9
+physics: P1:OK P2:OK P3:OK P4:OK P5:OK P6:OK P7:OK P8:OK P9:OK
+
+=== E2 leaf recovery (n=40, LUT=2500) ===
+  N        RMSE=0.0865 –  R²=0.938  bias=0.0068
+  Cab      RMSE=5.33 µg/cm²  R²=0.906  bias=0.12
+  Cw       RMSE=0.000959 cm  R²=0.984  bias=0.0000087
+  Cm       RMSE=0.00229 g/cm²  R²=0.562  bias=0.00028
+  CBrown   RMSE=0.130 –  R²=0.583  bias=0.0048
+  mean spectral RMSE: 0.00606
+
+=== E3 growth stages ===
+  sprouting      LAI=0.5 NDVI=0.673 B8=0.369 B11=0.303 NDMI=0.109
+  tillering      LAI=1.6 NDVI=0.901 B8=0.423 B11=0.231 NDMI=0.296
+  early-elong    LAI=3.5 NDVI=0.937 B8=0.448 B11=0.199 NDMI=0.386
+  rapid-elong    LAI=6.5 NDVI=0.938 B8=0.557 B11=0.238 NDMI=0.401
+  maturity       LAI=4.5 NDVI=0.919 B8=0.483 B11=0.246 NDMI=0.338
+  senescence     LAI=3 NDVI=0.876 B8=0.429 B11=0.266 NDMI=0.259
+  checks: {"ndviRisesToPeak":true,"nirPeakAtRapidElongation":true}
+
+=== E4 sugarcane vs generic ===
+  پنجه‌زنی: truth LAI=1.6 Cw=0.012
+     generic: LAI=2.4106 Cw=0.0111 fit=0.00500
+     aware:   LAI=1.8079 Cw=0.0107 fit=0.00390
+  رشد سریع (گراند گروس): truth LAI=6.5 Cw=0.014
+     generic: LAI=6.723 Cw=0.0079 fit=0.0197
+     aware:   LAI=6.0911 Cw=0.0137 fit=0.00650
+  رسیدگی: truth LAI=4.5 Cw=0.011
+     generic: LAI=6.3714 Cw=0.0072 fit=0.00640
+     aware:   LAI=4.283 Cw=0.0113 fit=0.00420
+  summary: {
+ "rmseLAI": {
+  "generic": 1.1844899168836864,
+  "aware": 0.2929596456499078
+ },
+ "rmseCw": {
+  "generic": 0.004169228003781174,
+  "aware": 0.0007767550528554554
+ },
+ "biasLAI": {
+  "generic": 0.9683272038743778,
+  "aware": -0.1393351817099969
+ },
+ "improvementPctLAI": 75.26702072562466,
+ "improvementPctCw": 81.36933139298218,
+ "fitRMSE": {
+  "generic": 0.01036421183032372,
+  "aware": 0.00489570406361766
+ },
+ "fitImprovementPct": 52.76337319453701
+}
+
+=== E5 rows ablation ===
+  anisotropy B8 %: on= 19.59  off= 18.42
+  موازی ردیف‌ها (φ=0°): truthLAI=1.6 generic=2.11 (bias +0.51) aware=1.67 (bias +0.07)
+  عمود بر ردیف‌ها (φ=90°): truthLAI=1.6 generic=2.70 (bias +1.10) aware=2.17 (bias +0.57)
+
+=== E6 weed ablation ===
+  weedLAI=0: ΔB8=0.00% ΔB11=0.00% ΔNDVI=0.0000 ΔNDMI=0.0000
+  weedLAI=0.5: ΔB8=4.65% ΔB11=-1.46% ΔNDVI=0.0248 ΔNDMI=0.0266
+  weedLAI=1: ΔB8=8.66% ΔB11=-2.38% ΔNDVI=0.0369 ΔNDMI=0.0472
+  weedLAI=1.5: ΔB8=12.14% ΔB11=-2.90% ΔNDVI=0.0433 ΔNDMI=0.0631
+  weedLAI=2: ΔB8=15.12% ΔB11=-3.16% ΔNDVI=0.0468 ΔNDMI=0.0754
+  weed=0: truthLAI=2.2 → est=2.72 (bias +0.52)
+  weed=1.2: truthLAI=2.2 → est=3.78 (bias +1.58)
+
+=== E7 identifiability ===
+  max sensitivity per band:
+    B2   → Cab (0.105)
+    B3   → Cab (0.147)
+    B4   → LAI (0.215)
+    B5   → Cab (0.134)
+    B6   → MFIA (0.045)
+    B7   → LAI (0.042)
+    B8   → LAI (0.040)
+    B8A  → MFIA (0.039)
+    B11  → Cw (0.101)
+    B12  → Cw (0.157)
+  profile LAI            minCost=0.702 contrast=5.85
+  profile MFIA           minCost=0.702 contrast=34.1
+  profile Cab            minCost=0.702 contrast=26.5
+  profile Cw             minCost=0.702 contrast=9.96
+  profile CBrown         minCost=0.702 contrast=11.5
+  profile soilBrightness minCost=0.702 contrast=6.84
+
+=== E8 EWT inversion (n=24) ===
+  LAI            RMSE=0.845     R²=0.797 bias=-0.028    cov90=100% CIw=4.02
+  MFIA           RMSE=6.63      R²=0.787 bias=-3.7      cov90=96% CIw=23.2
+  Cab            RMSE=6.17      R²=0.724 bias=1.3       cov90=96% CIw=26.8
+  Cw             RMSE=0.00290   R²=0.609 bias=0.0018    cov90=83% CIw=0.0108
+  CBrown         RMSE=0.129     R²=0.038 bias=0.085     cov90=92% CIw=0.437
+  soilBrightness RMSE=0.216     R²=-0.137 bias=0.054     cov90=96% CIw=0.807
+  mean ESS: 14
+node:fs:2430
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open '/home/user/tools/data/results.json'
+    at writeFileSync (node:fs:2430:20)
+    at file:///tmp/biospectra-campaign.mjs:2072:1 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/home/user/tools/data/results.json'
+}
+
+Node.js v22.22.3
