@@ -12,6 +12,20 @@
 - [ ] Obtain independent local leaf EWT measurements (fresh/dry leaf mass + leaf area) and LAI for validation. Do not report retrieval RMSE without these.
 - [ ] Resolve remaining scientific gates in [Experiment Design Index](docs/experiment_design_index.md).
 
+## Experiment 04 — LUT vs MLP CPU benchmark
+
+- [ ] Update local checkout to the merged `main` branch and install/check the benchmark dependencies (including SciPy).
+- [ ] Run the focused LUT benchmark tests:
+  `python -m pytest experiments/04_real_sentinel2/tests/test_lut_benchmark.py -q`
+- [ ] Run the default benchmark (80,460 PROSAIL-D LUT entries; 5,000 independent synthetic holdout cases):
+  `python experiments/04_real_sentinel2/src/lut_benchmark.py --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv --model experiments/04_real_sentinel2/models/cwc_surrogate.joblib --out experiments/04_real_sentinel2/outputs/lut_vs_mlp`
+- [ ] Record LUT generation/build time, KD-tree lookup time and throughput, MLP inference time and throughput, peak memory/RAM if practical, and output file sizes. Keep LUT construction time separate from query time.
+- [ ] Compare LUT and MLP CWC MAE, RMSE and R² on the same holdout cases; inspect nearest-neighbour distances and ensemble spread. Preserve the generated `benchmark.json` and `cwc_lut.npz` as experiment artifacts.
+- [ ] Check that the LUT and MLP use identical input features, geometry conventions, SRF and target definition; investigate any unexpected metric differences or failed tests before interpreting results.
+- [ ] Document CPU hardware, software versions, random seed, command, elapsed times and memory use so the benchmark is reproducible.
+- [ ] Decide whether LUT remains a benchmark/reference method or merits a separate retrieval path. Do not replace the production MLP path based only on synthetic holdout results.
+- [ ] Keep the scientific scope explicit: benchmark target is leaf-canopy CWC derived from PROSAIL leaf water and LAI; it excludes stem/sheath water and is not field validation or total-crop VWC.
+
 ## Current priority: Scientific Audit
 
 The active design index and acceptance criteria are documented in
