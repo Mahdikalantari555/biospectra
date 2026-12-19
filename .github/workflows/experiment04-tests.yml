@@ -1,4 +1,4 @@
-name: Experiment 04 tests
+name: Experiment 04 and 06 tests
 
 on:
   push:
@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "experiments/04_real_sentinel2/**"
+      - "experiments/06_water_index_discovery/**"
       - "experiments/shared/retrieval_core.py"
       - ".github/workflows/experiment04-tests.yml"
 
