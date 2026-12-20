@@ -1,7 +1,7 @@
-# Experiments 07–10 — Implementation and Validation Plan
+# Experiments 07–09 — Implementation Plan
 
-**Status:** design approved for implementation; no code or new experiment has been executed by this document.  
-**Parent evidence:** Experiment 06, commit `adb6d6e8da727caac98b4a5efbcac9f4e0762faa`; frozen candidate and paired robustness artifacts are described in `experiments/06_water_index_discovery/FINDING.md` and `outputs/robustness_paired_20261220/REPRODUCIBILITY.md`.  
+**Status:** design approved for implementation; no code or new experiment has been executed by this document. 
+**Parent evidence:** Experiment 06, commit `adb6d6e8da727caac98b4a5efbcac9f4e0762faa`; frozen candidate and paired robustness artifacts are described in `experiments/06_water_index_discovery/FINDING.md` and `outputs/robustness_paired_20261220/REPRODUCIBILITY.md`. 
 **Primary target:** green-leaf canopy water content (CWC, kg m⁻² ground), derived as (10\,C_w\,LAI) under the pinned PROSAIL convention. Leaf EWT/Cw (g cm⁻²) remains a distinct target. The current candidate excludes stem/sheath water and is a 17-term sparse empirical retrieval equation, not a universal physical index.
 
 ## 1. Research sequence and evidence gates
@@ -11,15 +11,13 @@
 | 07 — Stability | Does the frozen discovery procedure produce a stable equation and stable predictions? | Synthetic PROSAIL | Stability report and candidate ensemble | No claim of robust discovery unless term/coefficient and prediction stability pass |
 | 08 — Applicability domain | Can we identify when the candidate is interpolating, extrapolating or unsafe, and abstain? | Synthetic challenge sets, then frozen transfer checks | Applicability detector, coverage–risk curves, domain maps | No unrestricted real-scene map without a valid/abstain mask |
 | 09 — Real Sentinel-2 | Does the frozen candidate produce technically valid, physically plausible and temporally coherent outputs on real BOA imagery? | Real satellite observations, **no ground truth** | QA-controlled maps and time-series diagnostics | Supports transfer/plausibility only; not accuracy validation |
-| 10 — Independent field validation | Does the frozen retrieval agree with independently measured, definition-compatible CWC/EWT? | Independent field observations | Held-out field validation report | Only this stage can support an absolute accuracy claim for the sampled population/domain |
-
-Do not merge these evidence levels. Experiment 09 is not a substitute for Experiment 10. A successful synthetic test does not validate real imagery; plausible real maps do not validate absolute CWC.
+Do not merge these evidence levels. A successful synthetic test does not validate real imagery; plausible real maps do not validate absolute CWC.
 
 ## 2. Shared scientific contract
 
 1. **Target identity:** leaf EWT/Cw, green-leaf canopy CWC, physiological RWC, total vegetation water and water potential are different quantities. Do not relabel or interchange them.
 2. **Unit contract:** (EWT[g\,cm^{-2}] = C_w[cm]) under water density 1 g cm⁻³. (CWC[kg\,m^{-2}] = 10\,C_w[cm]\,LAI), for one-sided green LAI and leaf water only. Preserve units in every CSV, raster metadata, plot and report.
-3. **Frozen model:** use the exact 17-term candidate from `experiments/06_water_index_discovery/outputs/main_s2a_20261219/symbolic_candidate.json` and the frozen NDMI calibration from the same run. Record SHA-256 hashes. Do not silently refit, recalibrate or alter coefficients in Experiments 08–10.
+3. **Frozen model:** use the exact 17-term candidate from `experiments/06_water_index_discovery/outputs/main_s2a_20261219/symbolic_candidate.json` and the frozen NDMI calibration from the same run. Record SHA-256 hashes. Do not silently refit, recalibrate or alter coefficients in Experiments 08–09.
 4. **Fair baselines:** compare on identical valid samples, pixels, dates and spatial supports. NDMI is B8A/B11. MSI is its monotonic inverse and is not an independent baseline. NDWI(B12) is distinct. Record baseline calibration provenance.
 5. **Leakage control:** all preprocessing, scaling, feature selection, applicability thresholds and hyperparameters are learned from training/validation data only. Keep the final test locked until the protocol is frozen.
 6. **Independent units:** synthetic observations must be independent parameter draws, not noisy copies split across partitions. Real imagery is spatially autocorrelated; never treat millions of pixels as millions of independent field samples.
@@ -154,7 +152,7 @@ Create `experiments/08_applicability_domain/` with a versioned `FINDING.md`, sou
 
 ### 5.1 Research question and limits
 
-Test whether the frozen candidate and applicability detector can be applied consistently to real Sentinel-2 L2A BOA observations. This stage evaluates data engineering, observation-domain transfer, spatial/temporal plausibility and failure behaviour. **There are no ground-truth CWC labels in this experiment unless independent field measurements are separately acquired.** No accuracy, crop-specific calibration or physiological stress claim is allowed.
+Test whether the frozen candidate and applicability detector can be applied consistently to real Sentinel-2 L2A BOA observations. This stage evaluates data engineering, observation-domain transfer, spatial/temporal plausibility and failure behaviour. **There are no ground-truth CWC labels in this experiment.** No accuracy, crop-specific calibration or physiological stress claim is allowed.
 
 ### 5.2 Input data and provenance
 
@@ -192,71 +190,15 @@ Test whether the frozen candidate and applicability detector can be applied cons
 
 Create `experiments/09_real_sentinel2/` with `FINDING.md`, data manifest, preprocessing report, frozen config, scripts, tests and gitignored outputs. Include GeoTIFFs with explicit units/nodata/CRS, QA layers, quicklooks, scene-level and field-level CSVs, time-series plots and `REPRODUCIBILITY.md`.
 
-**Gate to Experiment 10:** the pipeline is technically reproducible, input preprocessing is audited, invalid/OOD pixels are masked, and limitations are documented. Passing this gate still does not establish absolute CWC accuracy.
+**Decision gate:** the pipeline is technically reproducible, input preprocessing is audited, invalid/OOD pixels are masked, and limitations are documented. Passing this gate still does not establish absolute CWC accuracy.
 
-## 6. Experiment 10 — Independent field validation
-
-### 6.1 Research question
-
-Does the frozen Sentinel-2 retrieval agree with independent, compatible ground measurements of leaf EWT and green-leaf canopy CWC at matching spatial and temporal support?
-
-### 6.2 Required reference measurements
-
-**Minimum for leaf EWT:**
-- Fresh mass and dry mass of sampled green leaves, measured with documented balance precision and drying protocol.
-- Leaf area measured with a calibrated area meter or validated method.
-- (EWT=(FW-DW)/A_{leaf}), reported in g cm⁻² with the exact area convention and sample aggregation.
-- Replicate leaves per plot/field and explicit treatment of plant/leaf position and canopy strata.
-
-**Minimum for green-leaf canopy CWC:**
-- Independent one-sided green LAI at the plot/field support and date, with instrument/method, calibration, clumping/row-structure assumptions and uncertainty documented.
-- Compatible EWT and LAI samples from the same plot and date; compute (CWC=10\,EWT\,LAI) kg m⁻².
-- This reference estimates leaf-water CWC only. If the intended target includes stalk/sheath water, a different field protocol and target definition are required; do not compare that target to the present candidate.
-
-**Spatial/temporal matching:**
-- Georeferenced plot polygons or precise plot centres, coordinate reference system, GPS accuracy, plot dimensions and field boundary.
-- Measurement timestamp and satellite acquisition timestamp; same-day measurement is preferred. Any allowed time window must be pre-registered and justified by crop/water dynamics.
-- Plot must be large and homogeneous enough for the 20 m Sentinel-2 support; quantify mixed pixels, boundary buffers and valid satellite-pixel count.
-- Record cultivar/crop, growth stage, management/irrigation/rainfall context, canopy closure, lodging, weeds, soil exposure and recent disturbance where available.
-
-**Measurement uncertainty and provenance:**
-- Instrument calibration, operator, replicate count, fresh/dry weighing precision, leaf-area precision, drying temperature/duration and missing-data reasons.
-- Keep raw field records immutable and outside public Git unless explicitly consented and anonymized. Version the data dictionary and processing script.
-
-### 6.3 Validation design and leakage prevention
-
-- Freeze candidate, NDMI baseline, preprocessing, applicability detector and thresholds before field labels are opened.
-- Use a prospective or genuinely independent dataset. If any field data are used for calibration, reserve separate farms/fields/years for final validation.
-- Split by farm/field (and preferably year), never by individual leaves or pixels from the same plot across train/test.
-- Prefer leave-one-farm-out or grouped holdout when enough independent farms exist. With few farms, report the limitation and use farm-cluster bootstrap; do not claim broad generalization.
-- No post-hoc coefficient fitting on the final validation set. If recalibration is scientifically necessary, create a separately named calibration model and preserve a sealed final test.
-- Sample-size planning should be based on a pilot estimate of between-field variance and a predeclared desired CI width / detectable error difference. Do not invent a convenient sample count and call it statistically powered.
-
-### 6.4 Statistical analysis
-
-- Primary metrics: RMSE, MAE, bias and R² in physical units; report Spearman as secondary. Include confidence intervals.
-- Compare candidate vs NDMI on identical matched plots with paired errors and paired bootstrap.
-- Bootstrap at the independent field/farm cluster level (not pixels or leaves as independent observations).
-- Report performance by CWC quantile, LAI stratum, phenological stage, farm/year, platform, viewing geometry and applicability score when sample size permits.
-- Report measurement uncertainty and satellite/reference support mismatch; include uncertainty propagation from EWT and LAI to CWC.
-- Report coverage and error after applicability abstention, plus performance on rejected observations where reference labels exist.
-- Include calibration plots and residual diagnostics; inspect heteroscedasticity, systematic bias and influential fields. Do not rely on R² alone.
-- If sample size is insufficient, report estimates with wide intervals and call the result preliminary / underpowered.
-
-### 6.5 Outputs and claim rules
-
-Create `experiments/10_field_validation/` with protocol, data dictionary, anonymized manifest, scripts, tests and a versioned `FINDING.md`. Raw field data stay outside Git. Report paired field-level results, cluster-bootstrap CIs, measurement uncertainty, exclusions and complete provenance.
-
-Only if the independent held-out field results are adequate may the thesis state a quantitative accuracy claim, and then only for the sampled crop, sensor, season, geography, canopy-water definition and applicability domain. Otherwise report the limits honestly and retain the candidate as exploratory.
-
-## 7. Cross-experiment execution order and commands
+## 6. Cross-experiment execution order and commands
 
 Implementation order:
 1. Implement Experiment 07 and its tests; run a small pilot only after tests pass.
 2. Review Experiment 07 findings and freeze the selected candidate/version (or conclude that the equation is structurally unstable).
 3. Implement Experiment 08 against that frozen candidate; validate the abstention detector on independent challenge sets.
 4. Implement Experiment 09 as a separate real-data pipeline. First inventory existing local scenes; do not download data or overwrite Experiment 04/06 outputs.
-5. Implement Experiment 10's protocol, data schema and analysis pipeline. It can be implemented before field data arrive, but cannot be executed or marked complete until compatible independent observations exist.
 
 Suggested command patterns (the implementation agent must replace these with actual CLI options after designing the runners; do not claim these commands work before implementation):
 
@@ -265,15 +207,15 @@ micromamba run -n geo python -m pytest experiments/07_stability/tests -q
 micromamba run -n geo python experiments/07_stability/src/experiment.py --config experiments/07_stability/config/default.yaml --out experiments/07_stability/outputs/pilot_<date>
 ```
 
-Equivalent isolated test and runner paths should be used for Experiments 08, 09 and 10. Every run directory must be new and gitignored.
+Equivalent isolated test and runner paths should be used for Experiments 08 and 09. Every run directory must be new and gitignored.
 
-## 8. Definition of done for the implementation agent
+## 7. Definition of done for the implementation agent
 
 - Read root `AGENTS.md`, Experiment 06 source, `FINDING.md`, `PHYSICS_AUDIT.md`, frozen candidate, baseline calibration and paired robustness reproducibility report before coding.
-- Implement the protocols as separate, modular experiment packages; do not combine all four into one monolithic script.
-- Add tests for scientific invariants, units, split leakage, deterministic seeds, frozen-model hashes, QA masks, abstention semantics, spatial matching and cluster bootstrap.
+- Implement the protocols as separate, modular experiment packages; do not combine all three into one monolithic script.
+- Add tests for scientific invariants, units, split leakage, deterministic seeds, frozen-model hashes, QA masks, abstention semantics, spatial alignment and abstention semantics.
 - Provide small CPU pilots and report measured runtime/RSS; do not launch large confirmatory runs without reviewing pilot performance.
-- Do not download field datasets, invent field observations, generate bulk data into Git, or mark Experiments 09/10 executed without real inputs.
+- Do not download field datasets, invent field observations, generate bulk data into Git, or mark Experiment 09 executed without real inputs.
 - Do not alter the Experiment 06 candidate, source, tests or immutable outputs to make later experiments pass. Any discovered defect must be documented and fixed in a separately traceable change.
 - Update each experiment's README and Pending-execution `FINDING.md`, root `todo.md`, and this plan if implementation reveals a scientifically material design change.
 - Keep the user's single-main-branch workflow: work on `main`, do not create side branches or PRs. Make one meaningful commit after implementation/tests/review; never force-push.

@@ -58,7 +58,6 @@
 ## Experiment 04 — remaining workstation / validation actions
 
 - [ ] Confirm full-scene input product, reflectance preprocessing, cloud/shadow mask and geometry provenance; revisit nominal view geometry before accuracy interpretation.
-- [ ] Obtain independent local leaf EWT (fresh/dry mass + leaf area) and compatible LAI/canopy reference for CWC validation.
 - [ ] Keep leaf Cw/EWT, leaf-canopy CWC and total vegetation water distinct; current CWC excludes stem/sheath water.
 
 ## Current priority: Scientific Audit
@@ -67,7 +66,7 @@
 - [ ] B — Independent forward-physics verification and units.
 - [ ] C — ESA SRF/ISRF provenance and observation-operator validation.
 - [ ] D — Hierarchical inversion, prior sensitivity and uncertainty calibration.
-- [ ] E — Cross-model, soil, geometry, detector and field validation.
+- [ ] E — Cross-model, soil, geometry and detector validation.
 - [ ] F — Final scientific assessment and supervisor review.
 
 ## Rules
@@ -101,10 +100,9 @@
 
 **Implementation caveats:** symbolic search is sparse regression over a finite interpretable feature grammar (not unrestricted GP); SRF audit checks structure and hashes but relies on repository ESA v5 provenance; no Landsat pipeline or full temporal validation is implemented.
 
-## Experiments 07–10 — implementation roadmap (2026-12-20)
+## Experiments 07–09 — implementation roadmap (2026-12-20)
 
 - [ ] **07 — Seed/model-selection/prior stability:** implement Panels A/B/C from [the implementation plan](docs/experiments_07_10_implementation_plan.md): repeated training seeds on common validation/locked test; independent train/validation/test triplets; literature-audited alternative priors; term inclusion and coefficient sign/magnitude stability; prediction agreement; paired candidate-vs-NDMI performance distributions. Pilot before confirmatory runs. Status: designed, not implemented or executed.
 - [ ] **08 — Applicability domain / abstention:** independent in-domain, boundary, single/joint extrapolation and spectral-corruption challenge sets; synthetic latent-domain oracle plus deployable spectral-domain detector; validation-only threshold calibration; coverage–risk, false-accept/false-reject analysis; invalid/OOD inputs must produce nodata + reason code, never silent clipping. Status: designed, not implemented or executed.
 - [ ] **09 — Real Sentinel-2 transfer/plausibility:** official L2A BOA metadata/scaling/offsets, B2/B3/B4/B5/B6/B7/B8/B8A/B11/B12 order, 20 m SWIR-aligned grid, cloud/shadow/saturation masks, platform SRF and geometry provenance; frozen candidate + Experiment 08 abstention; exploratory maps/time series/negative controls. No field accuracy claims. Status: designed, not implemented or executed; first inventory existing local scenes.
-- [ ] **10 — Independent field validation:** acquire compatible, georeferenced, temporally matched green-leaf EWT (fresh/dry mass + leaf area) and independent one-sided green LAI; derive leaf-canopy CWC = 10 × EWT × LAI kg m⁻²; grouped farm/field/year holdout and farm-cluster bootstrap. No execution until independent field references exist. Status: protocol/schema to implement; data-dependent and blocked for validation.
-- [ ] Agent implementation order: 07 → review/freeze candidate → 08 → 09; implement 10 protocol/schema and analysis pipeline, but do not fabricate or claim field results. Full specifications, evidence gates, outputs and definition of done: `docs/experiments_07_10_implementation_plan.md`.
+- [ ] Agent implementation order: 07 → review/freeze candidate → 08 → 09. Full specifications, evidence gates, outputs and definition of done: `docs/experiments_07_10_implementation_plan.md`.
