@@ -9,11 +9,12 @@ ROOT=Path(__file__).resolve().parents[3]
 E6=ROOT/"experiments/06_water_index_discovery"
 sys.path.insert(0,str(E6/"src"))
 import experiment as e
+from paired_robustness import load_ndmi_calibration
 
 SCENARIOS={
  "reference_uniform": {},
  "cw_lai_independent": {"cw":(0.001,0.04),"lai":(0.2,6.0)},
- "positive_cw_lai_stress": {"cw":(0.001,0.04),"lai":(0.2,6.0)},
+ "midrange_support_sensitivity": {"cw":(0.001,0.04),"lai":(0.2,6.0)},
  "dense_canopy_stress": {"cw":(0.003,0.045),"lai":(4.0,8.0)},
 }
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -33,6 +34,7 @@ def evaluate(model, y, refl, ndmi_cal):
 def run(a):
     t0=time.monotonic(); out=a.out.resolve(); out.mkdir(parents=True,exist_ok=False)
     srf=e.load_srf(a.srf); rows=[]; terms=[]; coeff=[]; predictions=[]
+    frozen_ndmi=load_ndmi_calibration(E6/"outputs/main_s2a_20261219/baseline_benchmark.csv")
     # Shared validation/test for Panel A; neither is used to fit scalers.
     _,vy,vr=e.make_design(a.n_validation,a.seed+700001,srf)
     _,ty,tr=e.make_design(a.n_test,a.seed+700002,srf)
@@ -40,7 +42,7 @@ def run(a):
         seed=a.seed+1009*i
         _,yy,rr=e.make_design(a.n_train,seed,srf)
         model,ti,_,_,_=fit(rr,yy["cwc_kg_m2"].to_numpy(),vr,vy["cwc_kg_m2"].to_numpy())
-        cal=e.fit_baseline_calibrations(ti,yy)["NDMI_B8A_B11"]
+        cal=frozen_ndmi
         pred,metrics=evaluate(model,ty["cwc_kg_m2"].to_numpy(),tr,cal)
         rows.append({"panel":"A_fixed_holdouts","replicate":i,"seed":seed,"alpha":model["alpha"],"n_terms":model["n_active_terms"],**metrics})
         predictions.append(pred)
