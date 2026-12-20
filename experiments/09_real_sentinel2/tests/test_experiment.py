@@ -72,6 +72,7 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         candidate=candidate,baseline=baseline,detector=detector_dir/"detector_bundle.npz",
         srf=srf,out=out,cloud_buffer_pixels=1,skip_input_hashes=True))
     assert result["analysis_grid"]["resolution_m"]==20
+    assert result["reason_codes"]==s.REASON
     assert result["counts"]["scl_masked"]>=1
     assert result["counts"]["cloud_edge_buffered"]>=1
     with rasterio.open(out/"reason.tif") as ds:

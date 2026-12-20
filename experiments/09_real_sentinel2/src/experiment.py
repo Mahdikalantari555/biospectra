@@ -117,6 +117,7 @@ def run(a):
                 experiment="09_real_sentinel2",candidate_sha256=sha256(candidate_path),
                 units={"cwc":"kg m-2","domain_score":"standardized kNN distance","ndmi":"dimensionless",
                        "reason":"categorical code","accepted":"boolean"}[name])
+        outputs["reason"].update_tags(reason_codes=json.dumps(REASON))
         for _,window in ref.block_windows(1):
             bands=[]; invalid=np.zeros((int(window.height),int(window.width)),bool)
             for band in BANDS:
@@ -201,7 +202,7 @@ def run(a):
         "candidate_sha256":sha256(candidate_path),"baseline_sha256":sha256(baseline_path),
         "detector_sha256":sha256(detector_path),"detector_threshold":threshold,
         "input_files":input_files,"input_sha256":source_checksums,
-        "counts":counts,"accepted_fraction":counts["accepted"]/max(1,counts["pixels"]),
+        "reason_codes":REASON,"counts":counts,"accepted_fraction":counts["accepted"]/max(1,counts["pixels"]),
         "accepted_cwc_min_kg_m2":None if not np.isfinite(cwc_min) else cwc_min,
         "accepted_cwc_max_kg_m2":None if not np.isfinite(cwc_max) else cwc_max,
         "scl_available":a.scl is not None,"elapsed_seconds":time.monotonic()-t0,
