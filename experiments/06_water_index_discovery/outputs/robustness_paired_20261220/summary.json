@@ -1,0 +1,530 @@
+{
+  "description": "Paired candidate-vs-NDMI robustness evaluation (Experiment 06 F-07 resolution).",
+  "exact_command": "/home/mahdi/micromamba/envs/geo/bin/python /home/mahdi/RS/Thesis/biospectra/experiments/06_water_index_discovery/src/paired_robustness.py --out /home/mahdi/RS/Thesis/biospectra/experiments/06_water_index_discovery/outputs/robustness_paired_20261220 --n 256 --seed 42 --bootstrap-seed 20261220 --n-boot 2000",
+  "seed": 42,
+  "robustness_base_seed": 40042,
+  "bootstrap_seed_master": 20261220,
+  "bootstrap_seed_per_arm": "bootstrap_seed_master + arm_index",
+  "n_boot": 2000,
+  "rng_implementation": "numpy.random.default_rng (PCG64); per-arm bootstrap seed = master + arm_index",
+  "noise_rng": "numpy.random.default_rng(base_seed + int(noise*1e7) + 71).normal(0, noise, shape)",
+  "python": "3.11.18 (main, Oct 26 2026, 11:35:17) [GCC 15.3.0]",
+  "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "git_commit": "1ad97f9ce1bb413f0645be499136306a3ff83b2a",
+  "git_working_tree_status": "?? experiments/06_water_index_discovery/src/paired_robustness.py",
+  "script_sha256": "e979a6d34674d439a4d9fcfcf690c4ecc0edb17dd705f5d76fa24cafa68d39f0",
+  "config_sha256": "cb70978b51574505399e794e5eb751f3b64c11be1f3fb4902fe74efff650aff1",
+  "candidate_json_sha256": "3169ed4d7d93ea8f046a8556811b23a4a08abf87dc28ac7e97c465b1a22f8626",
+  "baseline_csv_sha256": "b238de744776ea861c4868af51c549dbfa70bb6122346b9c02273d9781935c9e",
+  "srf_sha256": "6bbac6577272b5462e72f42305f15cec904d3d6bba8646d2c4dfada9f92faca0",
+  "sample_set_sha256": "40932dfbf0291c080ae187da3f35c791d44420d435640ff7d6692b2cb957c039",
+  "frozen_candidate": {
+    "n_active_terms": 17,
+    "intercept": 1.0085966829692694,
+    "coefficients_match_saved": true,
+    "note": "Deserialized from symbolic_candidate.json; no refitting or coefficient changes."
+  },
+  "ndmi_baseline": {
+    "source": "baseline_benchmark.csv train row NDMI_B8A_B11 (frozen affine calibration)",
+    "intercept": -0.1177912292577629,
+    "slope": 3.334610911215614,
+    "note": "Frozen calibration fitted on the original training split; not refit on robustness arms."
+  },
+  "perturbation_definitions": {
+    "clean_reference": "No perturbation; independent LHS design (seed base_seed).",
+    "white_reflectance_noise": "Additive Gaussian white noise on reflectance, sigma = level, clipped to [-0.1, 1.2].",
+    "geometry_shift_tts8_tto5_psi25": "tts +8 deg, tto +5 deg, psi +25 deg (clipped), same Cw/LAI labels.",
+    "soil_background_shift": "rsoil * 1.5, psoil + 0.2 (clipped), same labels.",
+    "leaf_structure_shift": "n + 0.35, cm * 1.5 (clipped), same labels.",
+    "cw_lai_positive_rank_correlation_shift": "cw reassigned by LAI rank (positive rank correlation); targets recomputed.",
+    "official_srf_s2b/s2c": "Forward with sibling ESA SRF v5 S2B/S2C; labels unchanged."
+  },
+  "bootstrap_method": "Paired row bootstrap; each replicate resamples sample indices WITH replacement and applies the SAME indices to candidate and baseline; 2000 replicates; 95% CI = 2.5/97.5 percentiles of the replicate delta distributions.",
+  "metric_definitions": {
+    "rmse": "sqrt(mean((pred - reference)^2)) on valid paired samples",
+    "mae": "mean(|pred - reference|) on valid paired samples",
+    "bias": "mean(pred - reference)",
+    "delta_rmse": "RMSE(candidate) - RMSE(NDMI); negative favours candidate",
+    "delta_mae": "MAE(candidate) - MAE(NDMI); negative favours candidate",
+    "invalid_values": "non-finite predictions/references excluded per (arm, model) and counted in n_missing_invalid; bootstrap uses the intersection of valid samples."
+  },
+  "arms": [
+    "clean_reference",
+    "noise_0.001",
+    "noise_0.003",
+    "noise_0.005",
+    "geometry_shift",
+    "soil_background_shift",
+    "leaf_structure_shift",
+    "cw_lai_correlation_shift",
+    "srf_s2b",
+    "srf_s2c"
+  ],
+  "robustness_reproduction_check": {
+    "description": "Regenerated the original candidate-only robustness.csv with the frozen candidate deserialized from symbolic_candidate.json using current experiment.py. F-07 premise of non-reproducibility is tested here.",
+    "n": 256,
+    "base_seed": 40042,
+    "n_arms": 10,
+    "all_arms_matched_in_saved": true,
+    "max_abs_rmse_diff": 5.551115123125783e-17,
+    "reproduced_exactly_within_1e-12": true,
+    "rows": [
+      {
+        "arm_id": "clean_reference",
+        "perturbation": "white_reflectance_noise",
+        "level": 0.0,
+        "in_saved": true,
+        "saved_rmse": 0.4218039299517793,
+        "regen_rmse": 0.42180392995177934,
+        "abs_diff_rmse": 5.551115123125783e-17
+      },
+      {
+        "arm_id": "noise_0.001",
+        "perturbation": "white_reflectance_noise",
+        "level": 0.001,
+        "in_saved": true,
+        "saved_rmse": 0.4267323178369702,
+        "regen_rmse": 0.4267323178369702,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "noise_0.003",
+        "perturbation": "white_reflectance_noise",
+        "level": 0.003,
+        "in_saved": true,
+        "saved_rmse": 0.4400245527899202,
+        "regen_rmse": 0.44002455278992025,
+        "abs_diff_rmse": 5.551115123125783e-17
+      },
+      {
+        "arm_id": "noise_0.005",
+        "perturbation": "white_reflectance_noise",
+        "level": 0.005,
+        "in_saved": true,
+        "saved_rmse": 0.5127328085711156,
+        "regen_rmse": 0.5127328085711156,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "geometry_shift",
+        "perturbation": "geometry_shift_tts8_tto5_psi25",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.4176746631265425,
+        "regen_rmse": 0.4176746631265425,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "soil_background_shift",
+        "perturbation": "soil_background_shift",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.4082689197991524,
+        "regen_rmse": 0.4082689197991524,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "leaf_structure_shift",
+        "perturbation": "leaf_structure_shift",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.4657201197817893,
+        "regen_rmse": 0.46572011978178934,
+        "abs_diff_rmse": 5.551115123125783e-17
+      },
+      {
+        "arm_id": "cw_lai_correlation_shift",
+        "perturbation": "cw_lai_positive_rank_correlation_shift",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.5613484000091601,
+        "regen_rmse": 0.5613484000091601,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "srf_s2b",
+        "perturbation": "official_srf_s2b",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.4243890104160193,
+        "regen_rmse": 0.4243890104160193,
+        "abs_diff_rmse": 0.0
+      },
+      {
+        "arm_id": "srf_s2c",
+        "perturbation": "official_srf_s2c",
+        "level": 1.0,
+        "in_saved": true,
+        "saved_rmse": 0.4244102349705571,
+        "regen_rmse": 0.4244102349705571,
+        "abs_diff_rmse": 0.0
+      }
+    ],
+    "conclusion": "Saved robustness.csv is reproducible from current committed code with the frozen candidate (max abs RMSE diff < 1e-12). The previously reported offsets were a verification reconstruction/row-matching artifact, not a code or output defect."
+  },
+  "elapsed_seconds": 13.826,
+  "arm_summaries": [
+    {
+      "arm_id": "clean_reference",
+      "perturbation": "white_reflectance_noise",
+      "level": 0.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.3051637874553658,
+        "rmse": 0.42180392995177934,
+        "bias": 0.0033561994857889757,
+        "r2": 0.7810350059460754,
+        "spearman": 0.9216990444037535
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.45236795289172327,
+        "rmse": 0.5646273083923058,
+        "bias": 0.005990412153758652,
+        "r2": 0.60764679510491,
+        "spearman": 0.9040226596475164
+      },
+      "delta_rmse": -0.14282337844052645,
+      "delta_mae": -0.14720416543635745,
+      "delta_rmse_ci95": [
+        -0.17383588969685343,
+        -0.11347637478772345
+      ],
+      "delta_mae_ci95": [
+        -0.17268774022009475,
+        -0.12121964250372505
+      ],
+      "bootstrap_seed": 20261220
+    },
+    {
+      "arm_id": "noise_0.001",
+      "perturbation": "white_reflectance_noise",
+      "level": 0.001,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.3092351541192717,
+        "rmse": 0.4267323178369702,
+        "bias": 0.0072231496386996556,
+        "r2": 0.7758883074542753,
+        "spearman": 0.9160470073243302
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.45221218366270066,
+        "rmse": 0.5650635324488943,
+        "bias": 0.005069290432289004,
+        "r2": 0.6070403064714245,
+        "spearman": 0.9036228255893795
+      },
+      "delta_rmse": -0.1383312146119241,
+      "delta_mae": -0.14297702954342895,
+      "delta_rmse_ci95": [
+        -0.17137624821499794,
+        -0.1062198736600709
+      ],
+      "delta_mae_ci95": [
+        -0.17142248573393803,
+        -0.11596802328416889
+      ],
+      "bootstrap_seed": 20261221
+    },
+    {
+      "arm_id": "noise_0.003",
+      "perturbation": "white_reflectance_noise",
+      "level": 0.003,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.3258785567276885,
+        "rmse": 0.44002455278992025,
+        "bias": 0.02435089578976763,
+        "r2": 0.7617092047468152,
+        "spearman": 0.9004448958571755
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4532930942432082,
+        "rmse": 0.5652514182115866,
+        "bias": 0.007599398903674306,
+        "r2": 0.6067789418562359,
+        "spearman": 0.902628604943923
+      },
+      "delta_rmse": -0.1252268654216664,
+      "delta_mae": -0.12741453751551968,
+      "delta_rmse_ci95": [
+        -0.1589776163223323,
+        -0.0904365778953151
+      ],
+      "delta_mae_ci95": [
+        -0.1568978724242759,
+        -0.09838025576256339
+      ],
+      "bootstrap_seed": 20261222
+    },
+    {
+      "arm_id": "noise_0.005",
+      "perturbation": "white_reflectance_noise",
+      "level": 0.005,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.355266410138783,
+        "rmse": 0.5127328085711156,
+        "bias": 0.0406700034179431,
+        "r2": 0.6764542780066582,
+        "spearman": 0.8671649691004805
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4588308041073754,
+        "rmse": 0.5731719192800799,
+        "bias": 0.007570426153828122,
+        "r2": 0.5956818317990633,
+        "spearman": 0.9016973277637902
+      },
+      "delta_rmse": -0.06043911070896435,
+      "delta_mae": -0.1035643939685924,
+      "delta_rmse_ci95": [
+        -0.11657301123319146,
+        -0.0010020277641116248
+      ],
+      "delta_mae_ci95": [
+        -0.1394753802350185,
+        -0.06831541624943951
+      ],
+      "bootstrap_seed": 20261223
+    },
+    {
+      "arm_id": "geometry_shift",
+      "perturbation": "geometry_shift_tts8_tto5_psi25",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.30405090435936244,
+        "rmse": 0.4176746631265425,
+        "bias": 0.023096477806283107,
+        "r2": 0.7853011549427029,
+        "spearman": 0.9294096189059281
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4545674990787866,
+        "rmse": 0.5597247640873317,
+        "bias": 0.039827568540595534,
+        "r2": 0.6144306616871147,
+        "spearman": 0.9178687914854655
+      },
+      "delta_rmse": -0.14205010096078924,
+      "delta_mae": -0.15051659471942413,
+      "delta_rmse_ci95": [
+        -0.17194708234916126,
+        -0.11317263944840678
+      ],
+      "delta_mae_ci95": [
+        -0.17685140330652782,
+        -0.12452787549690303
+      ],
+      "bootstrap_seed": 20261224
+    },
+    {
+      "arm_id": "soil_background_shift",
+      "perturbation": "soil_background_shift",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.29672502455911215,
+        "rmse": 0.4082689197991524,
+        "bias": -0.037120312271988615,
+        "r2": 0.7948620148067529,
+        "spearman": 0.9318873025864041
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4371918976765791,
+        "rmse": 0.5503427467453337,
+        "bias": -0.008606467007636946,
+        "r2": 0.6272480360637747,
+        "spearman": 0.900417715724422
+      },
+      "delta_rmse": -0.14207382694618126,
+      "delta_mae": -0.14046687311746697,
+      "delta_rmse_ci95": [
+        -0.17279443274996595,
+        -0.11264978852418814
+      ],
+      "delta_mae_ci95": [
+        -0.16799839787844342,
+        -0.11314348622457054
+      ],
+      "bootstrap_seed": 20261225
+    },
+    {
+      "arm_id": "leaf_structure_shift",
+      "perturbation": "leaf_structure_shift",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.31782668825540883,
+        "rmse": 0.46572011978178934,
+        "bias": -0.09415220901837737,
+        "r2": 0.7330662748781137,
+        "spearman": 0.9142373826962689
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4540683018747123,
+        "rmse": 0.5853070873917675,
+        "bias": -0.056580319925349794,
+        "r2": 0.5783801862148092,
+        "spearman": 0.8962505722133209
+      },
+      "delta_rmse": -0.11958696760997817,
+      "delta_mae": -0.13624161361930348,
+      "delta_rmse_ci95": [
+        -0.14556170158979237,
+        -0.09518138455819737
+      ],
+      "delta_mae_ci95": [
+        -0.16021943723437554,
+        -0.11225496801923102
+      ],
+      "bootstrap_seed": 20261226
+    },
+    {
+      "arm_id": "cw_lai_correlation_shift",
+      "perturbation": "cw_lai_positive_rank_correlation_shift",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.38130367532806825,
+        "rmse": 0.5613484000091601,
+        "bias": -0.17753149946413113,
+        "r2": 0.7781505620418454,
+        "spearman": 0.9377088578622108
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.5673130665121902,
+        "rmse": 0.7475253868213642,
+        "bias": -0.24407590063829684,
+        "r2": 0.6065901337480665,
+        "spearman": 0.9364800297550925
+      },
+      "delta_rmse": -0.18617698681220407,
+      "delta_mae": -0.1860093911841219,
+      "delta_rmse_ci95": [
+        -0.2178940178446304,
+        -0.15749358089379364
+      ],
+      "delta_mae_ci95": [
+        -0.2153402516280399,
+        -0.15607599117848336
+      ],
+      "bootstrap_seed": 20261227
+    },
+    {
+      "arm_id": "srf_s2b",
+      "perturbation": "official_srf_s2b",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.3073409552640131,
+        "rmse": 0.4243890104160193,
+        "bias": 0.01855142937067313,
+        "r2": 0.7783428704787958,
+        "spearman": 0.9199359121080338
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.4552638594738353,
+        "rmse": 0.5649023791054189,
+        "bias": 0.017036061752337454,
+        "r2": 0.6072644148577759,
+        "spearman": 0.9039339665827419
+      },
+      "delta_rmse": -0.14051336868939956,
+      "delta_mae": -0.14792290420982218,
+      "delta_rmse_ci95": [
+        -0.1723599155505315,
+        -0.1079713352916506
+      ],
+      "delta_mae_ci95": [
+        -0.17459971009115932,
+        -0.12255321711329474
+      ],
+      "bootstrap_seed": 20261228
+    },
+    {
+      "arm_id": "srf_s2c",
+      "perturbation": "official_srf_s2c",
+      "level": 1.0,
+      "candidate": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.3168297414115524,
+        "rmse": 0.4244102349705571,
+        "bias": 0.059541196428157715,
+        "r2": 0.7783206988798083,
+        "spearman": 0.9234671835660333
+      },
+      "ndmi": {
+        "n": 256,
+        "n_valid": 256,
+        "n_missing_invalid": 0,
+        "mae": 0.45378189756495474,
+        "rmse": 0.5646203001045905,
+        "bias": 0.012095523015894425,
+        "r2": 0.6076565350060446,
+        "spearman": 0.9040355344472416
+      },
+      "delta_rmse": -0.14021006513403345,
+      "delta_mae": -0.13695215615340234,
+      "delta_rmse_ci95": [
+        -0.17370942461527197,
+        -0.10714323848303604
+      ],
+      "delta_mae_ci95": [
+        -0.1659822262321776,
+        -0.10912521153265653
+      ],
+      "bootstrap_seed": 20261229
+    }
+  ]
+}

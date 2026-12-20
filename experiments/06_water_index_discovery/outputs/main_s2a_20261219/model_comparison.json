@@ -1,0 +1,37 @@
+{
+  "baseline_selected_on_validation": "NDMI_B8A_B11",
+  "baseline_locked_test_metrics": {
+    "n": 512,
+    "mae": 0.4369515630682302,
+    "rmse": 0.5476007213783116,
+    "bias": 0.006834479516496463,
+    "r2": 0.6228393987648786,
+    "spearman": 0.8870358330186195
+  },
+  "symbolic_locked_test_metrics": {
+    "n": 512,
+    "mae": 0.28810411106868417,
+    "rmse": 0.40566103087880717,
+    "bias": -0.011033860844530136,
+    "r2": 0.7930216711327971,
+    "spearman": 0.9290721989047963,
+    "alpha": 0.01,
+    "n_active_terms": 17
+  },
+  "paired_bootstrap": {
+    "definition": "candidate error minus baseline error; negative favours candidate",
+    "n_bootstrap": 2000,
+    "seed": 50042,
+    "delta_rmse_mean": -0.14165763418042088,
+    "delta_rmse_ci95": [
+      -0.16034841963889943,
+      -0.12276956453176857
+    ],
+    "delta_mae_mean": -0.14860262081265735,
+    "delta_mae_ci95": [
+      -0.16694137344881044,
+      -0.13028218542673403
+    ]
+  },
+  "interpretation": "A negative candidate-minus-baseline error difference favours the symbolic candidate. The locked test is not used for model selection."
+}
