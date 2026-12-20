@@ -92,7 +92,7 @@ def run(a):
         if abs(abs(ref.transform.a)-20)>0.05 or abs(abs(ref.transform.e)-20)>0.05:
             raise ValueError(f"B11 analysis grid must be 20 m; got {ref.res}")
         profile=ref.profile.copy()
-        profile.update(count=1,dtype="float32",nodata=-9999.0,compress="deflate",predictor=3)
+        profile.update(driver="GTiff",count=1,dtype="float32",nodata=-9999.0,compress="deflate",predictor=3,tiled=True,blockxsize=256,blockysize=256)
         vrt={}
         for band,ds in src.items():
             vrt[band]=stack.enter_context(WarpedVRT(ds,crs=ref.crs,transform=ref.transform,
