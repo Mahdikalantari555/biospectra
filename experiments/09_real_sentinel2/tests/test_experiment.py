@@ -129,3 +129,51 @@ def test_time_series_reservoir_is_memory_bounded():
         np.arange(1000.)/10,np.random.default_rng(42),limit=100)
     assert len(state["cwc"])==100
     assert len(state["priority"])==100
+
+def test_safe_input_preparation_extracts_band_offsets_and_scl(tmp_path):
+    import json
+    from pathlib import Path
+    script=Path(__file__).resolve().parents[1]/"src"/"prepare_safe_inputs.py"
+    spec4=importlib.util.spec_from_file_location("biospectra_safe_prepare",script)
+    prep=importlib.util.module_from_spec(spec4); spec4.loader.exec_module(prep)
+    safe=tmp_path/"S2A_TEST.SAFE"; safe.mkdir()
+    offsets="".join(f'<BOA_ADD_OFFSET band_id="{i}">-1000</BOA_ADD_OFFSET>' for i in (1,2,3,4,5,6,7,8,11,12))
+    xml=f"""<Level2A>
+      <PRODUCT_URI>S2A_TEST.SAFE</PRODUCT_URI><PRODUCT_START_TIME>2026-01-01T10:00:00Z</PRODUCT_START_TIME>
+      <PROCESSING_BASELINE>05.11</PROCESSING_BASELINE><SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>
+      <QUANTIFICATION_VALUES_LIST><BOA_QUANTIFICATION_VALUE>10000</BOA_QUANTIFICATION_VALUE></QUANTIFICATION_VALUES_LIST>
+      <BOA_ADD_OFFSET_VALUES_LIST>{offsets}</BOA_ADD_OFFSET_VALUES_LIST>
+      <Mean_Sun_Angle><ZENITH_ANGLE>31.5</ZENITH_ANGLE><AZIMUTH_ANGLE>150.0</AZIMUTH_ANGLE></Mean_Sun_Angle>
+    </Level2A>"""
+    (safe/"MTD_MSIL2A.xml").write_text(xml)
+    granule=safe/"GRANULE"/"L2A_T31UFS"; granule.mkdir(parents=True)
+    for band,res in prep.BAND_RESOLUTION.items():
+        (granule/f"T31UFS_{band}_{res}.jp2").write_bytes(b"fixture")
+    (granule/"T31UFS_SCL_20m.jp2").write_bytes(b"scl")
+    out=tmp_path/"prepared"
+    manifest=prep.prepare(safe,out)
+    metadata=json.loads((out/"product_metadata.json").read_text())
+    bands=json.loads((out/"bands.json").read_text())
+    assert metadata["platform"]=="S2A"
+    assert metadata["offsets"]["B2"]==-1000
+    assert metadata["offsets"]["B12"]==-1000
+    assert metadata["mean_sun_zenith_angle"]==31.5
+    assert bands["B2"].endswith("_B2_10m.jp2")
+    assert bands["B11"].endswith("_B11_20m.jp2")
+    assert manifest["scl"].endswith("_SCL_20m.jp2")
+
+def test_safe_metadata_refuses_missing_offsets_for_baseline_4_or_newer(tmp_path):
+    from pathlib import Path
+    script=Path(__file__).resolve().parents[1]/"src"/"prepare_safe_inputs.py"
+    spec5=importlib.util.spec_from_file_location("biospectra_safe_prepare_missing_offsets",script)
+    prep=importlib.util.module_from_spec(spec5); spec5.loader.exec_module(prep)
+    xml=tmp_path/"metadata.xml"
+    xml.write_text("""<Level2A><PRODUCT_URI>S2A_TEST</PRODUCT_URI><PRODUCT_START_TIME>2026-01-01T00:00:00Z</PRODUCT_START_TIME>
+      <PROCESSING_BASELINE>05.00</PROCESSING_BASELINE><SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>
+      <BOA_QUANTIFICATION_VALUE>10000</BOA_QUANTIFICATION_VALUE></Level2A>""")
+    try:
+        prep.parse_metadata(xml)
+    except ValueError as exc:
+        assert "BOA_ADD_OFFSET" in str(exc)
+    else:
+        raise AssertionError("baseline >=04.00 must not silently assume zero BOA offsets")
