@@ -85,20 +85,23 @@ def run(a):
     srf=e.load_srf(a.srf); candidate=E6/"outputs/main_s2a_20261219/symbolic_candidate.json"
     baseline=E6/"outputs/main_s2a_20261219/baseline_benchmark.csv"
     ndmi_cal=load_ndmi_calibration(baseline)
-    rows=[]; term_rows=[]; coeff_rows=[]; failures=[]; models_A=[]
+    rows=[]; term_rows=[]; coeff_rows=[]; failures=[]; models_A=[]; alpha_rows=[]
     # Shared validation and locked test are independent of every training draw.
     _,vy,vr=design(a.n_validation,a.seed+700001,srf)
     _,ty,tr=design(a.n_test,a.seed+700002,srf)
-    _,ry,rr=design(a.n_reference,a.seed+700003,srf)
+    reference_latent,ry,rr=design(a.n_reference,a.seed+700003,srf)
     for i in range(a.replicates):
         seed=a.seed+1009*i
         try:
             _,yy,train=design(a.n_train,seed,srf)
             model=fit(train,yy["cwc_kg_m2"].to_numpy(),vr,vy["cwc_kg_m2"].to_numpy())
             pred,metrics=evaluate(model,ty["cwc_kg_m2"].to_numpy(),tr,ndmi_cal,seed+31)
+            alpha_rows.extend({"panel":"A","replicate":i,**row} for row in model["alpha_sweep"])
+            flat_metrics={**{f"candidate_{k}":v for k,v in metrics["candidate"].items()},
+                **{f"ndmi_{k}":v for k,v in metrics["ndmi_frozen"].items()}}
             rows.append({"panel":"A_fixed_holdouts","replicate":i,"seed":seed,"status":"success",
                 "alpha":model["alpha"],"intercept":model["intercept"],"n_terms":model["n_active_terms"],
-                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics})
+                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics,**flat_metrics})
             models_A.append((i,model))
             for term in model["terms"]:
                 term_rows.append({"panel":"A","replicate":i,"term":term["term"]})
@@ -115,9 +118,12 @@ def run(a):
             _,ty2,test=design(a.n_test,seed+2,srf)
             model=fit(train,yy["cwc_kg_m2"].to_numpy(),val,vy2["cwc_kg_m2"].to_numpy())
             _,metrics=evaluate(model,ty2["cwc_kg_m2"].to_numpy(),test,ndmi_cal,seed+41)
+            alpha_rows.extend({"panel":"B","replicate":i,**row} for row in model["alpha_sweep"])
+            flat_metrics={**{f"candidate_{k}":v for k,v in metrics["candidate"].items()},
+                **{f"ndmi_{k}":v for k,v in metrics["ndmi_frozen"].items()}}
             rows.append({"panel":"B_independent_triplets","replicate":i,"seed":seed,"status":"success",
                 "alpha":model["alpha"],"intercept":model["intercept"],"n_terms":model["n_active_terms"],
-                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics})
+                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics,**flat_metrics})
             for term in model["terms"]:
                 term_rows.append({"panel":"B","replicate":i,"term":term["term"]})
                 coeff_rows.append({"panel":"B","replicate":i,**term})
@@ -134,16 +140,39 @@ def run(a):
             _,ty3,test=design(a.n_test,seed+2,srf,spec)
             model=fit(train,yy["cwc_kg_m2"].to_numpy(),val,vy3["cwc_kg_m2"].to_numpy())
             _,metrics=evaluate(model,ty3["cwc_kg_m2"].to_numpy(),test,ndmi_cal,seed+51)
+            alpha_rows.extend({"panel":"C:"+name,"replicate":0,**row} for row in model["alpha_sweep"])
+            flat_metrics={**{f"candidate_{k}":v for k,v in metrics["candidate"].items()},
+                **{f"ndmi_{k}":v for k,v in metrics["ndmi_frozen"].items()}}
             prior_rows.append({"scenario":name,"seed":seed,"status":"success","rank_correlation_cw_lai":float(latent["cw"].corr(latent["lai"],method="spearman")),
                 "interpretation":"synthetic sensitivity scenario; not an empirical crop prior","alpha":model["alpha"],
-                "intercept":model["intercept"],"n_terms":model["n_active_terms"],**metrics})
+                "intercept":model["intercept"],"n_terms":model["n_active_terms"],**metrics,**flat_metrics})
             for term in model["terms"]:
                 term_rows.append({"panel":"C:"+name,"replicate":0,"term":term["term"]})
                 coeff_rows.append({"panel":"C:"+name,"replicate":0,**term})
         except Exception as ex:
             failures.append({"panel":"C:"+name,"replicate":0,"seed":seed,"error":f"{type(ex).__name__}: {ex}"})
             prior_rows.append({"scenario":name,"seed":seed,"status":"failed","error":str(ex)})
-    pd.DataFrame(rows).to_csv(out/"replicate_metrics.csv",index=False)
+    results=pd.DataFrame(rows)
+    results.to_csv(out/"replicate_metrics.csv",index=False)
+    pd.DataFrame(alpha_rows).to_csv(out/"alpha_sweep.csv",index=False)
+    # Summarize between-design variability separately from within-run paired bootstrap CIs.
+    stability=[]
+    metric_columns=("candidate_rmse","ndmi_rmse","delta_rmse","candidate_mae","ndmi_mae","delta_mae","candidate_bias","ndmi_bias","alpha","intercept","n_terms","expression_complexity")
+    for panel,group in results[results.get("status")=="success"].groupby("panel"):
+        for metric in metric_columns:
+            values=pd.to_numeric(group[metric],errors="coerce").dropna().to_numpy(float)
+            if not len(values): continue
+            stability.append({"panel":panel,"metric":metric,"n_success":len(values),
+                "median":float(np.median(values)),"q25":float(np.quantile(values,.25)),
+                "q75":float(np.quantile(values,.75)),"q025":float(np.quantile(values,.025)),
+                "q975":float(np.quantile(values,.975))})
+        deltas=pd.to_numeric(group["delta_rmse"],errors="coerce").dropna()
+        ci_excludes=[(v[0]>0 or v[1]<0) for v in group["delta_rmse_ci95"] if isinstance(v,(list,tuple)) and len(v)==2]
+        stability.append({"panel":panel,"metric":"candidate_rmse_win_frequency","n_success":len(deltas),
+            "median":np.nan,"q25":np.nan,"q75":np.nan,"q025":np.nan,"q975":np.nan,
+            "win_frequency":float((deltas<0).mean()),
+            "paired_bootstrap_ci_excludes_zero_frequency":float(np.mean(ci_excludes)) if ci_excludes else np.nan})
+    pd.DataFrame(stability).to_csv(out/"performance_stability.csv",index=False)
     replicate_counts={"A":sum(r.get("panel")=="A_fixed_holdouts" and r.get("status")=="success" for r in rows),
                       "B":sum(r.get("panel")=="B_independent_triplets" and r.get("status")=="success" for r in rows)}
     for name in SCENARIOS: replicate_counts["C:"+name]=1
@@ -162,9 +191,36 @@ def run(a):
                 agree.append({"replicate_i":i,"replicate_j":j,
                     "prediction_rmse":float(np.sqrt(np.mean((pi-pj)**2))),
                     "prediction_correlation":float(np.corrcoef(pi,pj)[0,1]),
+                    "prediction_spearman":float(pd.Series(pi).corr(pd.Series(pj),method="spearman")),
                     "reference_n":len(pi)})
         pd.DataFrame(agree).to_csv(out/"prediction_agreement.csv",index=False)
-    else: pd.DataFrame().to_csv(out/"prediction_agreement.csv",index=False)
+        pred_matrix=np.vstack([p for _,p in reference_preds])
+        spread=np.std(pred_matrix,axis=0)
+        strata=[]
+        for variable,values in (("CWC_kg_m2",ry["cwc_kg_m2"].to_numpy()),("LAI",reference_latent["lai"].to_numpy())):
+            edges=np.unique(np.quantile(values,[0,.25,.5,.75,1]))
+            for k in range(len(edges)-1):
+                mask=(values>=edges[k])&(values<edges[k+1] if k<len(edges)-2 else values<=edges[k+1])
+                if mask.any():
+                    strata.append({"stratum_variable":variable,"stratum":k,"lower":float(edges[k]),
+                        "upper":float(edges[k+1]),"n":int(mask.sum()),
+                        "mean_prediction_sd_kg_m2":float(np.mean(spread[mask])),
+                        "median_prediction_sd_kg_m2":float(np.median(spread[mask]))})
+        pd.DataFrame(strata).to_csv(out/"prediction_spread_by_stratum.csv",index=False)
+        feat,_=e._feature_matrix(e.build_indices(rr),rr)
+        active=sorted({t["term"] for _,m in models_A for t in m["terms"] if t["term"] in feat.columns})
+        corr=feat[active].corr() if active else pd.DataFrame()
+        pairs=[]
+        for i,left in enumerate(active):
+            for right in active[i+1:]:
+                value=float(corr.loc[left,right])
+                pairs.append({"term_a":left,"term_b":right,"pearson_r":value,"abs_r":abs(value),
+                    "collinearity_flag_abs_r_ge_0_95":abs(value)>=.95})
+        pd.DataFrame(pairs).to_csv(out/"term_collinearity.csv",index=False)
+    else:
+        pd.DataFrame().to_csv(out/"prediction_agreement.csv",index=False)
+        pd.DataFrame().to_csv(out/"prediction_spread_by_stratum.csv",index=False)
+        pd.DataFrame().to_csv(out/"term_collinearity.csv",index=False)
     if failures: pd.DataFrame(failures).to_csv(out/"failed_replicates.csv",index=False)
     else: pd.DataFrame(columns=["panel","replicate","seed","error"]).to_csv(out/"failed_replicates.csv",index=False)
     summary={"experiment":"07_stability","status":"synthetic_execution","seed":a.seed,

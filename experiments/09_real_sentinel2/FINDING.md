@@ -1,9 +1,9 @@
 # Experiment 09 — Finding
 
-**Status: implemented; no scene inventory or execution has been performed in this environment.**
+**Status: implementation and synthetic integration test complete; real-scene inventory and execution pending.**
 
-Question: can the frozen Experiment 06 candidate and Experiment 08 abstention detector be applied reproducibly to Sentinel-2 L2A BOA scenes?
+The pipeline reads Sentinel-2 L2A BOA rasters in the locked band order, uses native B11 20 m as the analysis grid, applies band-specific BOA offsets and quantification once, aligns reflectance bands once, and optionally applies SCL cloud/shadow/snow/saturation masking with a halo-aware cloud-edge buffer. It applies the frozen Experiment 06 candidate and hash-matched Experiment 08 kNN bundle, emitting CWC, NDMI, domain score, accepted mask and reason-code rasters.
 
-The B11 native 20 m grid is authoritative; 10 m and other-resolution inputs are warped once to this grid. Reflectance formula: (DN + band-specific BOA_ADD_OFFSET) / QUANTIFICATION_VALUE. Optional SCL masks no-data, saturated/defective, cloud shadow, cloud, cirrus and snow classes. Reason codes distinguish invalid input, SCL mask and OOD abstention.
+A synthetic raster integration test checks the 20 m output grid, SCL masking and cloud-edge buffer. A separate multi-scene summarizer produces scene QA, optional GeoJSON zone summaries and date-sorted temporal first differences; it supports bare-soil, non-crop, post-harvest and sparse-canopy negative-control zones.
 
-No ground-truth CWC is available or assumed. Results can support technical transfer and plausibility only, not accuracy, crop-specific calibration or physiological stress. Candidate was discovered with S2A SRF; S2B/S2C transfer is exploratory. Viewing geometry is not corrected by this pipeline and must be recorded as a limitation.
+No real local scene inventory has been performed in this execution environment. No ground-truth CWC is available or assumed. Therefore there is no accuracy, crop-specific calibration or physiological stress claim. S2B/S2C transfer is exploratory because the frozen candidate was discovered with S2A SRF. Viewing geometry is recorded but not corrected. Negative-control CWC is a model response, not truth.
