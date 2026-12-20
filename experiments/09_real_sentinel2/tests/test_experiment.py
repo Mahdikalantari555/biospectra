@@ -55,10 +55,19 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         "nodata":0}
     for band in s.BANDS:
         path=tmp_path/f"{band}.tif"
-        data=np.full((32,32),2000,dtype=np.uint16)
-        if band=="B2": data[5,5]=0  # Sentinel-2 L2A DN=0 is NO_DATA.
-        with rasterio.open(path,"w",**profile) as dst:
-            dst.write(data,1)
+        if band=="B2":
+            # 10 m source with a zero-DN patch. Bilinear warping to 20 m must
+            # treat zero as nodata before interpolation, not blend it into
+            # apparently valid destination reflectance.
+            b2_profile={**profile,"height":64,"width":64,"transform":from_origin(500000,5700000,10,10)}
+            data=np.full((64,64),2000,dtype=np.uint16)
+            data[8:16,8:16]=0
+            with rasterio.open(path,"w",**b2_profile) as dst:
+                dst.write(data,1)
+        else:
+            data=np.full((32,32),2000,dtype=np.uint16)
+            with rasterio.open(path,"w",**profile) as dst:
+                dst.write(data,1)
         bands[band]=path
     scl_path=tmp_path/"SCL.tif"; scl=np.full((32,32),4,dtype=np.uint8); scl[16,16]=9
     scl_profile={**profile,"dtype":"uint8"}
@@ -80,7 +89,7 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         reason=ds.read(1)
         assert reason[16,16]==s.REASON["scl_cloud_shadow_snow"]
         assert reason[16,17]==s.REASON["cloud_edge_buffer"]
-        assert reason[5,5]==s.REASON["invalid_or_nodata"]
+        assert reason[5,5]==s.REASON["invalid_or_nodata"]  # includes the resampled 10 m DN=0 patch
         assert ds.crs.to_string()=="EPSG:32631"
         assert ds.driver=="GTiff"
     with rasterio.open(out/"accepted.tif") as ds:
