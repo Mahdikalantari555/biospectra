@@ -95,9 +95,15 @@ def run(a):
         profile.update(driver="GTiff",count=1,dtype="float32",nodata=-9999.0,compress="deflate",predictor=3,tiled=True,blockxsize=256,blockysize=256)
         vrt={}
         for band,ds in src.items():
+            # Sentinel-2 L2A reserves DN=0 for NO_DATA. Set this explicitly
+            # before interpolation: checking for zero only after warping lets
+            # bilinear resampling blend zero-valued source pixels into valid
+            # reflectance and hides contaminated destination pixels.
+            if ds.nodata not in (None, 0, 0.0):
+                raise ValueError(f"{band}: unexpected source nodata {ds.nodata}; Sentinel-2 L2A DN=0 must be the sole nodata value")
             vrt[band]=stack.enter_context(WarpedVRT(ds,crs=ref.crs,transform=ref.transform,
                 width=ref.width,height=ref.height,resampling=Resampling.bilinear,
-                src_nodata=ds.nodata,nodata=np.nan,dtype="float32"))
+                src_nodata=0,nodata=np.nan,dtype="float32"))
         sv=None
         if a.scl:
             scl_src=stack.enter_context(rasterio.open(a.scl))
