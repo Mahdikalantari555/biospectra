@@ -125,6 +125,6 @@
 - [x] Experiment 08 GitHub Actions CPU smoke: n=16 training and validation; 1.00 s on Ubuntu 26.04/Python 3.11.18. The resulting thresholds are tiny-smoke diagnostics only, not production thresholds.
 - [x] Experiment 09 synthetic GeoTIFF integration: 32×32 pixels on a 20 m EPSG:32631 grid; verifies SCL cloud masking, one-pixel cloud-edge buffer, DN=0 no-data rejection, accepted mask and raster CRS. Synthetic fixture only.
 - [x] Experiment 09 SAFE input preparation: standard zero-padded band filenames, metadata/offset extraction, mean sun and per-band viewing-angle provenance, and explicit refusal to assume zero offsets for PB >=04.00 when the offset list is absent.
-- [x] Latest GitHub Actions suite passed on commit 0da3f48: 15 passed, 7 upstream Rasterio PendingDeprecationWarnings in 4.38 s; CPU smoke pilots and required artifact assertions passed.
+- [x] Latest GitHub Actions suite passed on commit 98b83bf: 16 passed, 7 upstream Rasterio PendingDeprecationWarnings in 5.20 s; CPU smoke pilots and required artifact assertions passed, including successful-scenario denominators for Panel C term inclusion.
 - [ ] Mandatory local Fedora micromamba geo test suite and CPU pilots remain NOT RUN because this agent session has no access to the user's local environment.
 - [ ] No real SAFE inventory, real-scene execution, or ground-truth CWC validation has occurred. These remain separate from software readiness.
