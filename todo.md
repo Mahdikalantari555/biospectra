@@ -101,32 +101,17 @@
 
 **Implementation caveats:** symbolic search is sparse regression over a finite interpretable feature grammar (not unrestricted GP); SRF audit checks structure and hashes but relies on repository ESA v5 provenance; no Landsat pipeline or full temporal validation is implemented.
 
-## Experiments 07–09 — implementation roadmap (2026-12-20)
+## Experiments 07–09 — current implementation and verification status
 
-- [x] **07 — Stability implementation committed:** Panels A/B/C runner, independent-design logic, coefficient/term/prediction outputs and synthetic scenario reporting added under `experiments/07_stability/`. Status: implementation present; tests and local pilot pending. Do not treat synthetic sensitivity scenarios as empirical crop priors.
-- [x] **08 — Applicability implementation committed:** independent synthetic challenge generation, standardized kNN spectral-domain detector, validation-only threshold, per-sample reason codes and coverage-risk output added under `experiments/08_applicability_domain/`. Status: implementation present; tests and local pilot pending.
-- [x] **09 — Real Sentinel-2 pipeline implementation committed:** B11-native 20 m raster alignment, band-specific L2A BOA offsets/quantification, optional SCL masking, frozen candidate + Experiment 08 detector, CWC/domain/NDMI/reason GeoTIFFs and scene manifest added under `experiments/09_real_sentinel2/`. Status: implementation present; no local scene inventory or execution has occurred; no ground truth or accuracy claims.
-- [x] Initial software implementation delivered for 07–09; focused tests and CI workflow added. **NOT RUN locally:** mandatory `micromamba geo` tests, CPU pilots, full synthetic experiments and real-scene inventory. Review/fix any CI or local failures before marking ready-for-run. Full scientific gates remain those in `docs/experiments_07_10_implementation_plan.md`.
+- [x] **07 Stability implementation:** Panels A/B/C, frozen Experiment 06 NDMI comparison, repeated-seed and independent-triplet designs, synthetic prior sensitivity, failed-run retention, coefficient/term/prediction diagnostics and plots.
+- [x] **08 Applicability implementation:** independent latent oracle, kNN deployable spectral detector, IsolationForest comparator, validation-only thresholds, challenge diagnostics, coverage-risk analysis and frozen hash-checked detector bundle.
+- [x] **09 Sentinel-2 implementation:** SAFE metadata preparation, L2A BOA offsets/scaling, B11-native 20 m processing, cloud/SCL QA, frozen candidate and detector inference, CWC/NDMI/domain/reason rasters, and multi-scene/zone summaries.
+- [x] GitHub Actions on commit `1afe37a`: 16 tests passed; 7 upstream Rasterio PendingDeprecationWarnings. Synthetic CPU smoke only: Exp07 9.79 s / 365,136 KB peak RSS; Exp08 2.13 s. This does not constitute a full scientific run.
+- [x] Static review found and fixed an Exp09 resampling defect: L2A DN=0 was only rejected after warping, allowing bilinear interpolation to blend no-data values into valid reflectance when source nodata metadata was absent. DN=0 is now configured as source nodata before interpolation; unsupported nonzero nodata metadata is rejected. Regression fixture now includes 10 m B2 warped to the 20 m B11 grid.
+- [ ] Verify the DN=0 resampling regression and full suite on GitHub Actions after commits `56ad2a4` and `01c5869`; pending at the time of this update.
+- [ ] Run mandatory Fedora `micromamba geo` tests and CPU pilots; record actual local runtime/RSS. This agent session has no access to the workstation.
+- [ ] Run the full pre-registered Experiment 07 design (20 replicates each for Panels A and B) and full Experiment 08 challenge design (n=512); review results before making stability or applicability claims.
+- [ ] Inventory local Sentinel-2 SAFE products, then run a small real-scene pilot and multi-date diagnostics. No real-scene inventory or real-scene processing has occurred in this session.
+- [ ] No independent measured CWC reference data are available here. Experiment 09 can support technical transfer/plausibility only, not absolute accuracy, crop-specific calibration or physiological stress claims.
 
-## Experiments 07–09 — implementation and verification status
-
-- [x] **07 Stability implementation:** Panels A/B/C, frozen Experiment 06 NDMI comparison, repeated-seed and independent-triplet designs, Cw–LAI sensitivity, failed-run retention, alpha/convergence records, term inclusion and coefficient sign/magnitude summaries, performance distributions, paired bootstrap intervals, prediction agreement/spread and collinearity diagnostics.
-- [x] **08 Applicability implementation:** independent latent-parameter oracle, kNN and IsolationForest spectral detectors, validation-only thresholds, parameter/joint extrapolation and spectral corruption challenges, false acceptance/rejection, coverage-risk diagnostics and frozen hash-checked kNN bundle.
-- [x] **09 Sentinel-2 implementation:** L2A BOA scaling/offsets, B11-native 20 m alignment, source nodata handling, SCL QA and halo-aware cloud-edge buffering, frozen candidate/detector inference, CWC/NDMI/domain/reason/accepted rasters, input/SRF provenance and geometry metadata.
-- [x] **09 multi-scene diagnostics:** scene summaries, optional GeoJSON zone summaries, negative-control classes and date-sorted temporal differences without interpolation.
-- [x] Focused GitHub Actions tests and synthetic CPU smoke pilots passed on Linux/Python 3.11.18. Synthetic end-to-end Sentinel-2 raster integration test added.
-- [ ] Run full local test suite and CPU pilots in the required Fedora `micromamba geo` environment; record wall time and peak RSS. CI is not a substitute for this local environment.
-- [ ] Inventory local Sentinel-2 L2A scenes, choose a small scene/time-series subset, and run Experiment 09. No scene availability is assumed and no ground-truth CWC is available.
-- [ ] Review all outputs and scientific decision gates before treating any experiment as ready for research interpretation.
-
-## Experiments 07–09 — latest verification update (2026-12-20)
-
-- [x] Experiment 07 GitHub Actions CPU smoke: 1 successful Panel A, 1 successful Panel B, and 5 successful Panel C sensitivity scenarios; n=32 train, n=16 validation/test/reference; 0 failures; 9.79 s wall time; 365,136 KB peak RSS on Ubuntu 26.04/Python 3.11.18. Synthetic software check only.
-- [x] Experiment 08 GitHub Actions CPU smoke: n=16 training and validation; 2.13 s on Ubuntu 26.04/Python 3.11.18. The resulting thresholds are tiny-smoke diagnostics only, not production thresholds.
-- [x] Experiment 09 synthetic GeoTIFF integration: 32×32 pixels on a 20 m EPSG:32631 grid; verifies SCL cloud masking, one-pixel cloud-edge buffer, DN=0 no-data rejection, accepted mask and raster CRS. Synthetic fixture only.
-- [x] Experiment 09 SAFE input preparation: standard zero-padded band filenames, metadata/offset extraction, mean sun and per-band viewing-angle provenance, and explicit refusal to assume zero offsets for PB >=04.00 when the offset list is absent.
-- [x] Latest GitHub Actions suite passed on commit 39640d0: 16 passed, 7 upstream Rasterio PendingDeprecationWarnings in 6.32 s; CPU smoke pilots passed, all four Experiment 07/08 plots were asserted, the Experiment 09 temporal plot was covered, and exclusive QA reason counts were tested.
-- [ ] Mandatory local Fedora micromamba geo test suite and CPU pilots remain NOT RUN because this agent session has no access to the user's local environment.
-- [ ] No real SAFE inventory, real-scene execution, or ground-truth CWC validation has occurred. These remain separate from software readiness.
-
-- [x] Diagnostic visualizations added: Experiment 07 performance/term-inclusion plots (including Panel C), Experiment 08 score-distribution and coverage-risk plots, and Experiment 09 temporal zone plot when matplotlib is available. CI verification of these new plots is pending.
+**Execution-state rule:** Experiments 07–09 are implemented; synthetic CI smoke/integration checks are executed; full scientific experiments, local workstation runs and real satellite transfer remain pending. See each experiment's `FINDING.md` and README for exact commands and limitations.

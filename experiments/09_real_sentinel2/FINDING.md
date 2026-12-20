@@ -9,3 +9,8 @@ The SAFE input preparation tool discovers standard zero-padded band filenames, e
 The multi-scene summarizer is windowed to bound memory, produces scene QA and optional GeoJSON zone summaries, and computes date-sorted temporal first differences without interpolation. Large-zone quantiles use a bounded random-priority reservoir; exact quantiles are retained below its capacity. It supports bare-soil, non-crop, post-harvest and sparse-canopy negative-control zones.
 
 No real local scene inventory has been performed in this execution environment. No ground-truth CWC is available or assumed. Therefore there is no accuracy, crop-specific calibration or physiological stress claim. S2B/S2C transfer is exploratory because the frozen candidate was discovered with S2A SRF. Viewing geometry is recorded but not corrected. Negative-control CWC is a model response, not truth.
+
+
+## Post-implementation QA correction
+
+Static review identified that rejecting DN=0 only after WarpedVRT interpolation was insufficient: when source rasters omitted nodata metadata, bilinear resampling could blend reserved zero-DN samples into apparently valid reflectance. The warp now explicitly uses source nodata=0 before interpolation and rejects source rasters that declare a conflicting nonzero nodata value. A regression integration fixture uses 10 m B2 data with a zero-DN patch warped to the 20 m B11 grid. This correction is code-reviewed but its new CI run is pending; it does not change the frozen Experiment 06 candidate or scientific protocol.
