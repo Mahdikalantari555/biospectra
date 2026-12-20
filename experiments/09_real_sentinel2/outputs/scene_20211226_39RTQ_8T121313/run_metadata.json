@@ -1,0 +1,131 @@
+{
+  "experiment": "09_real_sentinel2",
+  "status": "real_satellite_transfer_no_ground_truth",
+  "metadata": {
+    "product_id": "S2B_MSIL2A_20211226T073229_R049_T39RTQ_20230128T121313",
+    "sensing_time": "2021-12-26T07:32:29.024000Z",
+    "platform": "S2B",
+    "processing_baseline": "04.00",
+    "quantification_value": 10000,
+    "offsets": {
+      "B2": 0.0,
+      "B3": 0.0,
+      "B4": 0.0,
+      "B5": 0.0,
+      "B6": 0.0,
+      "B7": 0.0,
+      "B8": 0.0,
+      "B8A": 0.0,
+      "B11": 0.0,
+      "B12": 0.0
+    },
+    "mean_sun_zenith_angle": 56.7006819178861,
+    "mean_sun_azimuth_angle": 161.887813391279
+  },
+  "geometry_provenance": {
+    "mean_sun_zenith_angle": 56.7006819178861,
+    "mean_sun_azimuth_angle": 161.887813391279
+  },
+  "geometry_correction_applied": false,
+  "band_order": [
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B8",
+    "B8A",
+    "B11",
+    "B12"
+  ],
+  "analysis_grid": {
+    "reference_band": "B11",
+    "crs": "EPSG:32639",
+    "transform": [
+      20.0,
+      0.0,
+      233062.8546325174,
+      0.0,
+      -20.0,
+      3443247.5766905327,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "width": 733,
+    "height": 735,
+    "resolution_m": 20
+  },
+  "resampling": {
+    "reflectance": "bilinear once to B11 grid",
+    "SCL": "nearest neighbour",
+    "cloud_edge_buffer_pixels": 2
+  },
+  "scaling": "BOA reflectance=(DN+BOA_ADD_OFFSET)/QUANTIFICATION_VALUE",
+  "srf": {
+    "path": "experiments/shared/sentinel2_srf_v5/srf_v5_s2b_msi.csv",
+    "sha256": "e9a73c4f6edae597008c87e12c43f729d41663d94317f93db73befa554e2f24a",
+    "detector_training_sha256": "6bbac6577272b5462e72f42305f15cec904d3d6bba8646d2c4dfada9f92faca0",
+    "platform": "S2B",
+    "candidate_discovery_platform": "S2A"
+  },
+  "candidate_sha256": "3169ed4d7d93ea8f046a8556811b23a4a08abf87dc28ac7e97c465b1a22f8626",
+  "baseline_sha256": "b238de744776ea861c4868af51c549dbfa70bb6122346b9c02273d9781935c9e",
+  "detector_sha256": "97a9c0ee254da8dfb998dfc156a873714665a50d175722c762edd0635abd5fc0",
+  "detector_threshold": 5.981049004966843,
+  "input_files": {
+    "B2": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/blue.tif",
+    "B3": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/green.tif",
+    "B4": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/red.tif",
+    "B5": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/rededge05.tif",
+    "B6": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/rededge06.tif",
+    "B7": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/rededge07.tif",
+    "B8": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/nir08.tif",
+    "B8A": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/nir08a.tif",
+    "B11": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/swir16.tif",
+    "B12": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/swir22.tif",
+    "SCL": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20211226_39RTQ_8T121313/scl.tif"
+  },
+  "input_sha256": {
+    "B2": "c7f18648dd24319651df5abc4870f2292c148489986ee18f172a4c3a9a30e62c",
+    "B3": "8f446ee9ee5689a1b581440875cc098a8901f2e08cc2c4773f92820c933d5f4d",
+    "B4": "48fb664dbaa32a0d18922c4b5d20047b016b70193c0a1757f0aa2cfecc0cf518",
+    "B5": "349c6239bf547e20ff100e7882cd3702dbd04342bc46553f0bc9d641b47d3a7d",
+    "B6": "5035b6dad4ebb0ac96781e35350be162e4cede12507f537068e58ec95edc417e",
+    "B7": "1deecbaf690635149a4652aba1882fae7e0d8b39cc23f40ccffbd4c8362b9947",
+    "B8": "0ea344d517343da49d22a52667fc72e7b6e187320f76016de3c07ed0cbd409e7",
+    "B8A": "e003326e2f5dbec4ea843f25a9dcfcdcf1ab5fac0b25b048bae79cf535856baa",
+    "B11": "6cdfb2d8cf12c0f00bf143c9731951aadda4b49274d6daf3cc82bf72bd731dba",
+    "B12": "0ae50744f17e8e7f4cfc099bddcb0c86cbfe35adfc38fc99bcce46d4462c6861",
+    "SCL": "de9d4b8d522584516744b6d0f1c3433ccc14e81c1fc70b8e35d8ff4d155811a8"
+  },
+  "reason_codes": {
+    "accepted": 0,
+    "invalid_or_nodata": 1,
+    "scl_cloud_shadow_snow": 2,
+    "cloud_edge_buffer": 3,
+    "ood_abstention": 4
+  },
+  "counts": {
+    "pixels": 538755,
+    "accepted": 513981,
+    "invalid_or_nodata": 0,
+    "scl_masked": 0,
+    "cloud_edge_buffered": 0,
+    "ood_abstained": 24774
+  },
+  "accepted_fraction": 0.9540162040259487,
+  "accepted_cwc_min_kg_m2": -0.4619652135448056,
+  "accepted_cwc_max_kg_m2": 2.5604478595158966,
+  "scl_available": true,
+  "elapsed_seconds": 5.620128722999652,
+  "limitations": [
+    "No CWC ground truth: no accuracy or crop-specific calibration claim.",
+    "Without SCL, cloud/shadow/snow QA is incomplete.",
+    "No pixel-level viewing-angle correction; supplied geometry is provenance only.",
+    "S2B/S2C use platform SRF provenance but the frozen candidate was discovered with S2A; transfer remains exploratory.",
+    "No stem/sheath water; output represents frozen green-leaf canopy CWC model only.",
+    "Negative or otherwise implausible predictions are not silently clipped; inspect the output range."
+  ]
+}
