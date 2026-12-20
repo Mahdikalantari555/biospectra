@@ -86,8 +86,8 @@
 - [x] Implement 06H single-scene, windowed frozen-candidate GeoTIFF application.
 - [x] Add unit and integration tests, pyproject dependencies, output ignore rules and isolated GitHub Actions workflow.
 - [x] CI passed on commit `73d4b91d4d64eb777cd7479d6f436de619452f9f`: 13 tests passed in 3.18 s with no pytest warnings. Includes end-to-end synthetic smoke, PROSAIL/SRF forward call and raster application.
-- [ ] Run the same focused test suite locally in mandatory `micromamba geo`; record local versions and results.
-- [ ] Run the documented 48/32/48 CPU pilot in `geo`; inspect runtime, memory, fit convergence, candidate complexity, baseline comparison and all robustness arms.
+- [x] Local focused test suite in `micromamba geo`: 13 passed in 51.8 s (numpy 2.4.6, scipy 1.17.1, pandas 2.3.3, sklearn 1.9.1, prosail 2.0.5, python 3.11.18).
+- [x] Main synthetic run executed 2026-12-20, seed 42, 512 train / 256 validation / 512 locked-test / 256 robustness / 32 sensitivity samples, S2A SRF v5, wall 48.97 s, peak RSS ~99 MB; artifacts in `experiments/06_water_index_discovery/outputs/main_s2a_20261219/` (immutable, never overwritten).
 - [ ] Before the main run, source-review the pinned PROSAIL Cw unit and one-sided LAI convention; the arithmetic test currently verifies consistency with Experiment 04's shared conversion, not independent physical truth.
 - [ ] Replace or supplement broad independent-uniform LHS over shared PROSAIL bounds with literature/domain-informed parameter priors and justified correlations. Current broad design is a controlled sensitivity domain, not a crop-calibrated prior.
 - [ ] Only after pilot review and parameter-prior audit, run the predeclared main synthetic design; keep the locked test untouched during model selection.

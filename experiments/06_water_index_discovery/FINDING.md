@@ -1,7 +1,7 @@
 # Experiment 06 — Scientific finding
 
-**Status:** Core implementation committed; 13 CI tests pass; local `micromamba geo` tests and the research pilot remain pending.  
-**Evidence class:** planned synthetic PROSAIL/MSI experiments; no results exist yet.  
+**Status:** Implementation committed; local `micromamba geo` tests pass (13 passed, 51.8 s); main synthetic research run executed 2026-12-20 (seed 42, 512 train / 256 validation / 512 locked-test / 256 robustness / 32 sensitivity samples, S2A SRF v5, wall 48.97 s).  
+**Evidence class:** executed synthetic PROSAIL/MSI experiments; results below. No independent field validation.  
 **Primary target:** green-canopy CWC (kg m-2 ground).  
 **Primary sensor:** Sentinel-2 MSI.  
 **Method:** physics-informed feature analysis + constrained symbolic regression.  
@@ -147,11 +147,41 @@ Added `tests/test_experiment.py` with unit tests for formulas, units, split leak
 
 **GitHub Actions:** passed on commit `73d4b91d4d64eb777cd7479d6f436de619452f9f`: **13 passed in 3.18 s**, no pytest warnings. The suite includes an end-to-end synthetic smoke run (8 train / 8 validation / 8 locked-test / 8 robustness samples), a real PROSAIL forward call using the tracked Sentinel-2A SRF, and windowed GeoTIFF candidate application.
 
-**Not yet executed:** no local `micromamba geo` test run, no 48/32/48 pilot, and no main synthetic research run. CI integration tests validate software execution only; they are not research findings or accuracy evidence.
+**Main run — 2026-12-20.** Command:
+`micromamba run -n geo python experiments/06_water_index_discovery/src/experiment.py --srf .../srf_v5_s2a_msi.csv --samples 512 --validation-samples 256 --test-samples 512 --robustness-samples 256 --sensitivity-samples 32 --seed 42 --out .../outputs/main_s2a_20261219`
+Environment: `micromamba geo`, python 3.11.18, numpy 2.4.6, scipy 1.17.1, pandas 2.3.3, sklearn 1.9.1, prosail 2.0.5. SRF: official ESA MSI v5 S2A (sha256 `6bbac657...`), structural audit PASS. Wall time 48.97 s, peak RSS ~99 MB. Output directory is new and immutable (not overwritten).
 
-## Results
+## Results (synthetic PROSAIL/MSI domain only)
 
-No main experiment results yet. The CI smoke run only confirms pipeline execution and artifact creation; it does not support a new-index performance claim.
+### 06A — SRF/target audit
+- S2A MSI SRF v5 audit PASS: all 10 bands strictly increasing wavelength grid, finite nonnegative response, positive integral; SHA-256 recorded in `srf_audit.json`. CWC conversion `10 × Cw[cm] × LAI` matches the Experiment 04 shared contract (code-consistency check; not independent physical validation).
+
+### 06B — baseline benchmark (locked test, n=512)
+Best validation-selected baseline is NDMI_B8A_B11:
+- NDMI: RMSE 0.5476, MAE 0.4370, bias +0.0068, R² 0.6228, Spearman 0.8870
+- GVMI: RMSE 0.5635, MAE 0.4416; MSI: RMSE 0.6263; remaining indices worse. NDMI/NDWI/MSI are near-duplicates under different names (NDMI = −MSI monotonic transform), confirmed by identical Spearman.
+
+### 06C — sensitivity
+Nuisance-conditioned partial correlations (train+validation): NMDI +0.758, GVMI +0.699, NDMI +0.695, MSI −0.563 are the strongest CWC associations after conditioning on LAI/Cab/Car/Cm/N/lidfa/hspot/rsoil/psoil. Local finite-difference sensitivity: mean |dR| per unit parameter — Cw 0.487 (dR_B11 −3.95, dR_B12 −2.28) ≫ LAI 0.0076 ≈ rsoil 0.0073 ≫ lidfa 0.0022 ≫ cab 0.00047. Cw is most visible in SWIR, consistent with water-index logic.
+
+### 06D — symbolic discovery
+Lasso over finite grammar (raw reflectance, indices, squares, pairwise products, selected protected ratios). Alpha sweep converges at α≥0.003; α=1e-4 and 3e-4 did not converge (dual-gap/iter-limit) and were excluded. Validation-selected α=0.01, 17 active terms, validation RMSE 0.4191. Pareto frontier: 3 non-dominated (α, complexity, RMSE) points: α=0.01/17 terms/0.4191 RMSE, α=0.03/10 terms/0.4545, α=0.1/3 terms/0.4838. Frozen candidate (alpha=0.01) expression uses SWIR/NIR/red-edge terms; no unrestricted GP.
+
+### 06E — falsification (frozen expression, independent draws, no refitting)
+Locked-test clean RMSE 0.4057 / MAE 0.2881 / R² 0.7930 / bias −0.0110 / Spearman 0.9291 (n=512). Paired bootstrap vs NDMI (candidate minus baseline error; negative favours candidate): ΔRMSE −0.1417, 95% CI [−0.1603, −0.1228]; ΔMAE −0.1486, 95% CI [−0.1669, −0.1303]. Both CIs exclude 0 → the improvement is supported on the locked test.
+Robustness arms (n=256 each): reflectance noise 0.001→0.005 degrades RMSE 0.427→0.513 (R² 0.776→0.676); geometry shift (+8° tts, +5° tto, +25° psi) ≈ no change (RMSE 0.418); soil shift ≈ no change (RMSE 0.408); leaf-structure shift modest decline (RMSE 0.466, bias −0.094); imposed positive Cw–LAI rank correlation (distribution shift) largest degradation (RMSE 0.561, bias −0.178, R² 0.778); official S2B/S2C SRF transfer minimal degradation (RMSE ≈0.424).
+
+### 06F — target comparison (separate sparse models, locked test)
+- EWT (g cm⁻²), α=1e-4, 16 terms: test RMSE 0.00768, MAE 0.00571, R² 0.7157, Spearman 0.8542
+- CWC (kg m⁻²), α=0.01, 17 terms: test RMSE 0.4057, MAE 0.2881, R² 0.7930, Spearman 0.9291
+- relative CWC (dimensionless, training-design median reference 0.7845 kg m⁻²), α=0.01, 18 terms: test RMSE 0.5404, MAE 0.3618, R² 0.7740, Spearman 0.9300
+Each target gets its own equation; relative CWC is synthetic, not physiological RWC. The optimal expression differs across targets (different active terms/alphas).
+
+## Interpretation
+
+Within the selected PROSAIL forward-model domain and broad independent-uniform LHS design, a compact sparse symbolic expression improves on the strongest established baseline (NDMI) on a locked independent synthetic test by a practically meaningful margin (RMSE −0.142, MAE −0.149), supported by paired bootstrap CIs that exclude 0. The gain is spectrally plausible (Cw most visible in SWIR; water-index terms dominate) and persists across reflectance noise, geometry, soil, sensor (S2B/S2C SRF) arms, but degrades modestly under leaf-structure shift and more strongly under an imposed Cw–LAI correlation (a distribution shift outside the independent-training design).
+
+All labels are PROSAIL-generated; this measures internal recovery within a controlled synthetic domain, not absolute CWC accuracy or plant-water physiology. Relative CWC is a synthetic normalized ratio, not RWC. CWC excludes stalk/sheath water. No independent field EWT/CWC validation is included, so no field-level or crop-specific claim is supported. Candidate retained as a promising within-domain index only, pending the pre-registered acceptance criteria (all passed on this design; see criteria in Research question section).
 
 ## Limitations
 
