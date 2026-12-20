@@ -1,0 +1,265 @@
+# Synthesis — three new papers (2026-12-20)
+
+**Scope.** Full-text read of three papers newly added to the research library:
+(1) Zérah et al. 2024 on physics-constrained probabilistic PROSAIL inversion;
+(2) Ma et al. 2025 on a unified Sentinel-2/Landsat-8/MODIS canopy water content
+(CWC) retrieval; and (3) Chrysostomou et al. 2026 on symbolic-regression
+vegetation/water indices (SRVI/SRWI). They are directly relevant to the
+biospectra water-retrieval line and useful background for CropStress's
+water-stress framing, but none is a Khuzestan sugarcane field study and none
+provides stress, anomaly or harvest labels.
+
+**Evidence standard.** These are literature results (L0), with internal L1
+(implementation/in-model) or L2-relative comparisons where the papers themselves
+report them. None supports an L3 field claim, and none should be cited as
+validating the thesis's anomaly-detection method. Numerical values below are
+transcribed from the papers; where the published text/tables are internally
+inconsistent, this is flagged rather than silently resolved.
+
+**Files.**
+
+- PDFs/text: `/home/mahdi/RS/Research/Papers/Thesis/`
+  - `2024 Zérah - Physics-Constrained-DL-Biophysical-Parameter-Retrieval-PROSAIL-Inversion-Sentinel-2.pdf/.txt`
+  - `2025 Ma - Satellite-Canopy-Water-Content-S2-Landsat8-MODIS.pdf/.txt`
+  - `2026 Chrysostomou et al. - Symbolic-Regression-Vegetation-Water-Indices-SRVI-SRWI.pdf/.txt`
+- Per-paper notes: `CropStress/papers/notes/`
+- This synthesis: `CropStress/papers/synthesis_2026-12-20_three_new_papers.md`
+
+---
+
+## 1. What each paper does
+
+### 1.1 Zérah, Valero & Inglada (2024), RSEE 312:114309
+
+**Question.** Can a neural network invert PROSAIL for all input biophysical
+variables using unlabeled Sentinel-2 imagery, without training on RTM
+simulations, and beat the SNAP Biophysical Processor?
+
+**Method.** A variational autoencoder (PROSAIL-VAE) uses differentiable PROSAIL
+(PROSPECT-5 + 4SAIL) as a physics-based decoder. The encoder maps Sentinel-2
+reflectances and angles to parameters of marginal truncated-normal distributions
+over the 11 PROSAIL inputs; the decoder renders those latent variables to S2
+bands, and the reconstruction loss trains the encoder end-to-end. A KL term
+regularizes the inferred distributions toward uniform priors over definition
+ranges (βKL = 0/1/2; priors none, LAI, LAI+Cab, or all variables). Two encoder
+architectures were tested (pixel-wise MLP and spatial CNN), 32 neurons, three
+residual blocks, 10 seeds, two-phase training. A supervised MPSR model on
+3 × 10⁵ simulations and the pre-trained SNAP processor are comparators.
+
+**Data.** 14 MGRS tiles, 1–3 ROIs, Jan 2016–Dec 2019, cloud < 3%; 512 × 512
+patches split into 16 × 128 × 128 patches (14/1/1): 23,984 training, 1,728
+validation and 108 testing patches (24.56M/1.77M/1.77M pixels). In-situ:
+211 LAI and 121 CCC measurements from FRM4Veg Barrax/Wytham and BelSAR
+Gembloux (maize/wheat), 20 × 20 m ESUs, DHP/SPAD-502, CCC = LCC × LAI.
+
+**Results.** The best model (Pix-B2-L: spatial encoder, βKL = 2, LAI prior)
+achieved overall LAI RMSE 1.16 vs SNAP 1.24 and CCC RMSE 42.33 vs 88.08 μg cm⁻².
+It beat SNAP on CCC at every site and on overall LAI, but was worse on BelSAR
+LAI (1.30 vs 1.22) and Barrax 2021 LAI (0.72 vs 0.48). Overall PICP was 0.95
+(LAI) and 0.94 (CCC); some prior configurations hit PICP ≈ 1 with overly wide
+intervals, while no-prior underestimated uncertainty. All-variable priors were
+worst; LC was best on BelSAR; L was best on Barrax 2018. Spatial vs pixel
+encoder made no notable difference. Diagnostics showed N poorly estimated, Cm
+saturated, Cw at its lower bound but predicted below 0.03, a theoretically
+consistent hotspot–LAI relationship, and a counterintuitive negative Cc–Cab
+correlation with little S2 leverage for Cc. Simulation studies showed that
+train/test LAI distribution mismatch degrades BVNET, that PROSPECT version and
+co-distribution choices matter, and that the best configuration is
+case-dependent.
+
+**Limits.** Ill-posedness leaves several parameters weakly identified; model
+selection used in-situ/test data (acknowledged overfitting risk); only Europe;
+V100/64 GB compute; no sugarcane/Khuzestan data; CWC not validated; the spatial
+encoder did not help as configured; reconstruction loss did not predict
+retrieval accuracy.
+
+### 1.2 Ma, Weiss et al. (2025), RSEE 326:114801
+
+**Question.** Can a unified, sensor-agnostic CWC algorithm be built for
+Sentinel-2, Landsat-8 and MODIS from PROSAIL-trained machine learning, and how
+does it compare with ground measurements, optical indices and microwave VOD?
+
+**Method.** A five-neuron one-hidden-layer neural network (Weiss et al.
+2016/2020 architecture) trained on 80,460 PROSAIL simulations, with a 12-network
+ensemble median. PROSPECT inputs (Cab, Cdm, LWC) came from TRY (1st–99th
+percentile, KDE, no PFT weighting); soil background combined an INRAE Avignon
+library (11,955 spectra) with OSSL (35,835 spectra total), reduced to 47
+reference soils by k-means/brightness. Fourteen band strategies were designed
+(St-1…St-11 plus MODIS-only St-13), with and without NDWI/NDII and geometry.
+St-5 (B4 + B8a + B11 + NDII + geometry for S2; the overlapping Landsat-8
+combination; corresponding MODIS combination) was selected. Validation: five
+ground campaigns (Dahra, SMAPVEX16, VALSE2, EucFACE, Qinghai) with ±2-day
+matching; 301 of 308 LANDVALSUB sites aggregated to 3 × 3 km for the 2019
+MODIS/S2/L8 inter-comparison; five VOD products (ASCAT, LPRM-X/C, SMOS-IC,
+SMAP-MTDCA).
+
+**Results.** St-5 gave R = 0.81 and RMSE = 0.046 g cm⁻² on all combined ground
+data (N = 444); all strategies were close (RMSE 0.046–0.054, R 0.77–0.81).
+Site R ranged from 0.59 (S2 forest) to 0.88 (S2 Dahra grassland); RMSE was
+about 0.01 in Dahra/Qinghai, 0.056/0.065 in SMAPVEX16 (L8/S2), 0.036 in
+VALSE2-L8, and about 0.005 in EucFACE. MODIS vs L8/S2 exceeded 0.8 for most
+biomes but dropped under high precipitation (0.20/0.51), low soil moisture
+(0.29/0.81) and very low VOD (0.52/0.81). Global spatial patterns were
+reasonable (spatial correlation ~0.77 with SMOS-IC), temporal trends generally
+matched with lags in shrubland/EBF, and active ASCAT tracked temporal change
+better than passive VOD. Gains over the SNAP parent (V0) were mixed and often
+small (e.g., Qinghai L8 RMSE 0.013 → 0.008; Dahra L8 accuracy unchanged at
+−0.005; EucFACE L8 R 0.66 → 0.62).
+
+**Limits.** PROSAIL's turbid-medium/green-leaf-only representation misses stems
+and structure; saturation in dense canopy; snow not considered; TRY crop
+underrepresentation; soil-database representativeness; ground/satellite spatial
+mismatch; S2 uncertainty slightly larger than L8; no formal CEOS stage-2/3
+validation; no sugarcane/Khuzestan data; CWC ≠ physiological stress. The paper
+also states 14 strategies while the extracted table shows St-1…St-11 plus
+St-13 — verify exact counts before citation.
+
+### 1.3 Chrysostomou, Neophytides, Mavrovouniotis & Hadjimitsis (2026), Sci Rep 16:4491
+
+**Question.** Can symbolic regression discover compact, generalizable vegetation
+and water spectral indices from Sentinel-2, and how do they compare with
+established indices across biomes?
+
+**Method.** PySR on Limassol, Cyprus (406 km²; 12 least-clouded 2021 S2 L2A
+scenes; ESA WorldCover 2021 labels; 1 km stratified blocks; depth ≤ 6, node cap
+40, protected operators; JM objective minus complexity/phenology regularizers;
+800 generations/50-patience early stopping). SRVI =
+(2NIR − 3Red)/(NIR + Red + 0.5(Green + SWIR1)); SRWI =
+(Green + Blue − NIR − SWIR1)/(Green + Blue + NIR + SWIR1). Validation: eleven
+named regions (Sydney, São Paulo, Nile Delta, Aquitaine, Po Valley, Atlas,
+Punjab, Constanța, Cape Town, Central Valley, Mekong Delta), 12 scenes each
+(144 images), 13,488 km²; benchmarks NDVI/EVI/SAVI/MSAVI2/NDRE and
+NDWI/MNDWI/AWEI/WI2015/TCW; monthly JM averaged over months; paired t-test,
+Wilcoxon, Cohen's d, TOST (±0.2).
+
+**Results.** Vegetation vs non-vegetation: SRVI 1.15 ± 0.51 vs NDVI 1.13,
+SAVI 1.10, MSAVI2 1.06, EVI 1.01, NDRE 0.98; all improvements significant,
+with d = 0.62 vs EVI and 0.42 vs MSAVI2 (NDRE d = 1.03 but TOST p = 0.057).
+Within-vegetation: SRVI 0.42 ± 0.34 vs 0.37–0.41; gains small, only SAVI/NDRE
+significant in both tests, MSAVI2 t-test only, NDVI/EVI not significant
+(d = 0.18–0.34). Water: SRWI 1.53 ± 0.33 vs AWEI 1.48, MNDWI 1.47, NDWI 1.46,
+TCW 0.81, WI2015 0.78; significantly better than NDWI/MNDWI (d = 0.60/0.39),
+comparable to AWEI (d = 0.18; not significant), and far above WI2015/TCW
+(d = 1.36/1.94).
+
+**Limits / reporting.** WorldCover label noise; L2A/BRDF/resampling effects;
+thresholds not globally optimized; restricted operator space; no ground
+biophysical validation, no continuous global map, no cross-sensor transfer, no
+uncertainty quantification. The text names eleven regions and 144 images (12 per
+12 areas), but Table 1 lists ten regions and omits the Mekong Delta; verify
+counts before citation. The TOST column is counterintuitive for within-vegetation
+differences of ~0.04–0.05 against a ±0.2 margin; verify the implementation.
+
+---
+
+## 2. Cross-paper comparison
+
+| | Zérah et al. 2024 | Ma et al. 2025 | Chrysostomou et al. 2026 |
+|---|---|---|---|
+| Target | All 11 PROSAIL inputs (LAI, CCC/Cab, Cw, etc.) | CWC (g cm⁻²), derived from EWT × PAI | Thematic vegetation/non-vegetation and water classes |
+| Forward model | PROSAIL (PROSPECT-5 + 4SAIL), differentiable | PROSAIL (PROSPECT + SAIL), simulated | None; spectral indices |
+| Training data | Unlabeled S2 patches (23,984 train patches) | 80,460 PROSAIL simulations (TRY/OSSL-parameterized) | WorldCover-labeled Limassol pixels |
+| Learning | Self-supervised VAE + physics decoder; MPSR/SNAP comparators | Supervised NN ensemble (12 nets, median) | Symbolic regression (PySR), no NN |
+| Validation | In-situ LAI/CCC, 4 campaigns/3 sites; relative to SNAP | 5 ground campaigns; 301 LANDVAL sites; 5 VOD products | 11 named regions, 144 images, WorldCover labels; JM separability |
+| Headline | Overall LAI RMSE 1.16 vs 1.24; CCC 42.33 vs 88.08; mixed site wins | R 0.81, RMSE 0.046 g cm⁻² (combined); site R 0.59–0.88 | SRVI 1.15 vs 0.98–1.13; SRWI 1.53 vs 0.78–1.48 |
+| Main weakness | Ill-posedness/weak identification; model selection on test; Europe only | Green-leaf/turbid-medium limits; saturation; no stage-2/3; mixed V0 gains | Thematic labels only; no quantitative retrieval; reporting inconsistencies |
+| Relation to stress | Retrieval/uncertainty only | Water-content proxy only | Thematic mask/index only |
+
+---
+
+## 3. What the three agree on
+
+1. **Ill-posedness and equifinality are real.** Zérah shows many PROSAIL
+   parameters cannot be identified simultaneously; Ma shows Cw/Cab/LAI/soil and
+   band strategy interact; Chrysostomou shows indices are fitted to thematic
+   labels and may exploit correlations rather than physics.
+2. **Simulation-to-field and training-representativeness gaps dominate.** Zérah
+   demonstrates simulation distribution mismatch and the danger of arbitrary
+   co-distributions; Ma shows TRY crop underrepresentation and soil-database
+   limits; all three call for independent, representative data.
+3. **Dense-canopy saturation is a shared ceiling.** Zérah's CCC saturates at
+   250 μg cm⁻²; Ma reports saturation and larger high-CWC uncertainty;
+   Chrysostomou shows NDVI compression in dense vegetation while SRVI retains
+   range.
+4. **Uncertainty and ensembles matter.** Zérah's PICP/MPIW diagnostics expose
+   over-/under-confidence; Ma's 12-network median stabilizes estimates; neither
+   supplies calibrated uncertainty for a new implementation.
+5. **Indices are not retrievals.** Chrysostomou's SRVI/SRWI are thematic
+   separability indices; Ma's CWC is a quantitative water-content target; the
+   two must not be conflated.
+
+## 4. What they do not support
+
+- No Khuzestan sugarcane field data, no salinity labels, no stress/anomaly
+  ground truth, no harvest/physiology validation.
+- No claim that CWC/EWT equals plant water stress or that an index detects
+  stress.
+- No claim that Zérah's architecture is feasible on the project's CPU-only
+  hardware, or that it transfers to sugarcane/Khuzestan.
+- No claim that Ma's product is available operationally or that its accuracy
+  transfers to a different sensor/crop/region; the authors explicitly stop
+  short of CEOS stage 2/3.
+- No claim that SRVI/SRWI retrieve CWC, LAI or chlorophyll, or that their
+  JM gains imply quantitative accuracy.
+- No claim that the three papers agree on a single CWC definition or unit
+  convention; Ma's PAI-based CWC must be reconciled with leaf EWT conventions
+  before any local calculation.
+
+## 5. Implications for the thesis / biospectra (candidates, not decisions)
+
+**For CropStress's framing.** These papers strengthen the domain background:
+water content is a model-derived retrieval with known saturation, confounding
+and validation limits; indices are thematic/proxy tools; stress requires
+independent physiological/field evidence. They should be cited as retrieval/
+index background, not as evidence for or against the anomaly-detection method.
+Any future use of CWC/EWT as an auxiliary feature must label it as model-derived
+(L1/L2 at best), state the forward model, bands, training data and uncertainty,
+and keep it separate from the anomaly target and from any stress claim.
+
+**For biospectra's water-retrieval work.**
+
+- **Ma et al.** is the closest methodological benchmark: CWC = EWT × PAI,
+  S2 B4/B8a/B11 + NDII + geometry (St-5), 12-network ensemble median, TRY/OSSL
+  parameterization, multi-biome ground validation, MODIS/VOD inter-comparison.
+  Use it to anchor definitions, band baselines and validation design. Its mixed
+  gains over V0 argue against assuming that a new architecture or band set will
+  deliver large improvements; test one change at a time. The open Experiment 06
+  todo for literature-informed priors is consistent with this paper, but Ma did
+  not PFT-weight and still underrepresents crops.
+- **Zérah et al.** provides a conceptual reference for probabilistic,
+  physics-guided inversion and for reporting PICP/MPIW; it also warns that
+  all-variable priors can hurt and that bounds may be set loosely while the
+  model still restricts predictions. A future uncertainty/ensemble diagnostic
+  could borrow this logic, but the architecture (differentiable PROSAIL + VAE,
+  V100/64 GB) is not a CPU-only mandate. Any such work needs a scope record,
+  smoke test and pre-registered metrics; the current recommended path remains
+  deterministic LUT/constrained inversion first.
+- **Chrysostomou et al.** supplies compact, externally validated index
+  baselines (SRVI/SRWI) and a symbolic-regression workflow. If the water-index
+  baseline set is extended, these formulas and the JM protocol can be documented
+  or adopted under a scoped change; they must remain thematic baselines, not
+  CWC/stress labels. The paper's region-count and TOST inconsistencies should be
+  checked before exact numbers are cited.
+- **Cross-paper experiment ideas (all candidates).** (a) Add Ma St-5 and the
+  Chrysostomou SRWI/SRVI formulas as documented baselines in Experiment 06/09
+  docs; (b) test a 12-model ensemble median or a lightweight probabilistic
+  diagnostic against the frozen candidate on synthetic data, with locked-test
+  integrity preserved; (c) use Zérah's PICP/MPIW logic to define uncertainty
+  reporting for any future probabilistic extension. None of these is a decision,
+  and none should be run without owner approval, an openspec/todo record, and
+  pre-registered metrics.
+
+## 6. Recommended reading/use order
+
+1. Ma et al. for CWC definitions, band strategies and validation design.
+2. Zérah et al. for probabilistic/physics-guided inversion and uncertainty
+   diagnostics (conceptual, not a implementation template).
+3. Chrysostomou et al. for index baselines and symbolic-regression practice
+   (thematic only).
+
+## 7. Status
+
+Literature only. No experiment was run, no decision was promoted, and no
+thesis/biospectra configuration was changed by this synthesis. The CropStress
+OPEN register remains authoritative; these papers are candidates for future
+literature-backed actions, not evidence for a current method.

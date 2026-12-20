@@ -115,3 +115,10 @@
 - [ ] No independent measured CWC reference data are available here. Experiment 09 can support technical transfer/plausibility only, not absolute accuracy, crop-specific calibration or physiological stress claims.
 
 **Execution-state rule:** Experiments 07–09 are implemented; synthetic CI smoke/integration checks are executed; full scientific experiments, local workstation runs and real satellite transfer remain pending. See each experiment's `FINDING.md` and README for exact commands and limitations.
+
+## Literature — 2026-12-20 (three new papers)
+
+- [x] Full-text read and synthesis of Zérah et al. 2024 (PROSAIL-VAE), Ma et al. 2025 (S2/L8/MODIS CWC) and Chrysostomou et al. 2026 (SRVI/SRWI). Docs: `docs/literature/full_text_read_2026-12-20.md`, `docs/literature/papers/` (verbatim copies), catalog/synthesis updated.
+- [ ] Candidate (not decision): scoped synthetic baseline comparison of Ma St-5, a 12-network median, and/or SRVI/SRWI against the frozen candidate; locked test untouched; pre-register metrics and exclusions.
+- [ ] Candidate (not decision): probabilistic/uncertainty extension (PICP/MPIW or ensemble diagnostic) as a separate openspec change; no VAE port without a resource/smoke assessment.
+- [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column.

@@ -219,3 +219,44 @@ The best first research path is:
 This path is CPU-feasible, interpretable and supported by existing literature. It avoids a large neural network while retaining a meaningful methodological question: which physically defensible constraints genuinely reduce the ambiguity of Cw and Cab retrieval?
 
 The initial deliverable should be a validated forward model and a careful synthetic identifiability report—not a stress / water-content map and not a neural-network architecture.
+
+---
+
+## 8. Additions from full-text reads (2026-12-20)
+
+Three new papers were read in full and documented in
+`full_text_read_2026-12-20.md`:
+
+- **Zérah et al. (2024), RSEE 312:114309 — PROSAIL-VAE.** A differentiable
+  PROSAIL decoder inside a VAE trained on unlabeled Sentinel-2 patches; best
+  model (Pix-B2-L) reached overall LAI RMSE 1.16 vs SNAP 1.24 and CCC RMSE
+  42.33 vs 88.08 μg cm⁻², but was worse on BelSAR LAI (1.30 vs 1.22) and
+  Barrax 2021 LAI (0.72 vs 0.48). Ill-posedness/weak identification and model
+  selection on test data are acknowledged; V100/64 GB compute; Europe only.
+  Relevant as a conceptual reference for probabilistic outputs and priors, not
+  as a CPU-only implementation template.
+- **Ma et al. (2025), RSEE 326:114801 — CWC retrieval.** St-5 (B4+B8a+B11+NDII+
+  geometry) gave R 0.81 and RMSE 0.046 g cm⁻² on combined ground data
+  (N = 444); site R 0.59–0.88; all band strategies were close (0.046–0.054);
+  gains over SNAP V0 were mixed and often small. Five ground campaigns, 301
+  LANDVAL sites and five VOD products were used; formal CEOS stage-2/3
+  validation was not achieved. Use for CWC definitions, band baselines and
+  validation design, not as an implementation or an accuracy claim.
+- **Chrysostomou et al. (2026), Sci Rep 16:4491 — SRVI/SRWI.** SRVI =
+  (2NIR − 3Red)/(NIR + Red + 0.5(Green + SWIR1)); SRWI =
+  (Green + Blue − NIR − SWIR1)/(Green + Blue + NIR + SWIR1). JM: SRVI 1.15 vs
+  0.98–1.13 for vegetation/non-vegetation and SRWI 1.53 vs 0.78–1.48 for water.
+  Thematic separability only; no ground biophysical validation. The text names
+  eleven regions/144 images but Table 1 lists ten (Mekong Delta omitted); the
+  TOST column is counterintuitive for small within-vegetation differences —
+  verify before citation.
+
+**Bottom line for BioSpectra.** Ma is the closest methodological benchmark for
+CWC definitions/bands/validation; Zérah is a conceptual reference for
+probabilistic physics-guided inversion and uncertainty; Chrysostomou supplies
+compact index baselines and a symbolic-regression workflow. None validates
+sugarcane/Khuzestan CWC or stress, and no experiment, frozen candidate or locked
+test was changed. Any adoption (St-5, ensemble median, PICP/MPIW diagnostics,
+SRVI/SRWI baselines) must be a separate scoped change with pre-registered
+metrics, a CPU smoke test and no locked-test tuning. See
+`full_text_read_2026-12-20.md` §5 for candidate actions.
