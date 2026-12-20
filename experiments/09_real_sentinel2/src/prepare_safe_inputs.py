@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 BAND_RESOLUTION={"B2":"10m","B3":"10m","B4":"10m","B5":"20m","B6":"20m",
     "B7":"20m","B8":"10m","B8A":"20m","B11":"20m","B12":"20m"}
-BAND_ID={"B2":1,"B3":2,"B4":3,"B5":4,"B6":5,"B7":6,"B8":7,"B8A":8,"B11":11,"B12":12}
+BAND_ID={"B2":1,"B3":2,"B4":3,"B5":4,"B6":5,"B7":6,"B8":7,"B8A":8,"B11":11,"B12":12}\nFILE_BAND_CODE={"B2":"B02","B3":"B03","B4":"B04","B5":"B05","B6":"B06","B7":"B07","B8":"B08","B8A":"B8A","B11":"B11","B12":"B12"}
 
 def _local(tag):
     return tag.rsplit("}",1)[-1].split(":")[-1]
@@ -77,7 +77,7 @@ def parse_metadata(xml_path):
     return metadata
 
 def _one_file(safe,band,resolution,granule):
-    suffix=f"_{band}_{resolution}.jp2"
+    suffix=f"_{FILE_BAND_CODE[band]}_{resolution}.jp2"
     candidates=sorted(p for p in safe.rglob("*.jp2") if p.name.upper().endswith(suffix.upper()))
     if granule:
         candidates=[p for p in candidates if granule in str(p.relative_to(safe))]

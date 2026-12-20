@@ -148,7 +148,7 @@ def test_safe_input_preparation_extracts_band_offsets_and_scl(tmp_path):
     (safe/"MTD_MSIL2A.xml").write_text(xml)
     granule=safe/"GRANULE"/"L2A_T31UFS"; granule.mkdir(parents=True)
     for band,res in prep.BAND_RESOLUTION.items():
-        (granule/f"T31UFS_{band}_{res}.jp2").write_bytes(b"fixture")
+        (granule/f"T31UFS_{prep.FILE_BAND_CODE[band]}_{res}.jp2").write_bytes(b"fixture")
     (granule/"T31UFS_SCL_20m.jp2").write_bytes(b"scl")
     out=tmp_path/"prepared"
     manifest=prep.prepare(safe,out)
@@ -158,7 +158,7 @@ def test_safe_input_preparation_extracts_band_offsets_and_scl(tmp_path):
     assert metadata["offsets"]["B2"]==-1000
     assert metadata["offsets"]["B12"]==-1000
     assert metadata["mean_sun_zenith_angle"]==31.5\n    assert metadata["mean_viewing_incidence_angles"]["B11"]["zenith_angle"]==7.5
-    assert bands["B2"].endswith("_B2_10m.jp2")
+    assert bands["B2"].endswith("_B02_10m.jp2")
     assert bands["B11"].endswith("_B11_20m.jp2")
     assert manifest["scl"].endswith("_SCL_20m.jp2")
 
