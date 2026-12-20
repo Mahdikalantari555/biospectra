@@ -20,3 +20,7 @@ micromamba run -n geo python experiments/09_real_sentinel2/src/summarize_time_se
 ```
 
 The optional GeoJSON is interpreted as EPSG:4326 and should contain polygon features with `zone_id` and `zone_type` properties. Use `zone_type` values such as `bare_soil`, `non_crop`, `post_harvest`, `sparse_canopy` or `cloud_edge` for negative controls. Outputs include scene QA summaries, zone-level accepted-pixel summaries, and date-sorted first differences with acquisition gaps. No interpolation is performed; adjacent pixels are not treated as independent samples; negative-control CWC values are diagnostic model responses, not ground truth. The summarizer reads rasters window-by-window and uses a deterministic, bounded random-priority reservoir (default 50,000 accepted pixels per zone) for approximate quantiles on large scenes; quantiles are exact when a zone has no more than the reservoir limit of accepted pixels.
+
+## Radiometric convention
+
+The implementation follows the [Copernicus Sentinel-2 MSI L2A Data Quality Report (April 2026, section 2.1)](https://sentiwiki.copernicus.eu/__attachments/1692737/OMPC.CS.DQR.002.03-2026%20-%20i96r0%20-%20S2%20MSI%20L2A%20-%20Data%20Quality%20Report.pdf): DN=0 is reserved for NO_DATA; for valid DN values, BOA reflectance is (DN + band-specific BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE. The offset was introduced at processing baseline 04.00. The parser reads offsets from product metadata and refuses to silently assume zero offsets for newer baselines.
