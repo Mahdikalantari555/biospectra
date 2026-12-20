@@ -79,7 +79,8 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         assert reason[16,16]==s.REASON["scl_cloud_shadow_snow"]
         assert reason[16,17]==s.REASON["cloud_edge_buffer"]
         assert reason[5,5]==s.REASON["invalid_or_nodata"]
-        assert ds.crs.to_string()=="EPSG:32631"\n        assert ds.driver=="GTiff"
+        assert ds.crs.to_string()=="EPSG:32631"
+        assert ds.driver=="GTiff"
     with rasterio.open(out/"accepted.tif") as ds:
         assert ds.read(1)[16,16]==255
         assert ds.read(1)[5,5]==255
