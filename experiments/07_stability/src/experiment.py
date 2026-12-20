@@ -177,7 +177,8 @@ def run(a):
     pd.DataFrame(stability).to_csv(out/"performance_stability.csv",index=False)
     replicate_counts={"A":sum(r.get("panel")=="A_fixed_holdouts" and r.get("status")=="success" for r in rows),
                       "B":sum(r.get("panel")=="B_independent_triplets" and r.get("status")=="success" for r in rows)}
-    for name in SCENARIOS:\n        replicate_counts["C:"+name]=sum(row.get("scenario")==name and row.get("status")=="success" for row in prior_rows)
+    for name in SCENARIOS:
+        replicate_counts["C:"+name]=sum(row.get("scenario")==name and row.get("status")=="success" for row in prior_rows)
     coefficient_summaries(coeff_rows,term_rows,replicate_counts,out)
     pd.DataFrame(prior_rows).to_csv(out/"prior_scenario_metrics.csv",index=False)
     # Agreement is computed on an independent reference design, not on training samples.
