@@ -46,6 +46,7 @@ def run(a):
     except ImportError as ex: raise RuntimeError("Install rasterio in micromamba geo") from ex
     from rasterio.enums import Resampling
     from rasterio.vrt import WarpedVRT
+    from rasterio.windows import Window
     from scipy.ndimage import binary_dilation
     t0=time.monotonic(); meta=json.loads(a.metadata.read_text(encoding="utf-8")); quant=_validate_metadata(meta)
     if set(a.bands)!=set(BANDS): raise ValueError(f"bands mapping must contain exactly {BANDS}")
@@ -77,6 +78,7 @@ def run(a):
         src={b:stack.enter_context(rasterio.open(a.bands[b])) for b in BANDS}
         ref=src["B11"]
         if ref.crs is None: raise ValueError("B11 reference grid has no CRS")
+        grid_meta={"crs":str(ref.crs),"transform":list(ref.transform),"width":ref.width,"height":ref.height,"resolution_m":20}
         if abs(abs(ref.transform.a)-20)>0.05 or abs(abs(ref.transform.e)-20)>0.05:
             raise ValueError(f"B11 analysis grid must be 20 m; got {ref.res}")
         profile=ref.profile.copy()
@@ -96,8 +98,8 @@ def run(a):
             "cwc":{**profile,"dtype":"float32","nodata":-9999.0},
             "domain_score":{**profile,"dtype":"float32","nodata":-9999.0},
             "ndmi":{**profile,"dtype":"float32","nodata":-9999.0},
-            "reason":{**profile,"dtype":"uint8","nodata":255},
-            "accepted":{**profile,"dtype":"uint8","nodata":255},
+            "reason":{**profile,"dtype":"uint8","nodata":255,"predictor":2},
+            "accepted":{**profile,"dtype":"uint8","nodata":255,"predictor":2},
         }
         outputs={name:stack.enter_context(rasterio.open(out/f"{name}.tif","w",**prof)) for name,prof in out_profiles.items()}
         for name,ds in outputs.items():
@@ -124,9 +126,17 @@ def run(a):
                 scl=sv.read(1,window=window).reshape(-1)
                 scl_mask=np.isin(scl,SCL_NODATA_OR_SATURATED+SCL_CLOUD_OR_DARK)
                 if a.cloud_buffer_pixels>0:
-                    core=np.isin(scl.reshape(shape),SCL_CLOUD_CORE)
-                    buffered=binary_dilation(core,iterations=a.cloud_buffer_pixels)
-                    edge_mask=buffered.reshape(-1)&(~np.isin(scl,SCL_CLOUD_CORE))
+                    # Halo prevents cloud dilation seams at raster block boundaries.
+                    row0=int(window.row_off); col0=int(window.col_off)
+                    row1=row0+int(window.height); col1=col0+int(window.width)
+                    r0=max(0,row0-a.cloud_buffer_pixels); c0=max(0,col0-a.cloud_buffer_pixels)
+                    r1=min(ref.height,row1+a.cloud_buffer_pixels); c1=min(ref.width,col1+a.cloud_buffer_pixels)
+                    halo=Window(c0,r0,c1-c0,r1-r0)
+                    halo_scl=sv.read(1,window=halo)
+                    halo_core=np.isin(halo_scl,SCL_CLOUD_CORE)
+                    buffered=binary_dilation(halo_core,iterations=a.cloud_buffer_pixels)
+                    local=buffered[row0-r0:row1-r0,col0-c0:col1-c0]
+                    edge_mask=local.reshape(-1)&(~np.isin(scl,SCL_CLOUD_CORE))
             valid=~(bad|scl_mask|edge_mask)
             score=np.full(len(flat),np.nan); prediction=np.full(len(flat),np.nan); ndmi=np.full(len(flat),np.nan)
             if valid.any():
@@ -148,6 +158,7 @@ def run(a):
             reason[edge_mask]=REASON["cloud_edge_buffer"]
             reason[valid&(score>threshold)]=REASON["ood_abstention"]
             accepted=np.isfinite(prediction)
+            accepted_output=np.where(valid,accepted.astype(np.uint8),255).astype(np.uint8)
             reason[~accepted&(reason==0)]=REASON["ood_abstention"]
             counts["pixels"]+=len(flat); counts["accepted"]+=int(accepted.sum())
             counts["invalid_or_nodata"]+=int(bad.sum()); counts["scl_masked"]+=int(scl_mask.sum())
@@ -157,7 +168,7 @@ def run(a):
                 cwc_min=min(cwc_min,float(np.min(prediction[accepted])))
                 cwc_max=max(cwc_max,float(np.max(prediction[accepted])))
             arrays={"cwc":prediction,"domain_score":score,"ndmi":ndmi,
-                "reason":reason.astype(float),"accepted":accepted.astype(float)}
+                "reason":reason.astype(float),"accepted":accepted_output.astype(float)}
             for name,arr in arrays.items():
                 nodata=255 if name=="reason" else (-9999.0 if name!="accepted" else 255)
                 values=np.where(np.isfinite(arr),arr,nodata).reshape(shape)
@@ -171,8 +182,7 @@ def run(a):
         source_checksums={k:sha256(v) for k,v in input_files.items()}
     result={"experiment":"09_real_sentinel2","status":"real_satellite_transfer_no_ground_truth",
         "metadata":meta,"geometry_provenance":geometry,"geometry_correction_applied":False,
-        "band_order":list(BANDS),"analysis_grid":{"reference_band":"B11","crs":str(ref.crs),
-            "transform":list(ref.transform),"width":ref.width,"height":ref.height,"resolution_m":20},
+        "band_order":list(BANDS),"analysis_grid":{"reference_band":"B11",**grid_meta},
         "resampling":{"reflectance":"bilinear once to B11 grid","SCL":"nearest neighbour",
             "cloud_edge_buffer_pixels":a.cloud_buffer_pixels},
         "scaling":"BOA reflectance=(DN+BOA_ADD_OFFSET)/QUANTIFICATION_VALUE",
@@ -184,7 +194,7 @@ def run(a):
         "counts":counts,"accepted_fraction":counts["accepted"]/max(1,counts["pixels"]),
         "accepted_cwc_min_kg_m2":None if not np.isfinite(cwc_min) else cwc_min,
         "accepted_cwc_max_kg_m2":None if not np.isfinite(cwc_max) else cwc_max,
-        "scl_available":sv is not None,"elapsed_seconds":time.monotonic()-t0,
+        "scl_available":a.scl is not None,"elapsed_seconds":time.monotonic()-t0,
         "limitations":["No CWC ground truth: no accuracy or crop-specific calibration claim.",
         "Without SCL, cloud/shadow/snow QA is incomplete.","No pixel-level viewing-angle correction; supplied geometry is provenance only.",
         "S2B/S2C use platform SRF provenance but the frozen candidate was discovered with S2A; transfer remains exploratory.",
