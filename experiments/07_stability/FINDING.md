@@ -1,6 +1,6 @@
 # Experiment 07 — Finding
 
-**Status: implementation and CPU smoke pilot pass in GitHub Actions; confirmatory runs pending.**
+**Status: implementation and GitHub Actions CPU smoke pilot pass; confirmatory runs pending.**
 
 Question: are selected sparse terms, coefficients, predictions and candidate-vs-NDMI performance stable across independent PROSAIL designs?
 

@@ -132,6 +132,24 @@ def run(a):
             "false_acceptance_ood":float((ood[score_col]<=threshold).mean()),
             **_binary_metrics(labels,scores,threshold)})
     pd.DataFrame(detector_rows).to_csv(out/"detector_comparison.csv",index=False)
+    challenge_metrics=[]
+    for name,group in df.groupby("challenge",sort=True):
+        label=int(group["known_ood"].iloc[0]); valid_group=group[~group["hard_invalid"]]
+        challenge_metrics.append({"challenge":name,"known_ood":label,"n":len(group),
+            "hard_invalid_fraction":float(group["hard_invalid"].mean()),
+            "knn_acceptance_fraction":float(group["accepted_knn"].mean()),
+            "isolation_forest_acceptance_fraction":float(group["accepted_isolation_forest"].mean()),
+            "knn_false_acceptance_fraction":float(valid_group["accepted_knn"].mean()) if label and len(valid_group) else np.nan,
+            "knn_false_rejection_fraction":float((~valid_group["accepted_knn"]).mean()) if not label and len(valid_group) else np.nan,
+            "median_knn_score":float(valid_group["knn_score"].median()) if len(valid_group) else np.nan,
+            "median_latent_oracle_score":float(group["latent_domain_score_oracle"].median())})
+    pd.DataFrame(challenge_metrics).to_csv(out/"challenge_performance.csv",index=False)
+    latent_rows=[]
+    for item in challenge_meta:
+        for parameter,count in item["latent_outside_counts"].items():
+            latent_rows.append({"challenge":item["name"],"parameter":parameter,"outside_training_support":count,
+                "n":item["n"],"outside_fraction":count/item["n"]})
+    pd.DataFrame(latent_rows).to_csv(out/"latent_parameter_diagnostics.csv",index=False)
     # Risk is computed on an independent in-domain challenge set; thresholds are validation-only.
     ref=in_domain_reference[0]; risk=[]
     for q in (.5,.7,.8,.9,.95,.99,1.0):
@@ -141,19 +159,30 @@ def run(a):
             "rmse":float(np.sqrt(np.mean(err**2))) if len(err) else None,
             "mae":float(np.mean(np.abs(err))) if len(err) else None,"n_accepted":int(keep.sum())})
     pd.DataFrame(risk).to_csv(out/"coverage_risk.csv",index=False)
-    np.savez_compressed(out/"detector_bundle.npz",train_features=x_train,mean=scaler.mean_,scale=scaler.scale_,
-        threshold=thresholds["knn_10"],feature_names=np.asarray(FEATURE_NAMES),
-        detector_name=np.asarray("knn_10"),candidate_sha256=np.asarray(hashlib.sha256(a.candidate.read_bytes()).hexdigest()),
-        baseline_sha256=np.asarray(hashlib.sha256(a.baseline.read_bytes()).hexdigest()))
+    candidate_hash=hashlib.sha256(a.candidate.read_bytes()).hexdigest()
+    baseline_hash=hashlib.sha256(a.baseline.read_bytes()).hexdigest()
+    srf_hash=hashlib.sha256(a.srf.read_bytes()).hexdigest()
+    training_domain_hash=hashlib.sha256(np.ascontiguousarray(train_r,dtype=np.float64).tobytes()).hexdigest()
+    np.savez_compressed(out/"detector_bundle.npz",bundle_version=np.asarray("1.0"),
+        train_features=x_train,mean=scaler.mean_,scale=scaler.scale_,threshold=thresholds["knn_10"],
+        threshold_quantile=np.asarray(.99),validation_seed=np.asarray(a.seed+1),
+        training_seed=np.asarray(a.seed),feature_names=np.asarray(FEATURE_NAMES),
+        feature_schema_version=np.asarray("s2_l2a_10band_8index_v1"),
+        detector_name=np.asarray("knn_10"),training_domain_sha256=np.asarray(training_domain_hash),
+        srf_sha256=np.asarray(srf_hash),candidate_sha256=np.asarray(candidate_hash),
+        baseline_sha256=np.asarray(baseline_hash))
     (out/"challenge_manifest.json").write_text(json.dumps({"seed":a.seed,"n_per_challenge":a.n,
-        "training_seed":a.seed,"validation_seed":a.seed+1,"thresholds_validation_only":thresholds,
+        "training_seed":a.seed,"validation_seed":a.seed+1,"thresholds_validation_only":thresholds,"candidate_sha256":candidate_hash,"baseline_sha256":baseline_hash,
+        "srf_sha256":srf_hash,"training_domain_sha256":training_domain_hash,
         "challenges":challenge_meta,"feature_schema":FEATURE_NAMES,
         "limitations":["Synthetic PROSAIL challenges only.","Latent oracle is unavailable for real satellite pixels.",
         "kNN and IsolationForest thresholds are calibrated on independent in-domain validation only.",
         "Domain scores are not prediction intervals.","Numerical extrapolation supports are stress tests, not empirical crop priors."]},indent=2))
     summary={"experiment":"08_applicability_domain","status":"synthetic_execution","n_train":a.n,
-        "thresholds":thresholds,"detector_comparison":"detector_comparison.csv",
-        "elapsed_seconds":time.monotonic()-t0,"limitations":["Synthetic-only domain calibration; not field or real-scene accuracy.",
+        "thresholds":thresholds,"detector_comparison":"detector_comparison.csv","challenge_performance":"challenge_performance.csv",
+        "latent_parameter_diagnostics":"latent_parameter_diagnostics.csv",
+        "candidate_sha256":candidate_hash,"baseline_sha256":baseline_hash,"srf_sha256":srf_hash,
+        "training_domain_sha256":training_domain_hash,"elapsed_seconds":time.monotonic()-t0,"limitations":["Synthetic-only domain calibration; not field or real-scene accuracy.",
         "Frozen candidate and NDMI calibration are used without refitting.","kNN is the deployable default; IsolationForest is a comparator.",
         "Latent-domain oracle is diagnostic only and cannot be deployed on imagery."]}
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
