@@ -10,7 +10,7 @@ Every panel compares against the frozen Experiment 06 NDMI affine calibration; n
 
 Outputs include term inclusion denominators, coefficient sign/magnitude summaries, per-replicate standardized and original-unit coefficients, alpha sweeps, expression complexity, performance distributions and paired bootstrap CIs, common-reference per-sample predictions/agreement/spread, and recurrent-term collinearity.
 
-**Software smoke evidence only:** GitHub Actions (Ubuntu 26.04, Python 3.11.18), seed 7007, 1 replicate for A/B, n=32 training and n=16 validation/test/reference: A=1 success, B=1 success, 0 failures; wall 4.80 s, peak RSS 316,264 KB. This is not a confirmatory result and is not the user's Fedora micromamba geo environment.
+**Software smoke evidence only:** GitHub Actions (Ubuntu 26.04, Python 3.11.18), seed 7007, 1 replicate for A/B, n=32 training and n=16 validation/test/reference: A=1 success, B=1 success, 0 failures; wall 8.92 s, peak RSS 316,064 KB. This is not a confirmatory result and is not the user's Fedora micromamba geo environment.
 
 Target: green-leaf canopy CWC = 10 × Cw[cm] × one-sided green LAI, kg m⁻² ground. Excludes stem/sheath water. EWT/Cw is not CWC or physiological RWC.
 
