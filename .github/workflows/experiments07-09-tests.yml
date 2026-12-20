@@ -31,6 +31,7 @@ jobs:
           python experiments/07_stability/src/experiment.py --replicates 1 --n-train 32 --n-validation 16 --n-test 16 --n-reference 16 --out "$tmpdir/exp07"
           test -s "$tmpdir/exp07/replicate_coefficients.csv"
           test -s "$tmpdir/exp07/performance_stability.csv"
+          test -s "$tmpdir/exp07/reference_predictions.csv"
           python experiments/08_applicability_domain/src/experiment.py --n 16 --out "$tmpdir/exp08"
           test -s "$tmpdir/exp08/detector_bundle.npz"
           test -s "$tmpdir/exp08/challenge_performance.csv"
