@@ -284,15 +284,15 @@ Wilcoxon, Cohen's d, TOST (±0.2).
 
 ## 4. Cross-paper summary
 
-| | Zérah 2024 | Ma 2025 | Chrysostomou 2026 |
-|---|---|---|---|
-| Target | All 11 PROSAIL inputs | CWC (g cm⁻²) | Thematic vegetation/water classes |
-| Forward model | Differentiable PROSAIL | PROSAIL simulations | None (spectral indices) |
-| Training | Unlabeled S2 patches (23,984 train patches) | 80,460 PROSAIL simulations | WorldCover-labeled Limassol pixels |
-| Method | Self-supervised VAE + physics decoder; MPSR/SNAP comparators | Supervised NN ensemble (12 nets, median) | Symbolic regression (PySR) |
-| Validation | In-situ LAI/CCC, 4 campaigns/3 sites; vs SNAP | 5 ground campaigns; 301 LANDVAL sites; 5 VOD products | 11 named regions, 144 images, WorldCover labels; JM |
-| Headline | LAI RMSE 1.16 vs 1.24; CCC 42.33 vs 88.08; mixed site wins | R 0.81, RMSE 0.046 g cm⁻²; site R 0.59–0.88 | SRVI 1.15 vs 0.98–1.13; SRWI 1.53 vs 0.78–1.48 |
-| Main weakness | Ill-posedness/weak identification; model selection on test; Europe | Green-leaf/turbid-medium limits; saturation; no stage-2/3; mixed V0 gains | Thematic labels only; no quantitative retrieval; reporting inconsistencies |
+| | Zérah 2024 | Ma 2025 | Chrysostomou 2026 | Rodenbäck 2027 |
+|---|---|---|---|---|
+| Target | All 11 PROSAIL inputs | CWC (g cm⁻²) | Thematic vegetation/water classes | Index formulas from continuous pixel targets (NDVI; water-plant index; vegetation removal; UAV fractional cover) |
+| Forward model | Differentiable PROSAIL | PROSAIL simulations | None (spectral indices) | None (supervised relevance/SR; NDVI and APA index targets) |
+| Training | Unlabeled S2 patches (23,984 train patches) | 80,460 PROSAIL simulations | WorldCover-labeled Limassol pixels | Labeled pixels: 444 NDVI, 10,296 aquatic-plant, 976 harvester, 535 UAV |
+| Method | Self-supervised VAE + physics decoder; MPSR/SNAP comparators | Supervised NN ensemble (12 nets, median) | Symbolic regression (PySR) | RF/NN + SHAP relevance → reduced bands → PySR; RF/NN/SR comparators |
+| Validation | In-situ LAI/CCC, 4 campaigns/3 sites; vs SNAP | 5 ground campaigns; 301 LANDVAL sites; 5 VOD products | 11 named regions, 144 images, WorldCover labels; JM | Random pixel 64/16/20 splits; four datasets; no spatial/temporal validation |
+| Headline | LAI RMSE 1.16 vs 1.24; CCC 42.33 vs 88.08; mixed site wins | R 0.81, RMSE 0.046 g cm⁻²; site R 0.59–0.88 | SRVI 1.15 vs 0.98–1.13; SRWI 1.53 vs 0.78–1.48 | NDVI exact (1.000); aquatic-plant 0.992; harvester 0.160; UAV SR 0.468 |
+| Main weakness | Ill-posedness/weak identification; model selection on test; Europe | Green-leaf/turbid-medium limits; saturation; no stage-2/3; mixed V0 gains | Thematic labels only; no quantitative retrieval; reporting inconsistencies | Random pixel splits leak spatial/temporal correlation; small label-dependent data; no complexity/runtime gain from band selection |
 
 ## 5. Candidate next actions (not decisions)
 
@@ -307,13 +307,140 @@ Wilcoxon, Cohen's d, TOST (±0.2).
    PROSAIL-VAE architecture without a resource/smoke assessment. The current
    recommended path remains deterministic LUT/constrained inversion first.
 4. **Verification before citation.** Check Ma's stated 14 strategies vs the
-   St-1…St-11 + St-13 table, and Chrysostomou's 11-vs-10 regions / 144 images
-   and TOST column against the published PDFs before using exact numbers in a
-   thesis or method document.
+   St-1…St-11 + St-13 table, Chrysostomou's 11-vs-10 regions / 144 images and
+   TOST column, and Rodenbäck's Table 3 extraction (two-column layout garbled)
+   against the published PDFs before using exact numbers in a thesis or method
+   document.
+5. **Staged relevance-then-SR workflow (candidate, not decision).** Use
+   Rodenbäck's sequence (predictability check → SHAP/model-based band relevance
+   → reduced band subset → PySR → complexity-aware candidate selection → test
+   evaluation) as a reference for a scoped water-index discovery experiment,
+   with spatial/temporal/scene-level splits, a locked test and pre-registered
+   metrics. Include the RF/NN/SR comparison as the recoverability diagnostic;
+   do not assume the reduced-band variant is cheaper or simpler, since the paper
+   found no consistent complexity/runtime advantage. Record the label proxies
+   and the target-definition limitations explicitly.
 
 ## 6. Status
 
 Literature review only. No BioSpectra code, experiment configuration, frozen
 candidate or locked test was modified. No decision was promoted; all items above
 are candidates for future scoped work. No field, crop-specific or geographic
-accuracy is claimed.
+accuracy is claimed. A §7 addendum records a fourth paper (Rodenbäck et al.
+2027), read on 2026-12-20; it does not change this status.
+
+---
+
+## 7. Addendum (2026-12-20): Rodenbäck, Manß, Schneider & Stahl (2027)
+
+Rodenbäck, E., Manß, C., Schneider, J., & Stahl, F. (2027). Towards interpretable
+satellite index formulas from multispectral data using feature relevance and
+symbolic regression. In M. Bramer & F. Stahl (Eds.), *SGAI 2026* (Lecture Notes
+in Artificial Intelligence, vol. 17245, pp. 146–159). Springer.
+DOI: 10.1007/978-3-032-45236-8_11. Not open access (exclusive Springer
+licence); full-text read from the locally supplied PDF. Per-paper note:
+`docs/literature/papers/2027 Rodenbäck et al. - Interpretable Satellite Index
+Formulas.md`.
+
+**Method in brief.** Staged workflow: (1) pixel-level preparation — S2 bands and
+targets aligned to a 10 m grid, optional invalid/unannotated-pixel mask, all
+scenes concatenated and split 64/16/20 at the pixel level (seed 42), so pixels
+from the same scene/date can appear in multiple subsets; (2) predictive models —
+random forest (300 trees) and a feed-forward NN (two 64-unit hidden layers,
+LeakyReLU, Adam, early stopping) — with SHAP relevance (TreeExplainer/
+DeepExplainer; up to 5,000/1,000 test samples; 100 background samples) averaged
+per model, normalized to sum to one, averaged across model types, and bands
+selected at cumulative relevance τ = 0.95 with 2–6 bands (not optimized);
+(3) symbolic regression (PySR 1.5.9, five seeds 42–46, 300 iterations, operators
++ − × ÷ and unary `clip01`, expression size ≤ 16, default complexity settings),
+selecting the simplest expression within 1% of the best validation MSE and
+reporting test R². Two controlled recovery benchmarks (NDVI; the water-plant
+index `clip01(5.5·(B05 − B04)/(B05 + B04))` from the Sentinel-2 APA custom
+script) and two small real-world aquatic-vegetation datasets: harvester-based
+vegetation removal (976 valid pixels, 18 harvesting dates, July/August 2024–2025,
+six S2 scenes, 0–53 d offset, mostly within about three weeks) and UAV-derived
+fractional vegetation cover (535 valid pixels, Masch Lake, one 17 June 2025
+acquisition).
+
+**Key results (Table 2, mean test R² ± SD).**
+
+| Experiment | RF | NN | SR selected bands | SR all bands | SR inputs (Sel/All) |
+|---|---|---|---|---|---|
+| NDVI recovery | 0.845 ± 0.036 | 0.972 ± 0.009 | 1.000 ± 0.001 | 0.996 ± 0.004 | 6 / 11 |
+| Aquatic plant recovery | 0.983 ± 0.007 | 0.990 ± 0.008 | 0.992 ± 0.008 | 0.991 ± 0.009 | 3 / 11 |
+| Vegetation removal | 0.285 ± 0.074 | 0.206 ± 0.101 | 0.160 ± 0.068 | 0.145 ± 0.073 | 6 / 11 |
+| UAV-derived vegetation | 0.740 ± 0.111 | 0.612 ± 0.185 | 0.468 ± 0.094 | 0.493 ± 0.102 | 6 / 11 |
+
+- NDVI was recovered exactly as `(B08 − B04)/(B04 + B08)`, with B04/B08
+  recurrent in all runs; the aquatic-plant benchmark selected the expected
+  B04/B05 bands (0.992 selected vs 0.991 all) but did not recover the original
+  expression exactly.
+- Real-world targets were substantially lower and more variable: harvester
+  removal RF 0.285 / NN 0.206 / SR 0.160–0.145; UAV-derived vegetation
+  RF 0.740 / NN 0.612 / SR 0.468–0.493. SR was below RF by 0.125 (removal)
+  and 0.272 (UAV); SR-all was slightly above SR-selected for UAV (0.493 vs
+  0.468).
+- Band selection reduced inputs from 11 to 3–6 bands without a marked mean R²
+  loss, but did **not** consistently reduce expression complexity (selected was
+  sometimes higher: 8.6 vs 7.8; 14.8 vs 13.6; 13.8 vs 10.6; 13.2 vs 11.6) and
+  showed no consistent runtime or run-to-run variability advantage. Recurrent
+  bands were 2–3.
+- Diagnostics only: low RF/NN/SR performance together suggested weak target
+  recoverability (harvester); a large model-vs-SR gap suggested a more expressive
+  search space or less restrictive band selection might help. This is a secondary
+  diagnostic, not evidence that feature selection improves SR.
+- Table 3's aquatic-plant, harvester and UAV expressions are printed in a
+  two-column layout that pdftotext interleaved; the extraction is partially
+  garbled and they are not restated here. The NDVI expression is unambiguous:
+  `(B08 − B04)/(B04 + B08)`. The real-world expressions combined visible,
+  red-edge and NIR bands (B03, B04, B05/B07, B08), which is spectrally plausible.
+
+**Limits / warnings.** Random pixel-level splits leak spatial and temporal
+correlation (the same scene/date can appear in train and test), so reported R²
+may overestimate performance on unseen locations, scenes or dates; the authors
+explicitly call for spatial/temporal/scene-level splits — this is the most
+important limitation for any benchmark use. Small, label-dependent datasets:
+976 harvester pixels with an indirect removal proxy and 0–53 d offsets; 535 UAV
+pixels from one date/area. The harvester target is not a direct vegetation
+measurement and carries coverage, harvesting-intensity, geolocation and detection
+errors. SHAP relevance is model-based and not causal, and low model accuracy
+degrades it; alternative rankings and the τ/min/max/seed/PySR settings were not
+optimized. Expressions are compact empirical candidates, not physically unique
+relationships; results depend on the operator set, expression-size limit,
+preprocessing and target scaling (`clip01` and the 1% rule are workflow choices).
+No complexity/runtime advantage from band selection was demonstrated, no
+independent spatial/temporal validation, and no transferability or deployment
+claim. Five runs per experiment are insufficient for general effects.
+
+**Relevance to BioSpectra Experiments 01–09.**
+- **Experiment 06 (water-index discovery).** Directly relevant as a
+  staged-workflow reference: predictability check → SHAP/model-based band
+  relevance → reduced band subset → PySR → complexity-aware candidate selection
+  → test evaluation. Its diagnostic (compare RF/NN/SR) is useful for judging
+  whether a target is recoverable and whether SR is losing accuracy relative to
+  a flexible model. Any local adoption must use spatial/temporal/scene splits,
+  larger labels and pre-registered metrics. The paper found no complexity or
+  runtime advantage from band selection, so do not assume filtering bands makes
+  SR simpler or faster.
+- **Relation to Chrysostomou (2026).** Complementary, not competing:
+  Chrysostomou applies SR directly to a predefined band set with WorldCover
+  thematic labels and JM separability; Rodenbäck adds a relevance-model
+  pre-filter, continuous pixel-level targets, controlled recovery benchmarks
+  and real-world aquatic vegetation. Neither validates CWC or stress.
+- **Experiments 01–05 and 07–09.** No direct bearing; useful only as an
+  index-discovery/methodological reference. The paper is not evidence for
+  stress/anomaly detection or any Khuzestan sugarcane claim.
+
+**Uptake / next candidate actions (not decisions).**
+- Use as a methodological reference for staged index discovery and the
+  predictability/relevance/SR diagnostic, not as a validated pipeline.
+- If a local experiment adopts the workflow, record it as a scoped change with
+  spatial/temporal/scene-level splits, a locked test, pre-registered
+  complexity/runtime metrics, and explicit label-proxy documentation.
+- Do not promote the paper's R² values to field or crop-specific accuracy claims.
+- Candidate (not decision): compare the staged relevance-then-SR workflow
+  against direct SR baselines in a scoped synthetic experiment, with
+  spatial/temporal or scene-level splits and a locked test; justify the
+  reduced-band variant on interpretability, not assumed cost savings.
+- Verify before citation: the Table 3 extraction (two-column layout garbled) and
+  the region/pixel counts in the extracted text.

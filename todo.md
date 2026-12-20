@@ -116,9 +116,10 @@
 
 **Execution-state rule:** Experiments 07–09 are implemented; synthetic CI smoke/integration checks are executed; full scientific experiments, local workstation runs and real satellite transfer remain pending. See each experiment's `FINDING.md` and README for exact commands and limitations.
 
-## Literature — 2026-12-20 (three new papers)
+## Literature — 2026-12-20 (four new papers)
 
-- [x] Full-text read and synthesis of Zérah et al. 2024 (PROSAIL-VAE), Ma et al. 2025 (S2/L8/MODIS CWC) and Chrysostomou et al. 2026 (SRVI/SRWI). Docs: `docs/literature/full_text_read_2026-12-20.md`, `docs/literature/papers/` (verbatim copies), catalog/synthesis updated.
+- [x] Full-text read and synthesis of Zérah et al. 2024 (PROSAIL-VAE), Ma et al. 2025 (S2/L8/MODIS CWC), Chrysostomou et al. 2026 (SRVI/SRWI) and Rodenbäck et al. 2027 (feature-relevance + symbolic regression for index formulas). Docs: `docs/literature/full_text_read_2026-12-20.md` (incl. §7 addendum), `docs/literature/papers/` (verbatim copies incl. the Rodenbäck note and updated synthesis), catalog restricted-access row, research synthesis updated.
 - [ ] Candidate (not decision): scoped synthetic baseline comparison of Ma St-5, a 12-network median, and/or SRVI/SRWI against the frozen candidate; locked test untouched; pre-register metrics and exclusions.
+- [ ] Candidate (not decision): staged relevance-then-SR workflow (predictability → SHAP relevance → reduced bands → PySR → complexity-aware candidate selection) vs direct SR baselines, with spatial/temporal/scene splits and a locked test; justify the reduced-band variant on interpretability, not assumed cost savings (Rodenbäck found no consistent complexity/runtime advantage).
 - [ ] Candidate (not decision): probabilistic/uncertainty extension (PICP/MPIW or ensemble diagnostic) as a separate openspec change; no VAE port without a resource/smoke assessment.
-- [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column.
+- [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column; Rodenbäck's Table 3 extraction (two-column layout garbled) and region/pixel counts.

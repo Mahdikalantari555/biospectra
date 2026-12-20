@@ -250,13 +250,27 @@ Three new papers were read in full and documented in
   eleven regions/144 images but Table 1 lists ten (Mekong Delta omitted); the
   TOST column is counterintuitive for small within-vegetation differences —
   verify before citation.
+- **Rodenbäck et al. (2027), SGAI 2026, LNAI 17245:146–159 — feature relevance
+  + symbolic regression.** Staged workflow: RF/NN predictors → SHAP relevance
+  (τ = 0.95, 2–6 bands) → PySR → simplest expression within 1% of best
+  validation MSE. NDVI recovered exactly; the aquatic-plant benchmark reached
+  0.992 but not the exact expression; real-world aquatic-vegetation targets
+  were much lower (RF 0.285 harvester / 0.740 UAV; SR 0.160 / 0.468). Band
+  selection reduced inputs without a marked mean R² loss but did not consistently
+  reduce complexity or runtime. Not open access; full text read from the locally
+  supplied PDF. Random pixel-level splits leak spatial/temporal correlation;
+  small label-dependent datasets; Table 3 extraction is partially garbled.
+  Relevant to Experiment 06 as a staged-workflow and recoverability-diagnostic
+  reference, with spatial/temporal/scene splits required for any local adoption.
 
 **Bottom line for BioSpectra.** Ma is the closest methodological benchmark for
 CWC definitions/bands/validation; Zérah is a conceptual reference for
 probabilistic physics-guided inversion and uncertainty; Chrysostomou supplies
-compact index baselines and a symbolic-regression workflow. None validates
-sugarcane/Khuzestan CWC or stress, and no experiment, frozen candidate or locked
-test was changed. Any adoption (St-5, ensemble median, PICP/MPIW diagnostics,
-SRVI/SRWI baselines) must be a separate scoped change with pre-registered
+compact index baselines and a symbolic-regression workflow; Rodenbäck adds a
+relevance pre-filter + symbolic-regression staged workflow and a
+predictability/diagnostic framing. None validates sugarcane/Khuzestan CWC or
+stress, and no experiment, frozen candidate or locked test was changed. Any
+adoption (St-5, ensemble median, PICP/MPIW diagnostics, SRVI/SRWI baselines,
+relevance-then-SR workflow) must be a separate scoped change with pre-registered
 metrics, a CPU smoke test and no locked-test tuning. See
 `full_text_read_2026-12-20.md` §5 for candidate actions.

@@ -1,13 +1,14 @@
-# Synthesis — three new papers (2026-12-20)
+# Synthesis — four new papers (2026-12-20)
 
-**Scope.** Full-text read of three papers newly added to the research library:
+**Scope.** Full-text read of four papers newly added to the research library:
 (1) Zérah et al. 2024 on physics-constrained probabilistic PROSAIL inversion;
 (2) Ma et al. 2025 on a unified Sentinel-2/Landsat-8/MODIS canopy water content
-(CWC) retrieval; and (3) Chrysostomou et al. 2026 on symbolic-regression
-vegetation/water indices (SRVI/SRWI). They are directly relevant to the
-biospectra water-retrieval line and useful background for CropStress's
-water-stress framing, but none is a Khuzestan sugarcane field study and none
-provides stress, anomaly or harvest labels.
+(CWC) retrieval; (3) Chrysostomou et al. 2026 on symbolic-regression
+vegetation/water indices (SRVI/SRWI); and (4) Rodenbäck et al. 2027 on
+feature-relevance + symbolic regression for interpretable satellite index
+formulas. They are directly relevant to the biospectra water-retrieval line and
+useful background for CropStress's water-stress framing, but none is a Khuzestan
+sugarcane field study and none provides stress, anomaly or harvest labels.
 
 **Evidence standard.** These are literature results (L0), with internal L1
 (implementation/in-model) or L2-relative comparisons where the papers themselves
@@ -22,8 +23,10 @@ inconsistent, this is flagged rather than silently resolved.
   - `2024 Zérah - Physics-Constrained-DL-Biophysical-Parameter-Retrieval-PROSAIL-Inversion-Sentinel-2.pdf/.txt`
   - `2025 Ma - Satellite-Canopy-Water-Content-S2-Landsat8-MODIS.pdf/.txt`
   - `2026 Chrysostomou et al. - Symbolic-Regression-Vegetation-Water-Indices-SRVI-SRWI.pdf/.txt`
+  - `2027 Rodenbäck et al. - Interpretable-Satellite-Index-Formulas-Feature-Relevance-Symbolic-Regression.pdf/.txt`
 - Per-paper notes: `CropStress/papers/notes/`
 - This synthesis: `CropStress/papers/synthesis_2026-12-20_three_new_papers.md`
+- Fourth-paper note: `CropStress/papers/notes/2027 Rodenbäck et al. - Interpretable Satellite Index Formulas.md`
 
 ---
 
@@ -245,7 +248,15 @@ and keep it separate from the anomaly target and from any stress claim.
   docs; (b) test a 12-model ensemble median or a lightweight probabilistic
   diagnostic against the frozen candidate on synthetic data, with locked-test
   integrity preserved; (c) use Zérah's PICP/MPIW logic to define uncertainty
-  reporting for any future probabilistic extension. None of these is a decision,
+  reporting for any future probabilistic extension; (d) use Rodenbäck's staged
+  workflow (predictability check → SHAP/model-based band relevance → reduced
+  band subset → PySR → complexity-aware candidate selection → test evaluation)
+  as a reference sequence for a scoped water-index discovery experiment, with
+  spatial/temporal/scene-level splits and a locked test, and include the
+  RF/NN/SR comparison as the recoverability diagnostic. The paper found no
+  complexity or runtime advantage from band selection, so the reduced-band
+  variant must be justified on interpretability rather than assumed to be
+  cheaper. None of these is a decision,
   and none should be run without owner approval, an openspec/todo record, and
   pre-registered metrics.
 
@@ -262,4 +273,114 @@ and keep it separate from the anomaly target and from any stress claim.
 Literature only. No experiment was run, no decision was promoted, and no
 thesis/biospectra configuration was changed by this synthesis. The CropStress
 OPEN register remains authoritative; these papers are candidates for future
-literature-backed actions, not evidence for a current method.
+literature-backed actions, not evidence for a current method. A fourth paper
+(Rodenbäck et al. 2027) was read on 2026-12-20 and is summarised in the §9
+addendum; it extends the synthesis without changing its status (literature
+only).
+
+---
+
+## 9. Addendum (2026-12-20): Rodenbäck, Manß, Schneider & Stahl (2027)
+
+Rodenbäck, E., Manß, C., Schneider, J., & Stahl, F. (2027). Towards
+interpretable satellite index formulas from multispectral data using feature
+relevance and symbolic regression. In M. Bramer & F. Stahl (Eds.), *SGAI 2026*
+(LNAI 17245, pp. 146–159). Springer. DOI: 10.1007/978-3-032-45236-8_11.
+Not open access (exclusive Springer licence); full-text read from the locally
+supplied PDF. Per-paper note:
+`CropStress/papers/notes/2027 Rodenbäck et al. - Interpretable Satellite Index
+Formulas.md`.
+
+**Method in brief.** A staged workflow: (1) pixel-level preparation (S2 bands
+aligned to a 10 m grid; optional invalid/unannotated-pixel mask; all scenes
+concatenated and split 64/16/20 at the pixel level, seed 42, so the same
+scene/date can appear in multiple subsets); (2) predictive models — random
+forest (300 trees) and a feed-forward NN (two 64-unit hidden layers,
+LeakyReLU, Adam, early stopping) — with SHAP relevance (TreeExplainer/DeepExplainer;
+up to 5,000/1,000 test samples; 100 background samples) averaged per model,
+normalized to sum to one, averaged across model types, and bands selected at
+cumulative relevance τ = 0.95 with 2–6 bands (not optimized); (3) symbolic
+regression (PySR 1.5.9, five seeds 42–46, 300 iterations, operators + − × ÷ and
+unary `clip01`, expression size ≤ 16, default complexity settings), selecting
+the simplest expression within 1% of the best validation MSE and reporting
+test R². Two controlled recovery benchmarks (NDVI; the water-plant index
+`clip01(5.5·(B05 − B04)/(B05 + B04))` from the Sentinel-2 APA script) and two
+small real-world aquatic-vegetation datasets: harvester-based vegetation
+removal (976 pixels, 18 dates, July/August 2024–2025, 6 S2 scenes, 0–53 d
+offset) and UAV-derived fractional cover (535 pixels, one 17 June 2025
+acquisition, Masch Lake).
+
+**Key results (Table 2, mean test R² ± SD).** NDVI recovery: RF 0.845 ± 0.036,
+NN 0.972 ± 0.009, SR-selected 1.000 ± 0.001 (6 bands), SR-all 0.996 ± 0.004
+(11 bands). Aquatic-plant recovery: RF 0.983 ± 0.007, NN 0.990 ± 0.008,
+SR-selected 0.992 ± 0.008 (3 bands), SR-all 0.991 ± 0.009. Vegetation
+removal: RF 0.285 ± 0.074, NN 0.206 ± 0.101, SR-selected 0.160 ± 0.068,
+SR-all 0.145 ± 0.073. UAV-derived vegetation: RF 0.740 ± 0.111, NN
+0.612 ± 0.185, SR-selected 0.468 ± 0.094, SR-all 0.493 ± 0.102.
+
+- **Controlled benchmarks recover near perfectly.** NDVI is recovered exactly
+  as `(B08 − B04)/(B04 + B08)` with B04/B08 recurrent in all runs; the
+  aquatic-plant benchmark selected the expected B04/B05 bands and reached
+  0.992, but did not recover the exact original expression.
+- **Real-world targets are much lower and label-dependent.** The harvester
+  target was weakly related to S2 bands (RF 0.285, NN 0.206, SR 0.160/0.145);
+  the UAV target was better (RF 0.740, NN 0.612, SR 0.468/0.493). SR was below
+  RF by 0.125 (removal) and 0.272 (UAV); SR-all was slightly above SR-selected
+  for UAV (0.493 vs 0.468).
+- **Band selection reduced inputs from 11 to 3–6 bands without a marked mean
+  R² loss**, but did **not** consistently reduce expression complexity (selected
+  was sometimes higher: 8.6 vs 7.8; 14.8 vs 13.6; 13.8 vs 10.6; 13.2 vs 11.6)
+  and showed no consistent runtime or run-to-run variability advantage.
+  Recurrent bands were 2–3.
+- **Diagnostics only.** Low RF/NN/SR performance together suggested weak target
+  recoverability (harvester); a large model-vs-SR gap suggested a more
+  expressive search space or less restrictive band selection might help. This
+  is a secondary diagnostic, not evidence that feature selection improves SR.
+- Table 3's aquatic-plant, harvester and UAV expressions are printed in a
+  two-column layout that pdftotext interleaved; the extraction is partially
+  garbled and they are not restated here. The NDVI expression is unambiguous:
+  `I_SR,NDVI = (B08 − B04)/(B04 + B08)`. The real-world expressions combined
+  visible, red-edge and NIR bands (B03, B04, B05/B07, B08), which is spectrally
+  plausible. Read Table 3 of the published PDF for exact formulas.
+
+**Limits / warnings.** (i) Random pixel-level splits leak spatial and temporal
+correlation — the same scene/date can appear in train and test, so reported R²
+may overestimate performance on unseen locations, scenes or dates; the authors
+explicitly call for spatial/temporal/scene-level splits. (ii) Small,
+label-dependent datasets (976 harvester pixels with an indirect removal proxy
+and 0–53 d offsets; 535 UAV pixels from one date/area); the harvester target
+is not a direct vegetation measurement and carries coverage, harvesting
+intensity, geolocation and detection errors. (iii) SHAP relevance is model-based
+and not causal, and low model accuracy degrades it; alternative rankings and
+the τ/min/max/seed/PySR settings were not optimized. (iv) Expressions are
+compact empirical candidates, not physically unique relationships; results
+depend on the operator set, expression-size limit, preprocessing and target
+scaling (`clip01` and the 1% rule are workflow choices). (v) No
+complexity/runtime advantage from band selection was demonstrated, no
+independent spatial/temporal validation, and no transferability or deployment
+claim. Five runs per experiment are insufficient for general effects.
+
+**Implication for CropStress / biospectra.** Directly relevant as a
+staged-workflow reference for biospectra Experiment 06 (water-index discovery):
+predictability check → SHAP/model-based relevance → reduced band subset → PySR
+→ complexity-aware candidate selection → test evaluation. Its
+predictability/relevance/SR diagnostic is useful for judging whether a target
+is recoverable and whether SR is losing accuracy relative to a flexible model,
+but any local adoption must use spatial/temporal/scene splits, larger labels
+and pre-registered metrics. It complements Chrysostomou et al. (2026), which
+applies SR directly to a predefined band set with WorldCover thematic labels
+and JM separability; Rodenbäck adds a relevance-model pre-filter, continuous
+pixel-level targets, controlled recovery benchmarks and real-world aquatic
+vegetation. Neither validates CWC or stress, and the paper is not evidence for
+stress/anomaly detection or any Khuzestan sugarcane claim. Its main transferable
+lesson is methodological: a staged workflow with an explicit recoverability
+diagnostic and honest limitations, not a validated pipeline.
+
+**Status.** Literature only; no experiment run, no decision promoted, no
+configuration changed. Candidate (not decision): a scoped experiment comparing
+the staged relevance-then-SR workflow against direct SR baselines, with
+spatial/temporal/scene-level splits, a locked test and pre-registered
+complexity/runtime and R² metrics; the paper's no-complexity-advantage finding
+means the reduced-band variant must be justified on interpretability. Verify
+before citation: the Table 3 extraction (two-column layout garbled) and the
+region/pixel counts in the extracted text.

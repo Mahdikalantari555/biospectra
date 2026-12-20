@@ -35,6 +35,7 @@ This catalogue records where full text was verified during the literature search
 | Zhang et al. (2018) | [DOI](https://doi.org/10.1109/JSTARS.2017.2773625) | IEEE access restricted; metadata available. |
 | Wu & Qin (2018) | [DOI](https://doi.org/10.1109/IGARSS.2018.8517839) · [author-hosted ResearchGate PDF](https://www.researchgate.net/profile/Zihua-Wu/publication/328986061_Retrieving_LAI_and_LCC_Simultaneously_from_Sentinel-2_Data_Using_Prosail_and_PSO-Coupled_BI-Lut/links/5cfb8260a6fdccd1308aa5f0/Retrieving-LAI-and-LCC-Simultaneously-from-Sentinel-2-Data-Using-Prosail-and-PSO-Coupled-BI-Lut.pdf) | Public author copy surfaced; redistribution licence not verified. |
 | Xu et al. (2019) | [DOI](https://doi.org/10.1016/j.rse.2019.01.039) | Full-text access not confirmed. |
+| Rodenbäck et al. (2027) | [Springer LNAI chapter record](https://link.springer.com/chapter/10.1007/978-3-032-45236-8_11) · [DOI](https://doi.org/10.1007/978-3-032-45236-8_11) | Publisher access restricted (exclusive Springer licence); full text read from the locally supplied PDF on 2026-12-20. Not open access. |
 
 ## Repository packaging note
 
