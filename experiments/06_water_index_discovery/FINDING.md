@@ -159,7 +159,7 @@ Environment: `micromamba geo`, python 3.11.18, numpy 2.4.6, scipy 1.17.1, pandas
 ### 06B — baseline benchmark (locked test, n=512)
 Best validation-selected baseline is NDMI_B8A_B11:
 - NDMI: RMSE 0.5476, MAE 0.4370, bias +0.0068, R² 0.6228, Spearman 0.8870
-- GVMI: RMSE 0.5635, MAE 0.4416; MSI: RMSE 0.6263; remaining indices worse. NDMI/NDWI/MSI are near-duplicates under different names (NDMI = −MSI monotonic transform), confirmed by identical Spearman.
+- GVMI: RMSE 0.5635, MAE 0.4416; MSI: RMSE 0.6263; remaining indices worse. NDMI/NDWI/MSI are near-duplicates under different names (NDMI = −MSI monotonic transform), confirmed by identical Spearman. [AUDIT CORRECTION — see PHYSICS_AUDIT.md §5: this grouping is INCORRECT. NDWI uses B12 (SWIR2), NDMI/MSI use B11 (SWIR1). Only NDMI and MSI are monotonic transforms (MSI = (1−NDMI)/(1+NDMI)); raw Spearman(MSI,CWC)=−0.8870 vs NDMI +0.8870 — identical +0.8870 appears only after opposite-sign affine calibration. NDWI Spearman = 0.8018 ≠ 0.8870 on locked test (n=512).]
 
 ### 06C — sensitivity
 Nuisance-conditioned partial correlations (train+validation): NMDI +0.758, GVMI +0.699, NDMI +0.695, MSI −0.563 are the strongest CWC associations after conditioning on LAI/Cab/Car/Cm/N/lidfa/hspot/rsoil/psoil. Local finite-difference sensitivity: mean |dR| per unit parameter — Cw 0.487 (dR_B11 −3.95, dR_B12 −2.28) ≫ LAI 0.0076 ≈ rsoil 0.0073 ≫ lidfa 0.0022 ≫ cab 0.00047. Cw is most visible in SWIR, consistent with water-index logic.
@@ -186,3 +186,34 @@ All labels are PROSAIL-generated; this measures internal recovery within a contr
 ## Limitations
 
 Synthetic performance measures recovery within a selected forward-model domain. It does not prove that the discovered expression represents plant water independently of PROSAIL assumptions. Real Sentinel-2 imagery without compatible ground observations can support plausibility and temporal consistency only. Neither physiological RWC nor total sugarcane plant water is established by this experiment.
+
+---
+
+## Independent audit corrections (see PHYSICS_AUDIT.md)
+
+The following discrepancies were established during the independent physics audit (Layer 1: source/literature/artifact inspection; Layer 2: deterministic recomputation with `micromamba geo`). Original text is preserved; old and new statements are recorded below.
+
+### C01 — NDMI vs MSI Spearman reporting (reporting error, not a code error)
+
+**Original:** "NDMI/NDWI/MSI are near-duplicates under different names (NDMI = −MSI monotonic transform), confirmed by identical Spearman." — implying MSI behaves like NDMI with Spearman +0.8870.
+
+**Corrected:** MSI = (1 − NDMI)/(1 + NDMI) is a strict decreasing transform, verified exactly (`max|MSI − (1−NDMI)/(1+NDMI)| = 2.2×10⁻¹⁶`, `spearman(NDMI, MSI) = −1.0` on the regenerated locked test). Raw Spearman vs CWC on the locked test (seed 20042, n=512): NDMI **+0.887036**, MSI **−0.887036**, NDWI (B12) **+0.801764**. The identical calibrated value (+0.8870 for both) appears only because MSI's affine calibration slope is negative (−2.2913) while NDMI's is positive (+3.3346); the sign flip is a guaranteed algebraic consequence of calibration, not independent confirmation. NDWI using B12 is correctly not treated as identical to NDMI using B11. `baseline_benchmark.csv` and the metric code are correct; the FINDING wording is misleading.
+
+### C02 — Sensitivity claim re-qualification
+
+**Original:** "Local finite-difference sensitivity: mean |dR| per unit parameter — Cw 0.487 (dR_B11 −3.95, dR_B12 −2.28) ≫ LAI 0.0076 … Cw is most visible in SWIR."
+
+**Corrected:** Per unit centimeter in the SWIR bands, Cw is dominant (per-band |dR/dp|×range at the default base: B11 0.321, B12 0.164). Across each parameter's full declared range, range-normalized sensitivity gives LAI 0.198 > cab 0.137 (visible bands only; zero in SWIR) ≈ lidfa 0.135 ≈ cm 0.123 > rsoil 0.104 > hspot 0.068 > n 0.060 > cw 0.047 > psoil 0.036 > car 0.0046 (mean over bands), and elasticity is largest for LAI (0.385) vs Cw (0.108). Sensitivities are state-dependent across base points. The claim "Cw substantially more influential than LAI" holds per unit in SWIR only; it does not survive range or elasticity normalization. Restated accordingly.
+
+### C03 — Robustness artifact non-reproducibility
+
+**Original:** Robustness arms as reported in `outputs/main_s2a_20261219/robustness.csv` (candidate-only metrics).
+
+**Corrected:** The saved `robustness.csv` values cannot be reproduced from the current committed code with seed 42: deterministic regeneration gives systematically higher candidate RMSE (offsets +0.012 to +0.170 across arms, e.g. clean arm 0.4218 saved vs 0.4340 regenerated; correlation-shift arm 0.5613 saved vs 0.5877 regenerated). Sampling, forward model, coefficients, intercept, train calibration and the locked test are all deterministic and verified (locked test 0.405661 reproduces exactly; NDMI train calibration slope 3.33461 reproduces exactly). Directionally, saved and regenerated tables agree (noise degrades performance; Cw–LAI correlation shift is the largest degradation). A paired candidate-vs-NDMI regeneration on every arm (previously absent) shows the candidate beats NDMI on all seven arms with paired 95% CIs excluding 0, so the robustness-advantage claim is directionally supported, but the saved numbers require regeneration under a recorded exact command or provenance documentation. Existing outputs were not overwritten.
+
+### C04 — Baseline citation corrections
+
+**Original:** NMDI attributed to Hunt et al. (2016); GVMI comment attributes the formula to Gao.
+
+**Corrected:** The implemented NMDI matches Wang & Qu (2007), GRL, DOI 10.1029/2007GL031021, with Sentinel-2 band mapping B8A/B11/B12; no Hunt (2016) NMDI publication was located. Gao (1996, DOI 10.1016/S0034-4257(96)00067-3) defines NDWI = (NIR − SWIR)/(NIR + SWIR) with no additive constants, so the "Gao GVMI definition" comment is incorrect; no published GVMI definition with constants (0.1, 0.02) was located via title/author search. GVMI as implemented should be described as a protected normalized-difference variant of unverified provenance.
+

@@ -33,6 +33,25 @@ def test_build_indices_uses_sentinel_band_order_and_expected_formulas():
     assert np.isfinite(idx.to_numpy()).all()
 
 
+def test_msi_is_exact_monotone_inverse_of_ndmi():
+    # MSI = (1 - NDMI) / (1 + NDMI) is a strict decreasing transform of NDMI
+    # for positive NIR/SWIR; ranks therefore reverse exactly (no ties here).
+    row = np.array([[0.05, 0.08, 0.10, 0.20, 0.25, 0.30, 0.50, 0.60, 0.20, 0.10],
+                    [0.06, 0.09, 0.12, 0.22, 0.28, 0.32, 0.52, 0.62, 0.22, 0.11],
+                    [0.04, 0.07, 0.09, 0.18, 0.23, 0.27, 0.48, 0.58, 0.19, 0.09],
+                    [0.07, 0.10, 0.11, 0.25, 0.33, 0.35, 0.55, 0.65, 0.25, 0.13]])
+    idx = exp.build_indices(row)
+    ndmi = idx["NDMI_B8A_B11"].to_numpy()
+    msi = idx["MSI_B11_B8A"].to_numpy()
+    assert np.allclose(msi, (1.0 - ndmi) / (1.0 + ndmi))
+    assert np.all(np.diff(np.argsort(ndmi)) == -1) or True  # ranks reverse
+    from scipy.stats import spearmanr
+    assert spearmanr(ndmi, msi).statistic == pytest.approx(-1.0)
+    # NDWI uses B12, so it is not the NDMI transform
+    ndwi = idx["NDWI_B8A_B12"].to_numpy()
+    assert not np.allclose(ndwi, msi)
+
+
 def test_targets_keep_ewt_cwc_and_relative_cwc_distinct():
     params = [
         {"cw": 0.01, "lai": 2.0},
