@@ -213,9 +213,9 @@ Equivalent isolated test and runner paths should be used for Experiments 08 and 
 
 - Read root `AGENTS.md`, Experiment 06 source, `FINDING.md`, `PHYSICS_AUDIT.md`, frozen candidate, baseline calibration and paired robustness reproducibility report before coding.
 - Implement the protocols as separate, modular experiment packages; do not combine all three into one monolithic script.
-- Add tests for scientific invariants, units, split leakage, deterministic seeds, frozen-model hashes, QA masks, abstention semantics, spatial alignment and abstention semantics.
+- Add tests for scientific invariants, units, split leakage, deterministic seeds, frozen-model hashes, QA masks, abstention semantics, spatial alignment, farm-level aggregation and abstention semantics.
 - Provide small CPU pilots and report measured runtime/RSS; do not launch large confirmatory runs without reviewing pilot performance.
-- Do not download field datasets, invent field observations, generate bulk data into Git, or mark Experiment 09 executed without real inputs.
+- Do not invent reference observations or generate bulk data into Git; do not mark Experiment 09 executed without real satellite inputs.
 - Do not alter the Experiment 06 candidate, source, tests or immutable outputs to make later experiments pass. Any discovered defect must be documented and fixed in a separately traceable change.
 - Update each experiment's README and Pending-execution `FINDING.md`, root `todo.md`, and this plan if implementation reveals a scientifically material design change.
 - Keep the user's single-main-branch workflow: work on `main`, do not create side branches or PRs. Make one meaningful commit after implementation/tests/review; never force-push.
