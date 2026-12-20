@@ -34,3 +34,8 @@ studio-app/frontend/tsconfig.tsbuildinfo
 
 # Experiment 06 synthetic outputs (immutable local runs)
 experiments/06_water_index_discovery/outputs/
+
+# Experiments 07–09 generated outputs (immutable local runs)
+experiments/07_stability/outputs/
+experiments/08_applicability_domain/outputs/
+experiments/09_real_sentinel2/outputs/

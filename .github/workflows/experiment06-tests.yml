@@ -28,6 +28,12 @@ jobs:
       - name: Install Experiment 06 dependencies
         working-directory: experiments/06_water_index_discovery
         run: python -m pip install -e ".[test]"
+      - name: Generate local-only reference artifacts required by F-07 regression tests
+        run: >-
+          python experiments/06_water_index_discovery/src/experiment.py
+          --samples 512 --validation-samples 256 --test-samples 512
+          --robustness-samples 256 --sensitivity-samples 32 --seed 42
+          --out experiments/06_water_index_discovery/outputs/main_s2a_20261219
       - name: Run Experiment 06 tests
         working-directory: experiments/06_water_index_discovery
         run: python -m pytest -q tests
