@@ -1,6 +1,14 @@
 # Experiment 09 — Sentinel-2 L2A transfer
 
-Prepare input paths and product metadata directly from a Sentinel-2 L2A SAFE product (no imagery is copied):\n\n```bash\nmicromamba run -n geo python experiments/09_real_sentinel2/src/prepare_safe_inputs.py --safe /path/to/product.SAFE --out-dir /tmp/s2_inputs\n```\n\nThe preparation tool discovers the 10 bands and optional SCL, extracts product ID, sensing time, platform, processing baseline, quantification value, per-band BOA offsets and available mean sun and per-band viewing angles. It refuses to assume zero offsets for processing baseline 04.00 or newer when the metadata offset list is missing. If the SAFE contains multiple granules, pass `--granule` with a unique granule-directory substring.\n\nInput to the processing step is the generated band-path JSON, product metadata JSON, optional SCL raster, frozen Experiment 06 candidate/baseline and Experiment 08 detector bundle. The B11 raster defines the native 20 m analysis grid. Other bands are warped once to that grid (bilinear; SCL nearest). BOA reflectance is calculated exactly once as (DN + BOA_ADD_OFFSET) / QUANTIFICATION_VALUE. Per Sentinel-2 product specification, DN=0 is always treated as NO_DATA even if a raster driver does not expose a nodata value.
+Prepare input paths and product metadata directly from a Sentinel-2 L2A SAFE product (no imagery is copied):
+
+```bash
+micromamba run -n geo python experiments/09_real_sentinel2/src/prepare_safe_inputs.py --safe /path/to/product.SAFE --out-dir /tmp/s2_inputs
+```
+
+The preparation tool discovers the 10 bands and optional SCL, extracts product ID, sensing time, platform, processing baseline, quantification value, per-band BOA offsets and available mean sun and per-band viewing angles. It refuses to assume zero offsets for processing baseline 04.00 or newer when the metadata offset list is missing. If the SAFE contains multiple granules, pass `--granule` with a unique granule-directory substring.
+
+Input to the processing step is the generated band-path JSON, product metadata JSON, optional SCL raster, frozen Experiment 06 candidate/baseline and Experiment 08 detector bundle. The B11 raster defines the native 20 m analysis grid. Other bands are warped once to that grid (bilinear; SCL nearest). BOA reflectance is calculated exactly once as (DN + BOA_ADD_OFFSET) / QUANTIFICATION_VALUE. Per Sentinel-2 product specification, DN=0 is always treated as NO_DATA even if a raster driver does not expose a nodata value.
 
 Example:
 ```bash
