@@ -118,3 +118,13 @@
 - [ ] Run full local test suite and CPU pilots in the required Fedora `micromamba geo` environment; record wall time and peak RSS. CI is not a substitute for this local environment.
 - [ ] Inventory local Sentinel-2 L2A scenes, choose a small scene/time-series subset, and run Experiment 09. No scene availability is assumed and no ground-truth CWC is available.
 - [ ] Review all outputs and scientific decision gates before treating any experiment as ready for research interpretation.
+
+## Experiments 07–09 — latest verification update (2026-12-20)
+
+- [x] Experiment 07 GitHub Actions CPU smoke: 1 successful Panel A and 1 successful Panel B replicate; n=32 train, n=16 validation/test/reference; 0 failures; 4.80 s wall time; 316,264 KB peak RSS on Ubuntu 26.04/Python 3.11.18. Synthetic software check only.
+- [x] Experiment 08 GitHub Actions CPU smoke: n=16 training and validation; 0.69 s on Ubuntu 26.04/Python 3.11.18. The resulting thresholds are tiny-smoke diagnostics only, not production thresholds.
+- [x] Experiment 09 synthetic GeoTIFF integration: 32×32 pixels on a 20 m EPSG:32631 grid; verifies SCL cloud masking, one-pixel cloud-edge buffer, DN=0 no-data rejection, accepted mask and raster CRS. Synthetic fixture only.
+- [x] Experiment 09 SAFE input preparation: standard zero-padded band filenames, metadata/offset extraction, mean sun and per-band viewing-angle provenance, and explicit refusal to assume zero offsets for PB >=04.00 when the offset list is absent.
+- [x] Focused GitHub Actions suite passed on commit de43fe7: 15 passed, 7 upstream Rasterio PendingDeprecationWarnings; CPU smoke pilots passed. Further assertions and reference-prediction artifacts are in subsequent commits and their CI run is pending.
+- [ ] Mandatory local Fedora micromamba geo test suite and CPU pilots remain NOT RUN because this agent session has no access to the user's local environment.
+- [ ] No real SAFE inventory, real-scene execution, or ground-truth CWC validation has occurred. These remain separate from software readiness.
