@@ -122,6 +122,7 @@ def test_time_series_summary_reports_zone_deltas_and_negative_controls(tmp_path)
     assert temporal.iloc[1]["gap_days"]==10
     assert temporal.iloc[1]["delta_cwc_median_kg_m2"]==1
     assert temporal["negative_control"].all()
+    assert (tmp_path/"summary"/"temporal_diagnostics.png").is_file()
 
 def test_time_series_reservoir_is_memory_bounded():
     from pathlib import Path

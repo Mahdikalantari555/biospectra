@@ -129,4 +129,4 @@
 - [ ] Mandatory local Fedora micromamba geo test suite and CPU pilots remain NOT RUN because this agent session has no access to the user's local environment.
 - [ ] No real SAFE inventory, real-scene execution, or ground-truth CWC validation has occurred. These remain separate from software readiness.
 
-- [x] Diagnostic visualizations added: Experiment 07 performance/term-inclusion plots; Experiment 08 score-distribution and coverage-risk plots; Experiment 09 temporal zone plot when matplotlib is available. CI verification of these new plots is pending.
+- [x] Diagnostic visualizations added: Experiment 07 performance/term-inclusion plots (including Panel C), Experiment 08 score-distribution and coverage-risk plots, and Experiment 09 temporal zone plot when matplotlib is available. CI verification of these new plots is pending.

@@ -119,6 +119,22 @@ def summarize(run_dirs,out,zones_geojson=None,reservoir_size=RESERVOIR_SIZE):
         temporal["delta_cwc_median_kg_m2"]=temporal.groupby("zone_id")["cwc_median_kg_m2"].diff()
         temporal["delta_ndmi_median"]=temporal.groupby("zone_id")["ndmi_median"].diff()
     zones_df.to_csv(out/"zone_summaries.csv",index=False)
+    if not temporal.empty:
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            fig,ax=plt.subplots(figsize=(9,5))
+            for zone_id,group in temporal.groupby("zone_id"):
+                ax.plot(group["sensing_time"],group["cwc_median_kg_m2"],marker="o",label=str(zone_id))
+            ax.set_xlabel("Sensing time"); ax.set_ylabel("Accepted median CWC model response (kg m$^{-2}$)")
+            ax.set_title("Zone-level temporal diagnostics (not ground-truth validation)")
+            ax.grid(alpha=.25)
+            if temporal["zone_id"].nunique()<=12: ax.legend(fontsize="small")
+            fig.autofmt_xdate(); fig.tight_layout()
+            fig.savefig(out/"temporal_diagnostics.png",dpi=160); plt.close(fig)
+        except ImportError:
+            pass
     temporal.to_csv(out/"temporal_diagnostics.csv",index=False)
     report={"n_scenes":len(scene_rows),"n_zones":len(zones),"n_zone_scene_records":len(zone_rows),
         "quantile_method":"uniform random-priority reservoir sample; exact when accepted pixels <= reservoir_size",

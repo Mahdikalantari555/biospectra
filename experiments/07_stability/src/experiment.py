@@ -80,6 +80,41 @@ def coefficient_summaries(coeff_rows,term_rows,replicate_counts,out):
                 "sign_consistency":float(max(np.mean(v>0),np.mean(v<0)))})
         coeff.groupby(["panel","term"],sort=True).apply(stats,include_groups=False).reset_index().to_csv(out/"coefficient_stability.csv",index=False)
 
+def write_plots(results,out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    successful=results[results["status"]=="success"].copy()
+    panels=list(successful["panel"].drop_duplicates())
+    fig,ax=plt.subplots(figsize=(max(7,len(panels)*2.2),5))
+    positions=[]; values=[]
+    for i,panel in enumerate(panels):
+        for offset,metric in ((-0.18,"candidate_rmse"),(0.18,"ndmi_rmse")):
+            v=pd.to_numeric(successful.loc[successful.panel==panel,metric],errors="coerce").dropna().to_numpy()
+            if len(v):
+                positions.append(i+offset); values.append(v)
+    if values:
+        artists=ax.boxplot(values,positions=positions,widths=.28,showfliers=False,patch_artist=True)
+        for i,patch in enumerate(artists["boxes"]):
+            patch.set_hatch("//" if i%2==0 else "xx")
+        from matplotlib.patches import Patch
+        ax.legend(handles=[Patch(facecolor="white",hatch="//",label="Candidate"),
+                           Patch(facecolor="white",hatch="xx",label="Frozen NDMI")])
+        ax.set_xticks(range(len(panels)),panels,rotation=20,ha="right")
+        ax.set_ylabel("Locked-test RMSE (kg m$^{-2}$)")
+        ax.set_title("Candidate vs frozen NDMI across independent designs")
+        ax.grid(axis="y",alpha=.25)
+        fig.tight_layout(); fig.savefig(out/"performance_stability.png",dpi=160)
+    plt.close(fig)
+    terms=pd.read_csv(out/"term_inclusion.csv")
+    if not terms.empty:
+        terms=terms.sort_values("inclusion_frequency",ascending=True).tail(20)
+        fig,ax=plt.subplots(figsize=(8,max(4,.28*len(terms))))
+        ax.barh(terms["panel"]+" | "+terms["term"],terms["inclusion_frequency"])
+        ax.set_xlim(0,1); ax.set_xlabel("Inclusion frequency among successful fits")
+        ax.set_title("Sparse-term selection stability")
+        fig.tight_layout(); fig.savefig(out/"term_inclusion.png",dpi=160); plt.close(fig)
+
 def run(a):
     t0=time.monotonic(); out=a.out.resolve(); out.mkdir(parents=True,exist_ok=False)
     srf=e.load_srf(a.srf); candidate=E6/"outputs/main_s2a_20261219/symbolic_candidate.json"
@@ -154,13 +189,17 @@ def run(a):
             prior_rows.append({"scenario":name,"seed":seed,"status":"failed","error":str(ex)})
     results=pd.DataFrame(rows)
     results.to_csv(out/"replicate_metrics.csv",index=False)
+    prior_results=pd.DataFrame(prior_rows)
+    if not prior_results.empty:
+        prior_results["panel"]="C:"+prior_results["scenario"].astype(str)
+    all_results=pd.concat([results,prior_results],ignore_index=True,sort=False)
     pd.DataFrame(coeff_rows).to_csv(out/"replicate_coefficients.csv",index=False)
     pd.DataFrame(term_rows).to_csv(out/"replicate_terms.csv",index=False)
     pd.DataFrame(alpha_rows).to_csv(out/"alpha_sweep.csv",index=False)
     # Summarize between-design variability separately from within-run paired bootstrap CIs.
     stability=[]
     metric_columns=("candidate_rmse","ndmi_rmse","delta_rmse","candidate_mae","ndmi_mae","delta_mae","candidate_bias","ndmi_bias")
-    for panel,group in results[results.get("status")=="success"].groupby("panel"):
+    for panel,group in all_results[all_results["status"]=="success"].groupby("panel"):
         for metric in metric_columns:
             values=pd.to_numeric(group[metric],errors="coerce").dropna().to_numpy(float)
             if not len(values): continue
@@ -180,7 +219,8 @@ def run(a):
     for name in SCENARIOS:
         replicate_counts["C:"+name]=sum(row.get("scenario")==name and row.get("status")=="success" for row in prior_rows)
     coefficient_summaries(coeff_rows,term_rows,replicate_counts,out)
-    pd.DataFrame(prior_rows).to_csv(out/"prior_scenario_metrics.csv",index=False)
+    write_plots(all_results,out)
+    prior_results.to_csv(out/"prior_scenario_metrics.csv",index=False)
     # Agreement is computed on an independent reference design, not on training samples.
     if models_A:
         reference_preds=[]; reference_rows=[]
@@ -238,7 +278,7 @@ def run(a):
     summary={"experiment":"07_stability","status":"synthetic_execution","seed":a.seed,
         "replicates_per_panel":a.replicates,"n_train":a.n_train,"n_validation":a.n_validation,
         "n_test":a.n_test,"n_reference":a.n_reference,"successful_A":replicate_counts["A"],
-        "successful_B":replicate_counts["B"],"failed_replicates":len(failures),
+        "successful_B":replicate_counts["B"],"successful_C":{k:v for k,v in replicate_counts.items() if k.startswith("C:")},"failed_replicates":len(failures),
         "srf_sha256":sha(a.srf),"candidate_sha256":sha(candidate),"baseline_sha256":sha(baseline),
         "frozen_ndmi_calibration":{"intercept":ndmi_cal[0],"slope":ndmi_cal[1]},
         "elapsed_seconds":time.monotonic()-t0,"peak_rss_kb":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,

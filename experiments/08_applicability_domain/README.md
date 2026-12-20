@@ -9,6 +9,6 @@ Pilot:
 micromamba run -n geo python experiments/08_applicability_domain/src/experiment.py \
   --n 64 --out experiments/08_applicability_domain/outputs/pilot_<unique>
 ```
-Outputs include per-sample detector/oracle scores, reason codes, detector and per-challenge false-accept/reject diagnostics, latent parameter support violations, coverage-risk curve, challenge manifest and a versioned frozen kNN bundle. The bundle records feature schema, training-domain, SRF, candidate and NDMI-baseline hashes, plus validation threshold provenance.
+Outputs include per-sample detector/oracle scores, reason codes, detector and per-challenge false-accept/reject diagnostics, latent parameter support violations, coverage-risk curve, challenge manifest, a versioned frozen kNN bundle, detector_score_distributions.png and coverage_risk.png. The bundle records feature schema, training-domain, SRF, candidate and NDMI-baseline hashes, plus validation threshold provenance.
 
 Hard-invalid input is rejected; no target CWC is used at inference. Domain scores are not prediction intervals. All thresholds and challenge ranges are synthetic-domain diagnostics, not field or real-scene validity claims.

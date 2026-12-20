@@ -60,6 +60,23 @@ def _binary_metrics(labels,scores,threshold):
     pred=(s>threshold).astype(int)
     return {"auroc":float(roc_auc_score(y,s)),"average_precision":float(average_precision_score(y,s)),
         "balanced_accuracy":float(balanced_accuracy_score(y,pred))}
+def write_plots(predictions,risk,out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig,ax=plt.subplots(figsize=(7,5))
+    for label,name in ((0,"in-domain"),(1,"OOD challenges")):
+        values=predictions.loc[(predictions.known_ood==label)&(~predictions.hard_invalid),"knn_score"].dropna().to_numpy()
+        if len(values): ax.hist(values,bins=30,density=True,alpha=.5,label=name)
+    ax.set_xlabel("Standardized 10-neighbour distance"); ax.set_ylabel("Density")
+    ax.set_title("Spectral-domain score separation"); ax.legend(); fig.tight_layout()
+    fig.savefig(out/"detector_score_distributions.png",dpi=160); plt.close(fig)
+    fig,ax=plt.subplots(figsize=(6,5))
+    ax.plot(risk["coverage"],risk["rmse"],marker="o")
+    ax.set_xlabel("Coverage"); ax.set_ylabel("Accepted-sample RMSE (kg m$^{-2}$)")
+    ax.set_title("Validation-threshold coverage-risk diagnostic"); ax.grid(alpha=.25)
+    fig.tight_layout(); fig.savefig(out/"coverage_risk.png",dpi=160); plt.close(fig)
+
 def run(a):
     t0=time.monotonic(); out=a.out.resolve(); out.mkdir(parents=True,exist_ok=False)
     srf=e.load_srf(a.srf)
@@ -159,6 +176,7 @@ def run(a):
             "rmse":float(np.sqrt(np.mean(err**2))) if len(err) else None,
             "mae":float(np.mean(np.abs(err))) if len(err) else None,"n_accepted":int(keep.sum())})
     pd.DataFrame(risk).to_csv(out/"coverage_risk.csv",index=False)
+    write_plots(df,pd.DataFrame(risk),out)
     candidate_hash=hashlib.sha256(a.candidate.read_bytes()).hexdigest()
     baseline_hash=hashlib.sha256(a.baseline.read_bytes()).hexdigest()
     srf_hash=hashlib.sha256(a.srf.read_bytes()).hexdigest()
