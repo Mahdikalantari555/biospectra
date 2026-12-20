@@ -55,8 +55,10 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         "nodata":0}
     for band in s.BANDS:
         path=tmp_path/f"{band}.tif"
+        data=np.full((32,32),2000,dtype=np.uint16)
+        if band=="B2": data[5,5]=0  # Sentinel-2 L2A DN=0 is NO_DATA.
         with rasterio.open(path,"w",**profile) as dst:
-            dst.write(np.full((32,32),2000,dtype=np.uint16),1)
+            dst.write(data,1)
         bands[band]=path
     scl_path=tmp_path/"SCL.tif"; scl=np.full((32,32),4,dtype=np.uint8); scl[16,16]=9
     scl_profile={**profile,"dtype":"uint8"}
@@ -76,9 +78,11 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         reason=ds.read(1)
         assert reason[16,16]==s.REASON["scl_cloud_shadow_snow"]
         assert reason[16,17]==s.REASON["cloud_edge_buffer"]
+        assert reason[5,5]==s.REASON["invalid_or_nodata"]
         assert ds.crs.to_string()=="EPSG:32631"
     with rasterio.open(out/"accepted.tif") as ds:
         assert ds.read(1)[16,16]==255
+        assert ds.read(1)[5,5]==255
 
 def test_time_series_summary_reports_zone_deltas_and_negative_controls(tmp_path):
     import json

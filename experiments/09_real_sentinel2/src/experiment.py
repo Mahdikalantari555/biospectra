@@ -124,7 +124,7 @@ def run(a):
                 mask=np.ma.getmaskarray(arr)
                 dn=np.asarray(arr.filled(np.nan),dtype="float32")
                 rho=(dn+float(meta["offsets"][band]))/quant
-                invalid|=mask|(~np.isfinite(rho))
+                invalid|=mask|(~np.isfinite(rho))|(dn==0)  # Sentinel-2 L2A DN=0 is NO_DATA even if the raster driver omits nodata metadata.
                 bands.append(rho)
             cube=np.stack(bands,axis=-1); shape=cube.shape[:2]; flat=cube.reshape(-1,10)
             finite=np.isfinite(flat).all(axis=1)
