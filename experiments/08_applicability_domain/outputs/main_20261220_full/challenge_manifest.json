@@ -1,0 +1,329 @@
+{
+  "seed": 8008,
+  "n_per_challenge": 512,
+  "training_seed": 8008,
+  "validation_seed": 8009,
+  "thresholds_validation_only": {
+    "knn_10": 5.981049004966843,
+    "isolation_forest": 0.6240931294505262
+  },
+  "candidate_sha256": "3169ed4d7d93ea8f046a8556811b23a4a08abf87dc28ac7e97c465b1a22f8626",
+  "baseline_sha256": "b238de744776ea861c4868af51c549dbfa70bb6122346b9c02273d9781935c9e",
+  "srf_sha256": "6bbac6577272b5462e72f42305f15cec904d3d6bba8646d2c4dfada9f92faca0",
+  "training_domain_sha256": "37436e755c8e8252b6ee683e7ebedda4a0e0f8d553fb6b0daf73def03f38a5ea",
+  "challenges": [
+    {
+      "name": "in_domain",
+      "kind": "in_domain",
+      "known_ood": 0,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "near_boundary",
+      "kind": "boundary",
+      "known_ood": 0,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "cw_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 512,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "lai_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 512,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "cab_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 512,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "cm_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 512,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "n_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 512,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "rsoil_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 512,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "psoil_extrapolation",
+      "kind": "single_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 512
+      }
+    },
+    {
+      "name": "joint_cw_lai_soil_extrapolation",
+      "kind": "joint_parameter",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 512,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 512,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 512,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "cw_lai_positive_rank_shift",
+      "kind": "joint_distribution",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "spectral_noise_0.005",
+      "kind": "spectral_corruption",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "b11_band_bias_0.015",
+      "kind": "spectral_corruption",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 0,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "missing_b2",
+      "kind": "invalid_input",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 512,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    },
+    {
+      "name": "invalid_reflectance",
+      "kind": "invalid_input",
+      "known_ood": 1,
+      "n": 512,
+      "invalid_count": 512,
+      "latent_outside_counts": {
+        "cw": 0,
+        "cab": 0,
+        "car": 0,
+        "cm": 0,
+        "n": 0,
+        "lai": 0,
+        "lidfa": 0,
+        "hspot": 0,
+        "rsoil": 0,
+        "psoil": 0
+      }
+    }
+  ],
+  "feature_schema": [
+    "R_B2",
+    "R_B3",
+    "R_B4",
+    "R_B5",
+    "R_B6",
+    "R_B7",
+    "R_B8",
+    "R_B8A",
+    "R_B11",
+    "R_B12",
+    "NDMI_B8A_B11",
+    "NDWI_B8A_B12",
+    "MSI_B11_B8A",
+    "GVMI_B8A_B11",
+    "NMDI_B8A_B11_B12",
+    "NDVI_B8A_B4",
+    "NDRE_B8A_B5",
+    "NDRE_B8A_B6",
+    "NDRE_B8A_B7"
+  ],
+  "limitations": [
+    "Synthetic PROSAIL challenges only.",
+    "Latent oracle is unavailable for real satellite pixels.",
+    "kNN and IsolationForest thresholds are calibrated on independent in-domain validation only.",
+    "Domain scores are not prediction intervals.",
+    "Numerical extrapolation supports are stress tests, not empirical crop priors."
+  ]
+}

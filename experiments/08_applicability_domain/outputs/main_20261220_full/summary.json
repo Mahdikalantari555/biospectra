@@ -1,0 +1,23 @@
+{
+  "experiment": "08_applicability_domain",
+  "status": "synthetic_execution",
+  "n_train": 512,
+  "thresholds": {
+    "knn_10": 5.981049004966843,
+    "isolation_forest": 0.6240931294505262
+  },
+  "detector_comparison": "detector_comparison.csv",
+  "challenge_performance": "challenge_performance.csv",
+  "latent_parameter_diagnostics": "latent_parameter_diagnostics.csv",
+  "candidate_sha256": "3169ed4d7d93ea8f046a8556811b23a4a08abf87dc28ac7e97c465b1a22f8626",
+  "baseline_sha256": "b238de744776ea861c4868af51c549dbfa70bb6122346b9c02273d9781935c9e",
+  "srf_sha256": "6bbac6577272b5462e72f42305f15cec904d3d6bba8646d2c4dfada9f92faca0",
+  "training_domain_sha256": "37436e755c8e8252b6ee683e7ebedda4a0e0f8d553fb6b0daf73def03f38a5ea",
+  "elapsed_seconds": 21.557078116999037,
+  "limitations": [
+    "Synthetic-only domain calibration; not field or real-scene accuracy.",
+    "Frozen candidate and NDMI calibration are used without refitting.",
+    "kNN is the deployable default; IsolationForest is a comparator.",
+    "Latent-domain oracle is diagnostic only and cannot be deployed on imagery."
+  ]
+}
