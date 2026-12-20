@@ -7,3 +7,16 @@ Example:
 micromamba run -n geo python experiments/09_real_sentinel2/src/experiment.py --bands-json bands.json --metadata product_metadata.json --scl SCL_20m.jp2 --detector detector_bundle.npz --out experiments/09_real_sentinel2/outputs/scene_<id>
 ```
 Metadata must include product_id, sensing_time, platform (S2A/B/C), processing_baseline, quantification_value and offsets for every band. Outputs: accepted CWC, domain score, NDMI and reason rasters plus run metadata. A local inventory can be printed with `--inventory /path/to/data` (still requires other CLI arguments at present). Outputs are exploratory only; no CWC ground truth is assumed.
+
+## Multi-scene and control-zone diagnostics
+
+After producing separate immutable scene run directories, summarize their time series:
+
+```bash
+micromamba run -n geo python experiments/09_real_sentinel2/src/summarize_time_series.py \
+  --runs experiments/09_real_sentinel2/outputs/scene_1 experiments/09_real_sentinel2/outputs/scene_2 \
+  --zones-geojson zones.geojson \
+  --out experiments/09_real_sentinel2/outputs/time_series_<unique>
+```
+
+The optional GeoJSON is interpreted as EPSG:4326 and should contain polygon features with `zone_id` and `zone_type` properties. Use `zone_type` values such as `bare_soil`, `non_crop`, `post_harvest`, `sparse_canopy` or `cloud_edge` for negative controls. Outputs include scene QA summaries, zone-level accepted-pixel summaries, and date-sorted first differences with acquisition gaps. No interpolation is performed; adjacent pixels are not treated as independent samples; negative-control CWC values are diagnostic model responses, not ground truth.

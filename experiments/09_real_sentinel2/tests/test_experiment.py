@@ -79,3 +79,40 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
         assert ds.crs.to_string()=="EPSG:32631"
     with rasterio.open(out/"accepted.tif") as ds:
         assert ds.read(1)[16,16]==255
+
+def test_time_series_summary_reports_zone_deltas_and_negative_controls(tmp_path):
+    import json
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]/"src"/"summarize_time_series.py"
+    spec2=importlib.util.spec_from_file_location("biospectra_time_series",root)
+    ts=importlib.util.module_from_spec(spec2); spec2.loader.exec_module(ts)
+    runs=[]
+    for i,(date,value) in enumerate((("2026-01-01T10:00:00Z",1.0),("2026-01-11T10:00:00Z",2.0))):
+        run=tmp_path/f"scene_{i}"; run.mkdir(); runs.append(run)
+        meta={"metadata":{"product_id":f"S2A_{i}","sensing_time":date,"platform":"S2A","processing_baseline":"05.11"},
+            "counts":{"pixels":16,"accepted":16,"invalid_or_nodata":0,"scl_masked":0,"cloud_edge_buffered":0,"ood_abstained":0},
+            "accepted_fraction":1.0}
+        (run/"run_metadata.json").write_text(json.dumps(meta))
+        transform=from_origin(0,4,1,1)
+        for name,dtype,array,nodata in (
+            ("cwc.tif","float32",np.full((4,4),value,dtype=np.float32),-9999.0),
+            ("accepted.tif","uint8",np.ones((4,4),dtype=np.uint8),255),
+            ("ndmi.tif","float32",np.full((4,4),.3+i*.1,dtype=np.float32),-9999.0),
+            ("domain_score.tif","float32",np.full((4,4),.2,dtype=np.float32),-9999.0),
+            ("reason.tif","uint8",np.zeros((4,4),dtype=np.uint8),255)):
+            with rasterio.open(run/name,"w",driver="GTiff",height=4,width=4,count=1,
+                dtype=dtype,crs="EPSG:4326",transform=transform,nodata=nodata) as ds:
+                ds.write(array,1)
+    zones={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"zone_id":"control-1","zone_type":"bare_soil"},
+        "geometry":{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,4],[0,0]]]}}]}
+    zones_path=tmp_path/"zones.geojson"; zones_path.write_text(json.dumps(zones))
+    report=ts.summarize(runs,tmp_path/"summary",zones_path)
+    assert report["n_scenes"]==2 and report["n_zone_scene_records"]==2
+    import pandas as pd
+    temporal=pd.read_csv(tmp_path/"summary"/"temporal_diagnostics.csv")
+    assert temporal.iloc[1]["gap_days"]==10
+    assert temporal.iloc[1]["delta_cwc_median_kg_m2"]==1
+    assert temporal["negative_control"].all()
