@@ -172,8 +172,10 @@ def run(a):
             accepted_output=np.where(valid,accepted.astype(np.uint8),255).astype(np.uint8)
             reason[~accepted&(reason==0)]=REASON["ood_abstention"]
             counts["pixels"]+=len(flat); counts["accepted"]+=int(accepted.sum())
-            counts["invalid_or_nodata"]+=int(bad.sum()); counts["scl_masked"]+=int(scl_mask.sum())
-            counts["cloud_edge_buffered"]+=int(edge_mask.sum())
+            # QA counts follow the final reason raster's precedence and are mutually exclusive.
+            counts["invalid_or_nodata"]+=int((reason==REASON["invalid_or_nodata"]).sum())
+            counts["scl_masked"]+=int((reason==REASON["scl_cloud_shadow_snow"]).sum())
+            counts["cloud_edge_buffered"]+=int((reason==REASON["cloud_edge_buffer"]).sum())
             counts["ood_abstained"]+=int((reason==REASON["ood_abstention"]).sum())
             if accepted.any():
                 cwc_min=min(cwc_min,float(np.min(prediction[accepted])))

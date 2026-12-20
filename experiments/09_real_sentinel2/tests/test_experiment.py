@@ -75,6 +75,7 @@ def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
     assert result["reason_codes"]==s.REASON
     assert result["counts"]["scl_masked"]>=1
     assert result["counts"]["cloud_edge_buffered"]>=1
+    assert sum(result["counts"][key] for key in ("accepted","invalid_or_nodata","scl_masked","cloud_edge_buffered","ood_abstained"))==result["counts"]["pixels"]
     with rasterio.open(out/"reason.tif") as ds:
         reason=ds.read(1)
         assert reason[16,16]==s.REASON["scl_cloud_shadow_snow"]
