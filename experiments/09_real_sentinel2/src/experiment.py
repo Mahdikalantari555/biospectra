@@ -6,7 +6,6 @@ from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[3]
 E6=ROOT/"experiments/06_water_index_discovery"
-E8=ROOT/"experiments/08_applicability_domain"
 sys.path.insert(0,str(E6/"src")); sys.path.insert(0,str(ROOT/"experiments/shared"))
 import experiment as e
 from paired_robustness import reconstruct_candidate,predict_candidate,load_ndmi_calibration,predict_ndmi
@@ -65,8 +64,13 @@ def run(a):
     if sha256(baseline_path)!=expected_baseline: raise ValueError("Detector bundle NDMI calibration hash does not match the supplied baseline")
     train=np.asarray(bundle["train_features"],float); mean=np.asarray(bundle["mean"],float); scale=np.asarray(bundle["scale"],float)
     threshold=float(bundle["threshold"])
-    if train.ndim!=2 or train.shape[1]!=len(mean) or len(mean)!=len(scale) or not np.isfinite(train).all() or not np.isfinite(mean).all() or not np.isfinite(scale).all() or np.any(scale<=0):
-        raise ValueError("Invalid detector bundle feature/scaler dimensions")
+    expected_features=[f"R_{b}" for b in BANDS]+list(e.build_indices(np.full((1,10),0.2)).columns)
+    if "feature_names" not in bundle or list(bundle["feature_names"].astype(str))!=expected_features:
+        raise ValueError("Detector bundle feature schema does not match the Experiment 09 band/index contract")
+    if "detector_name" not in bundle or str(bundle["detector_name"].item())!="knn_10":
+        raise ValueError("Experiment 09 requires the frozen kNN detector bundle")
+    if train.ndim!=2 or train.shape[1]!=len(expected_features) or train.shape[1]!=len(mean) or len(mean)!=len(scale) or not np.isfinite(train).all() or not np.isfinite(mean).all() or not np.isfinite(scale).all() or np.any(scale<=0) or not np.isfinite(threshold):
+        raise ValueError("Invalid detector bundle feature/scaler dimensions or threshold")
     scaler=StandardScaler(); scaler.mean_=mean; scaler.scale_=scale; scaler.var_=scale**2; scaler.n_features_in_=len(mean)
     nn=NearestNeighbors(n_neighbors=min(10,len(train))).fit(train)
     cand=reconstruct_candidate(candidate_path); intercept,slope=load_ndmi_calibration(baseline_path)

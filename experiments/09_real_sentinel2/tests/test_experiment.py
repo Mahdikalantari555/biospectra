@@ -116,3 +116,16 @@ def test_time_series_summary_reports_zone_deltas_and_negative_controls(tmp_path)
     assert temporal.iloc[1]["gap_days"]==10
     assert temporal.iloc[1]["delta_cwc_median_kg_m2"]==1
     assert temporal["negative_control"].all()
+
+def test_time_series_reservoir_is_memory_bounded():
+    from pathlib import Path
+    script=Path(__file__).resolve().parents[1]/"src"/"summarize_time_series.py"
+    spec3=importlib.util.spec_from_file_location("biospectra_reservoir",script)
+    ts=importlib.util.module_from_spec(spec3); spec3.loader.exec_module(ts)
+    state={"priority":__import__("numpy").empty(0),"cwc":__import__("numpy").empty(0),
+        "ndmi":__import__("numpy").empty(0),"score":__import__("numpy").empty(0)}
+    import numpy as np
+    ts._reservoir_update(state,np.arange(1000.),np.arange(1000.)/1000,
+        np.arange(1000.)/10,np.random.default_rng(42),limit=100)
+    assert len(state["cwc"])==100
+    assert len(state["priority"])==100

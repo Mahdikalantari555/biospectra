@@ -157,7 +157,7 @@ def run(a):
     pd.DataFrame(alpha_rows).to_csv(out/"alpha_sweep.csv",index=False)
     # Summarize between-design variability separately from within-run paired bootstrap CIs.
     stability=[]
-    metric_columns=("candidate_rmse","ndmi_rmse","delta_rmse","candidate_mae","ndmi_mae","delta_mae","candidate_bias","ndmi_bias","alpha","intercept","n_terms","expression_complexity")
+    metric_columns=("candidate_rmse","ndmi_rmse","delta_rmse","candidate_mae","ndmi_mae","delta_mae","candidate_bias","ndmi_bias")
     for panel,group in results[results.get("status")=="success"].groupby("panel"):
         for metric in metric_columns:
             values=pd.to_numeric(group[metric],errors="coerce").dropna().to_numpy(float)
