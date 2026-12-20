@@ -16,4 +16,4 @@ micromamba run -n geo python experiments/07_stability/src/experiment.py \
   --replicates 20 --out experiments/07_stability/outputs/main_<unique>
 ```
 
-Outputs include per-replicate metrics, alpha sweeps, term inclusion denominators, coefficient sign/magnitude summaries, performance distributions, paired bootstrap CIs, common-reference prediction agreement/spread, term-collinearity diagnostics, failed replicates and runtime/RSS. Do not interpret pilot estimates as confirmatory results.
+Outputs include per-replicate metrics and coefficient/term tables (including original-unit coefficient transforms), alpha sweeps, term inclusion denominators, coefficient sign/magnitude summaries, performance distributions, paired bootstrap CIs, common-reference prediction agreement/spread, term-collinearity diagnostics, failed replicates and runtime/RSS. Do not interpret pilot estimates as confirmatory results.

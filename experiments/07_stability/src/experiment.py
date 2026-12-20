@@ -105,7 +105,7 @@ def run(a):
             models_A.append((i,model))
             for term in model["terms"]:
                 term_rows.append({"panel":"A","replicate":i,"term":term["term"]})
-                coeff_rows.append({"panel":"A","replicate":i,**term})
+                coeff_rows.append({"panel":"A","replicate":i,**term,"original_unit_coefficient":term["standardized_coefficient"]/term["scale"]})
         except Exception as ex:
             failures.append({"panel":"A","replicate":i,"seed":seed,"error":f"{type(ex).__name__}: {ex}"})
             rows.append({"panel":"A_fixed_holdouts","replicate":i,"seed":seed,"status":"failed","error":str(ex)})
@@ -126,7 +126,7 @@ def run(a):
                 "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics,**flat_metrics})
             for term in model["terms"]:
                 term_rows.append({"panel":"B","replicate":i,"term":term["term"]})
-                coeff_rows.append({"panel":"B","replicate":i,**term})
+                coeff_rows.append({"panel":"B","replicate":i,**term,"original_unit_coefficient":term["standardized_coefficient"]/term["scale"]})
         except Exception as ex:
             failures.append({"panel":"B","replicate":i,"seed":seed,"error":f"{type(ex).__name__}: {ex}"})
             rows.append({"panel":"B_independent_triplets","replicate":i,"seed":seed,"status":"failed","error":str(ex)})
@@ -148,12 +148,14 @@ def run(a):
                 "intercept":model["intercept"],"n_terms":model["n_active_terms"],**metrics,**flat_metrics})
             for term in model["terms"]:
                 term_rows.append({"panel":"C:"+name,"replicate":0,"term":term["term"]})
-                coeff_rows.append({"panel":"C:"+name,"replicate":0,**term})
+                coeff_rows.append({"panel":"C:"+name,"replicate":0,**term,"original_unit_coefficient":term["standardized_coefficient"]/term["scale"]})
         except Exception as ex:
             failures.append({"panel":"C:"+name,"replicate":0,"seed":seed,"error":f"{type(ex).__name__}: {ex}"})
             prior_rows.append({"scenario":name,"seed":seed,"status":"failed","error":str(ex)})
     results=pd.DataFrame(rows)
     results.to_csv(out/"replicate_metrics.csv",index=False)
+    pd.DataFrame(coeff_rows).to_csv(out/"replicate_coefficients.csv",index=False)
+    pd.DataFrame(term_rows).to_csv(out/"replicate_terms.csv",index=False)
     pd.DataFrame(alpha_rows).to_csv(out/"alpha_sweep.csv",index=False)
     # Summarize between-design variability separately from within-run paired bootstrap CIs.
     stability=[]
