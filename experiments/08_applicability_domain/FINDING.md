@@ -15,3 +15,8 @@ The bundle is versioned and records the feature schema, training-domain hash, SR
 Target: green-leaf canopy CWC (kg m⁻² ground), not EWT, RWC or total plant water. Synthetic OOD stress ranges are not empirical crop priors. Domain scores are not prediction intervals.
 
 **No full challenge result or real-scene validity claim is available yet.**
+
+
+## Latent-oracle support definition correction
+
+The latent oracle now compares challenge parameters with the declared PROSAIL training-domain bounds (`retrieval_core.BOUNDS`), not the finite training sample's observed minima/maxima. Empirical extrema would incorrectly label valid near-boundary interpolation points as OOD simply because a finite LHS design did not sample the exact endpoints. The regression test now verifies that values near declared bounds remain in-domain while values outside those bounds are flagged. This is a synthetic oracle correction; it does not affect the deployable spectral detector or its validation-only threshold.

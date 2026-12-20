@@ -26,9 +26,20 @@ def hard_invalid(reflectance):
     x=np.asarray(reflectance,float)
     return (~np.isfinite(x).all(axis=1)) | (np.nanmin(np.where(np.isfinite(x),x,0),axis=1)<-0.1) | (np.nanmax(np.where(np.isfinite(x),x,0),axis=1)>1.2)
 def latent_domain(train_latent, challenge_latent):
+    """Oracle support check against the declared PROSAIL design bounds.
+
+    Empirical sample extrema are not the training support: finite LHS samples
+    almost never touch the declared endpoints and would mislabel valid
+    near-boundary interpolation samples as extrapolation.
+    """
     names=list(train_latent.columns)
-    train=train_latent[names].to_numpy(float); test=challenge_latent[names].to_numpy(float)
-    lo=train.min(axis=0); hi=train.max(axis=0); span=np.maximum(hi-lo,1e-12)
+    unknown=[name for name in names if name not in BOUNDS]
+    if unknown:
+        raise ValueError(f"No declared latent support bounds for parameters: {unknown}")
+    test=challenge_latent[names].to_numpy(float)
+    bounds=np.asarray([BOUNDS[name] for name in names],dtype=float)
+    lo,hi=bounds[:,0],bounds[:,1]
+    span=np.maximum(hi-lo,1e-12)
     below=np.maximum((lo-test)/span,0); above=np.maximum((test-hi)/span,0)
     violation=below+above
     return np.sqrt(np.mean(violation**2,axis=1)), violation>0, names
