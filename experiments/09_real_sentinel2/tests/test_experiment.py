@@ -31,3 +31,51 @@ def test_metadata_requires_offsets_for_every_band():
 def test_reason_codes_are_stable():
     assert s.REASON=={"accepted":0,"invalid_or_nodata":1,"scl_cloud_shadow_snow":2,
         "cloud_edge_buffer":3,"ood_abstention":4}
+
+def test_synthetic_scene_pipeline_masks_clouds_and_preserves_20m_grid(tmp_path):
+    import json
+    from types import SimpleNamespace
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[3]
+    exp06=root/"experiments/06_water_index_discovery"
+    exp08_path=root/"experiments/08_applicability_domain/src/experiment.py"
+    spec8=importlib.util.spec_from_file_location("biospectra_exp08_integration",exp08_path)
+    d8=importlib.util.module_from_spec(spec8); spec8.loader.exec_module(d8)
+    srf=root/"experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv"
+    candidate=exp06/"outputs/main_s2a_20261219/symbolic_candidate.json"
+    baseline=exp06/"outputs/main_s2a_20261219/baseline_benchmark.csv"
+    detector_dir=tmp_path/"detector_run"
+    d8.run(SimpleNamespace(srf=srf,candidate=candidate,baseline=baseline,n=16,seed=919,
+        out=detector_dir))
+    bands={}; profile={"driver":"GTiff","height":32,"width":32,"count":1,
+        "dtype":"uint16","crs":"EPSG:32631","transform":from_origin(500000,5700000,20,20),
+        "nodata":0}
+    for band in s.BANDS:
+        path=tmp_path/f"{band}.tif"
+        with rasterio.open(path,"w",**profile) as dst:
+            dst.write(np.full((32,32),2000,dtype=np.uint16),1)
+        bands[band]=path
+    scl_path=tmp_path/"SCL.tif"; scl=np.full((32,32),4,dtype=np.uint8); scl[16,16]=9
+    scl_profile={**profile,"dtype":"uint8"}
+    with rasterio.open(scl_path,"w",**scl_profile) as dst: dst.write(scl,1)
+    metadata={"product_id":"S2A_SYNTHETIC_TEST","sensing_time":"2026-01-01T10:00:00Z",
+        "platform":"S2A","processing_baseline":"05.11","quantification_value":10000,
+        "offsets":{band:0 for band in s.BANDS},"mean_sun_zenith_angle":30.0}
+    metadata_path=tmp_path/"metadata.json"; metadata_path.write_text(json.dumps(metadata))
+    out=tmp_path/"scene_output"
+    result=s.run(SimpleNamespace(metadata=metadata_path,bands=bands,scl=scl_path,
+        candidate=candidate,baseline=baseline,detector=detector_dir/"detector_bundle.npz",
+        srf=srf,out=out,cloud_buffer_pixels=1,skip_input_hashes=True))
+    assert result["analysis_grid"]["resolution_m"]==20
+    assert result["counts"]["scl_masked"]>=1
+    assert result["counts"]["cloud_edge_buffered"]>=1
+    with rasterio.open(out/"reason.tif") as ds:
+        reason=ds.read(1)
+        assert reason[16,16]==s.REASON["scl_cloud_shadow_snow"]
+        assert reason[16,17]==s.REASON["cloud_edge_buffer"]
+        assert ds.crs.to_string()=="EPSG:32631"
+    with rasterio.open(out/"accepted.tif") as ds:
+        assert ds.read(1)[16,16]==255
