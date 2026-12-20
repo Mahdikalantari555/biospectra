@@ -98,7 +98,7 @@ def run(a):
             pred,metrics=evaluate(model,ty["cwc_kg_m2"].to_numpy(),tr,ndmi_cal,seed+31)
             rows.append({"panel":"A_fixed_holdouts","replicate":i,"seed":seed,"status":"success",
                 "alpha":model["alpha"],"intercept":model["intercept"],"n_terms":model["n_active_terms"],
-                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),),**metrics})
+                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics})
             models_A.append((i,model))
             for term in model["terms"]:
                 term_rows.append({"panel":"A","replicate":i,"term":term["term"]})
@@ -117,7 +117,7 @@ def run(a):
             _,metrics=evaluate(model,ty2["cwc_kg_m2"].to_numpy(),test,ndmi_cal,seed+41)
             rows.append({"panel":"B_independent_triplets","replicate":i,"seed":seed,"status":"success",
                 "alpha":model["alpha"],"intercept":model["intercept"],"n_terms":model["n_active_terms"],
-                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),),**metrics})
+                "expression_complexity":sum(t["term"].count("*")+t["term"].count("/") + t["term"].count("sq(") for t in model["terms"]),**metrics})
             for term in model["terms"]:
                 term_rows.append({"panel":"B","replicate":i,"term":term["term"]})
                 coeff_rows.append({"panel":"B","replicate":i,**term})
