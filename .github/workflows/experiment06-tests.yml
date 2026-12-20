@@ -34,8 +34,6 @@ jobs:
           --samples 512 --validation-samples 256 --test-samples 512
           --robustness-samples 256 --sensitivity-samples 32 --seed 42
           --out experiments/06_water_index_discovery/outputs/ci_reference_${GITHUB_RUN_ID}
-      - name: Stage generated F-07 fixture beside the frozen candidate
-        run: cp experiments/06_water_index_discovery/outputs/ci_reference_${GITHUB_RUN_ID}/robustness.csv experiments/06_water_index_discovery/outputs/main_s2a_20261219/robustness.csv
-      - name: Run Experiment 06 tests
+      - name: Stage generated F-07 fixture beside the frozen candidate\n        run: cp experiments/06_water_index_discovery/outputs/ci_reference_${GITHUB_RUN_ID}/robustness.csv experiments/06_water_index_discovery/outputs/main_s2a_20261219/robustness.csv\n      - name: Run Experiment 06 tests
         working-directory: experiments/06_water_index_discovery
         run: python -m pytest -q tests

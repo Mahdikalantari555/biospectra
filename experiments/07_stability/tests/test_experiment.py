@@ -1,8 +1,8 @@
 from pathlib import Path
-import sys
-import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
-import experiment as s
+import importlib.util
+p=Path(__file__).resolve().parents[1]/"src"/"experiment.py"
+spec=importlib.util.spec_from_file_location("biospectra_experiment07",p)
+s=importlib.util.module_from_spec(spec); spec.loader.exec_module(s)
 def test_scenario_labels_are_not_empirical_priors():
     assert "dense_canopy_stress" in s.SCENARIOS
     assert "positive_cw_lai_stress" in s.SCENARIOS
