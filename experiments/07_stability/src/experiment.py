@@ -182,10 +182,18 @@ def run(a):
     pd.DataFrame(prior_rows).to_csv(out/"prior_scenario_metrics.csv",index=False)
     # Agreement is computed on an independent reference design, not on training samples.
     if models_A:
-        reference_preds=[]
+        reference_preds=[]; reference_rows=[]
+        idx=e.build_indices(rr); feat,_=e._feature_matrix(idx,rr)
         for i,model in models_A:
-            idx=e.build_indices(rr); feat,_=e._feature_matrix(idx,rr)
-            reference_preds.append((i,e._predict_symbolic(model,feat)))
+            prediction=e._predict_symbolic(model,feat)
+            reference_preds.append((i,prediction))
+            for sample_id,value in enumerate(prediction):
+                reference_rows.append({"replicate":i,"sample_id":sample_id,
+                    "reference_cwc_kg_m2":float(ry["cwc_kg_m2"].iloc[sample_id]),
+                    "reference_cw_cm":float(reference_latent["cw"].iloc[sample_id]),
+                    "reference_lai":float(reference_latent["lai"].iloc[sample_id]),
+                    "predicted_cwc_kg_m2":float(value)})
+        pd.DataFrame(reference_rows).to_csv(out/"reference_predictions.csv",index=False)
         agree=[]
         for x in range(len(reference_preds)):
             for y in range(x+1,len(reference_preds)):
@@ -222,6 +230,7 @@ def run(a):
     else:
         pd.DataFrame().to_csv(out/"prediction_agreement.csv",index=False)
         pd.DataFrame().to_csv(out/"prediction_spread_by_stratum.csv",index=False)
+        pd.DataFrame().to_csv(out/"reference_predictions.csv",index=False)
         pd.DataFrame().to_csv(out/"term_collinearity.csv",index=False)
     if failures: pd.DataFrame(failures).to_csv(out/"failed_replicates.csv",index=False)
     else: pd.DataFrame(columns=["panel","replicate","seed","error"]).to_csv(out/"failed_replicates.csv",index=False)
