@@ -6,7 +6,7 @@ Example:
 ```bash
 micromamba run -n geo python experiments/09_real_sentinel2/src/experiment.py --bands-json bands.json --metadata product_metadata.json --scl SCL_20m.jp2 --detector detector_bundle.npz --out experiments/09_real_sentinel2/outputs/scene_<id>
 ```
-Metadata must include product_id, sensing_time, platform (S2A/B/C), processing_baseline, quantification_value and offsets for every band. Outputs: accepted CWC, domain score, NDMI and reason rasters plus run metadata. A local inventory can be printed with `--inventory /path/to/data` (still requires other CLI arguments at present). Outputs are exploratory only; no CWC ground truth is assumed.
+Metadata must include product_id, sensing_time, platform (S2A/B/C), processing_baseline, quantification_value and offsets for every band. Outputs: accepted CWC, domain score, NDMI and reason rasters plus run metadata. A local inventory can be printed with `--inventory /path/to/data` (still requires other CLI arguments at present). For S2A, the selected SRF hash must match the SRF used to train the Experiment 08 detector. S2B/S2C use their own platform SRF and remain exploratory transfers. Outputs are exploratory only; no CWC ground truth is assumed.
 
 ## Multi-scene and control-zone diagnostics
 

@@ -58,10 +58,16 @@ def run(a):
     srf_path=a.srf or ROOT/f"experiments/shared/sentinel2_srf_v5/srf_v5_{meta['platform'].lower()}_msi.csv"
     if not srf_path.is_file(): raise FileNotFoundError(f"Platform SRF not found: {srf_path}")
     bundle=np.load(detector_path,allow_pickle=False)
+    if "bundle_version" not in bundle or str(bundle["bundle_version"].item())!="1.0": raise ValueError("Unsupported or unversioned Experiment 08 detector bundle")
+    if "feature_schema_version" not in bundle or str(bundle["feature_schema_version"].item())!="s2_l2a_10band_8index_v1": raise ValueError("Unsupported detector feature schema version")
     expected_candidate=str(bundle["candidate_sha256"].item())
     expected_baseline=str(bundle["baseline_sha256"].item())
+    expected_srf=str(bundle["srf_sha256"].item()) if "srf_sha256" in bundle else None
     if sha256(candidate_path)!=expected_candidate: raise ValueError("Detector bundle candidate hash does not match the supplied frozen candidate")
     if sha256(baseline_path)!=expected_baseline: raise ValueError("Detector bundle NDMI calibration hash does not match the supplied baseline")
+    selected_srf_hash=sha256(srf_path)
+    if meta["platform"]=="S2A" and expected_srf and selected_srf_hash!=expected_srf:
+        raise ValueError("S2A scene SRF does not match the SRF used to train the Experiment 08 detector")
     train=np.asarray(bundle["train_features"],float); mean=np.asarray(bundle["mean"],float); scale=np.asarray(bundle["scale"],float)
     threshold=float(bundle["threshold"])
     expected_features=[f"R_{b}" for b in BANDS]+list(e.build_indices(np.full((1,10),0.2)).columns)
@@ -190,8 +196,8 @@ def run(a):
         "resampling":{"reflectance":"bilinear once to B11 grid","SCL":"nearest neighbour",
             "cloud_edge_buffer_pixels":a.cloud_buffer_pixels},
         "scaling":"BOA reflectance=(DN+BOA_ADD_OFFSET)/QUANTIFICATION_VALUE",
-        "srf":{"path":str(srf_path),"sha256":sha256(srf_path),"platform":meta["platform"],
-            "candidate_discovery_platform":"S2A"},
+        "srf":{"path":str(srf_path),"sha256":selected_srf_hash,"detector_training_sha256":expected_srf,
+            "platform":meta["platform"],"candidate_discovery_platform":"S2A"},
         "candidate_sha256":sha256(candidate_path),"baseline_sha256":sha256(baseline_path),
         "detector_sha256":sha256(detector_path),"detector_threshold":threshold,
         "input_files":input_files,"input_sha256":source_checksums,
