@@ -59,6 +59,19 @@ def parse_metadata(xml_path):
             break
     if "zenith_angle" in sun: metadata["mean_sun_zenith_angle"]=sun["zenith_angle"]
     if "azimuth_angle" in sun: metadata["mean_sun_azimuth_angle"]=sun["azimuth_angle"]
+    viewing={}
+    id_to_band={v:k for k,v in BAND_ID.items()}
+    for parent in root.iter():
+        if _local(parent.tag)!="Mean_Viewing_Incidence_Angle": continue
+        band_id=parent.attrib.get("bandId",parent.attrib.get("band_id"))
+        if band_id is None or int(band_id) not in id_to_band: continue
+        angles={}
+        for child in parent:
+            name=_local(child.tag)
+            if name in ("ZENITH_ANGLE","AZIMUTH_ANGLE") and child.text:
+                angles[name.lower()]=float(child.text.strip())
+        if angles: viewing[id_to_band[int(band_id)]]=angles
+    if viewing: metadata["mean_viewing_incidence_angles"]=viewing
     tile=_text(root,("TILE_ID",),required=False)
     if tile: metadata["tile_id"]=tile
     return metadata

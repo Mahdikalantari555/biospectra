@@ -143,7 +143,7 @@ def test_safe_input_preparation_extracts_band_offsets_and_scl(tmp_path):
       <PROCESSING_BASELINE>05.11</PROCESSING_BASELINE><SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>
       <QUANTIFICATION_VALUES_LIST><BOA_QUANTIFICATION_VALUE>10000</BOA_QUANTIFICATION_VALUE></QUANTIFICATION_VALUES_LIST>
       <BOA_ADD_OFFSET_VALUES_LIST>{offsets}</BOA_ADD_OFFSET_VALUES_LIST>
-      <Mean_Sun_Angle><ZENITH_ANGLE>31.5</ZENITH_ANGLE><AZIMUTH_ANGLE>150.0</AZIMUTH_ANGLE></Mean_Sun_Angle>
+      <Mean_Sun_Angle><ZENITH_ANGLE>31.5</ZENITH_ANGLE><AZIMUTH_ANGLE>150.0</AZIMUTH_ANGLE></Mean_Sun_Angle>\n      <Mean_Viewing_Incidence_Angle_List><Mean_Viewing_Incidence_Angle bandId="11"><ZENITH_ANGLE>7.5</ZENITH_ANGLE><AZIMUTH_ANGLE>190.0</AZIMUTH_ANGLE></Mean_Viewing_Incidence_Angle></Mean_Viewing_Incidence_Angle_List>
     </Level2A>"""
     (safe/"MTD_MSIL2A.xml").write_text(xml)
     granule=safe/"GRANULE"/"L2A_T31UFS"; granule.mkdir(parents=True)
@@ -157,7 +157,7 @@ def test_safe_input_preparation_extracts_band_offsets_and_scl(tmp_path):
     assert metadata["platform"]=="S2A"
     assert metadata["offsets"]["B2"]==-1000
     assert metadata["offsets"]["B12"]==-1000
-    assert metadata["mean_sun_zenith_angle"]==31.5
+    assert metadata["mean_sun_zenith_angle"]==31.5\n    assert metadata["mean_viewing_incidence_angles"]["B11"]["zenith_angle"]==7.5
     assert bands["B2"].endswith("_B2_10m.jp2")
     assert bands["B11"].endswith("_B11_20m.jp2")
     assert manifest["scl"].endswith("_SCL_20m.jp2")

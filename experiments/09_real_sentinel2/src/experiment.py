@@ -184,7 +184,7 @@ def run(a):
                 values=np.where(np.isfinite(arr),arr,nodata).reshape(shape)
                 dtype="uint8" if name in ("reason","accepted") else "float32"
                 outputs[name].write(values.astype(dtype),1,window=window)
-    geometry_keys=("mean_sun_zenith_angle","mean_sun_azimuth_angle","mean_viewing_incidence_angle","viewing_geometry","tile_id","utm_zone")
+    geometry_keys=("mean_sun_zenith_angle","mean_sun_azimuth_angle","mean_viewing_incidence_angles","viewing_geometry","tile_id","utm_zone")
     geometry={k:meta[k] for k in geometry_keys if k in meta}
     input_files={**{b:str(Path(p).resolve()) for b,p in a.bands.items()}}
     if a.scl: input_files["SCL"]=str(Path(a.scl).resolve())
