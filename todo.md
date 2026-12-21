@@ -1,6 +1,6 @@
 # BioSpectra — TODO
 
-> **Agent rule:** root `AGENTS.md` is mandatory. Use only micromamba `geo`; update this file at design, implementation, local execution and result-review transitions. Every experiment must have a versioned `FINDING.md`. Never mark a run executed until it has actually completed.
+> **Agent rule:** root `AGENTS.md` is mandatory. Prefer `micromamba geo`; if unavailable, create an isolated Python 3.11 environment and install the exact project/test dependencies rather than stopping. Record the environment and versions. Update this file at design, implementation, execution and result-review transitions. Every experiment must have a versioned `FINDING.md`. Never mark a run executed until it has actually completed.
 
 ## Immediate workstation actions — Experiments 03 and 05
 
@@ -194,3 +194,15 @@
 - [ ] Local agent: complete missing data-backed components explicitly identified in the Runbook (pixel-level SCL matchup QA, AmeriFlux/ERA5-Land retrieval and metadata, PROSAIL-rendered F2 twins, real-data F1/F3/F4 evaluators, and F5 deployment runner) with tests before running the relevant stage.
 - [ ] Follow the Runbook strictly: F1 only after F0 PASS; F2 after H1 review; F3 after F2 identifiability decision; F4 after F3; F5 only after F4 and frozen artifacts.
 - [ ] Do not label existing F2–F4 synthetic smoke scripts as completed scientific phases. Existing `15_unknown_irrigation` is a legacy synthetic pulse experiment, not the F5 Khuzestan deployment and not an EKF unknown-input estimator.
+
+
+## Code hardening follow-up — 2026-12-21
+
+- [x] Fix F3 RTS `_state_bounds` NameError and forward `state_bounds` into the first pass of the two-pass harvest-reset path.
+- [x] Add F3 regression tests for bounded smoothing, partial observations and the two-pass reset path; wire them into Temporal CWC CI.
+- [x] Fix F2 package imports when invoked outside the repository root.
+- [x] Mask Sentinel-2 L2A DN=0 on native 20 m bands and add a regression test.
+- [x] Install NumPy in F0 CI; workflow passed.
+- [x] Run shared Sentinel-2 fixture tests from the 07–09 CI workflow.
+- [ ] Review CI results for F3 and shared fixture tests; fix any newly exposed failures before user workstation execution.
+- [ ] Add end-to-end equivalence test: batched smoother versus single-pixel `ekf_rts_smoother`, including partial observations and chunk-size invariance.
