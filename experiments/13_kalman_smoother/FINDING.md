@@ -27,3 +27,8 @@ PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/13_ka
 
 ## Limitations / next steps
 Process coefficients are illustrative and uncalibrated. Experiment 15 tests local pulse magnitude/time sensitivity, but the EKF still does not estimate hidden irrigation inputs. Test with PROSAIL-derived observations, weather forcing and misspecified parameters before interpreting field trajectories.
+
+
+## Implementation audit — 2026-12-21
+
+A multi-pixel equivalence audit exposed defects in the batched implementation that were not visible in the original single-pixel synthetic smoke: (1) the transition Jacobian wrote derivatives along the wrong matrix axis and used `delta` rather than `2 * delta` for a central difference; (2) innovation/covariance writes used advanced indexing that either collapsed the channel dimension or modified a temporary copy. These have been corrected. New regression tests compare batched and single-pixel filtered/predicted covariances, innovations, smoothed states, partial-channel handling, chunk-size invariance, and the reference finite-difference Jacobian. The latest CI run is pending; do not treat this implementation audit as field validation.
