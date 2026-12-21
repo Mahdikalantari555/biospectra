@@ -132,7 +132,7 @@ def test_bundle_applies_polygon_mask_before_serialization(tmp_path, monkeypatch)
       [500000.,4499960.],[500020.,4499960.],[500020.,4500000.],[500000.,4500000.],[500000.,4499960.]]]}}
     fp=tmp_path/"farm.geojson"; fp.write_text(json.dumps(feature))
     out=tmp_path/"inputs.npz"
-    meta=prepare_inputs.build_bundle(scene_root,out,32.,53.,date(2020,6,1),date(2020,6,2),farm_geojson_path=fp)
+    meta=prepare_inputs.build_bundle(scene_root,out,32.,53.,date(2020,6,1),date(2020,6,2),farm_geojson_path=fp,farm_geojson_crs="EPSG:32639")
     assert meta["farm"]["applied"]
     with np.load(out,allow_pickle=False) as bundle:
       np.testing.assert_array_equal(bundle["farm_mask"],[[True,False],[True,False]])
