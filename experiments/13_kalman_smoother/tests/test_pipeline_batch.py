@@ -92,6 +92,8 @@ def test_batched_result_matches_single_pixel_ekf_rts():
         ProcessParameters(),
     )
     np.testing.assert_array_equal(batch.observed[0], single.observed)
+    np.testing.assert_allclose(batch.predicted_covariance[0], single.predicted_covariance, rtol=2e-5, atol=2e-7)
+    np.testing.assert_allclose(batch.filtered_covariance[0], single.filtered_covariance, rtol=2e-5, atol=2e-7)
     np.testing.assert_allclose(batch.innovations[0], single.innovations, rtol=2e-5, atol=2e-7, equal_nan=True)
     np.testing.assert_allclose(batch.innovation_covariance[0], single.innovation_covariance, rtol=2e-5, atol=2e-7, equal_nan=True)
     np.testing.assert_allclose(batch.filtered_state[0], single.filtered_state, rtol=2e-5, atol=2e-7)
