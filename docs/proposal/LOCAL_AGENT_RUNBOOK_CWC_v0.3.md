@@ -112,7 +112,7 @@ unset EARTHDATA_TOKEN
 - جلوگیری از نشت مکانی/زمانی در matchup؛ اگر footprint نمونه و پیکسل S2 هم‌مقیاس نیستند، روش aggregation و عدم‌قطعیت آن را مستند کن.
 - بررسی CRO/GRA و فصل واقعی رشد در GROUNDED EO. گروه‌بندی calendar-year صرفاً proxy است؛ تا زمانی که season definition تأیید نشده آن را «فصل» گزارش نکن.
 - دانلود/دریافت نسخه‌ی مجاز AmeriFlux US-Ne1، US-Ne2 و US-Ne3 با ثبت نسخه، DOI، license، attribution و پوشش زمانی. اگر login لازم است، فقط از credential محلی رسمی استفاده کن.
-- دریافت ERA5-Land برای دوره/مختصات سایت‌ها. نام متغیر، واحد، timezone، aggregation روزانه و روش مشتق‌سازی ET0 را ثبت کن. ET0 را از precipitation یا temperature تنها جعل/جایگزین نکن؛ روش فیزیکی و ورودی‌های مورد نیاز باید صریح باشد.
+- برای forcing اصلی، Open-Meteo Archive را برای هر سایت/مختصات دریافت کن؛ نام متغیر، واحد، timezone، aggregation روزانه و تاریخ درخواست را ثبت کن. ET0 باید از متغیر رسمی FAO-56 API گرفته شود. ERA5-Land فقط برای مقایسه/پشتیبان اختیاری است.
 - مشخص کردن اینکه آیا منبع مستقیم و قابل دفاع برای CWC برگ وجود دارد یا فقط VWC کل گیاه/PALS داریم. این دو هدف قابل جایگزینی خودکار نیستند.
 - ثبت checksum، citation، DOI، نسخه و مجوز هر منبع.
 
