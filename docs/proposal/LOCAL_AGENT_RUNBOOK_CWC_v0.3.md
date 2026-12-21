@@ -126,7 +126,7 @@ unset EARTHDATA_TOKEN
 - تعداد matchهای ±۲ روز قبل از QA و بعد از pixel-level QA
 - تفکیک تعداد S2A/S2B و baselineها
 - تعداد نمونه‌ی معتبر برای LAI و برای هر متغیر آب، با تعریف و واحد دقیق
-- تعداد روز/سایت قابل استفاده‌ی AmeriFlux و ERA5-Land
+- تعداد روز/سایت قابل استفاده‌ی AmeriFlux و Open-Meteo (و در صورت اجرا، ERA5-Land مقایسه‌ای)
 - baseline قابل ارزیابی برای H1 و تعداد نمونه‌ی قابل مقایسه
 
 **F0 PASS فقط با شواهد واقعی**: مرجع سازگار و تعریف‌شده، matchup واقعی و QAشده، امکان ارزیابی baseline و مستند بودن محدودیت‌های مقیاس/تعریف هدف. اگر مرجع مستقیم CWC موجود نیست، صریحاً تعیین کن H1 قابل آزمون هست یا نه؛ VWC را به‌جای CWC معرفی نکن.
@@ -145,7 +145,7 @@ unset EARTHDATA_TOKEN
 از SRF رسمی موجود در repository استفاده کن و provenance/hash را ثبت کن:
 `experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv`.
 
-قبل از آموزش، ساختار، band mapping، طول موج، response normalization، پوشش طیفی و سازگاری PROSPECT-D + 4SAIL را audit کن. اگر SRF رسمی S2B یا HLS موجود/قابل‌استفاده نیست، نبود آن را گزارش کن؛ SRF سنجنده‌ها را بدون منبع معتبر کپی یا تقریب نزن.
+قبل از آموزش، ساختار، band mapping، طول موج، response normalization، پوشش طیفی و سازگاری PROSPECT-D + 4SAIL را audit کن. اگر SRF رسمی S2B موجود/قابل‌استفاده نیست، نبود آن را گزارش کن؛ SRF سنجنده‌ها را بدون منبع معتبر کپی یا تقریب نزن. HLS مسیر اصلی F5 نیست.
 
 ### 3.2 آموزش پایه‌ی مصنوعی
 
@@ -212,7 +212,7 @@ Runner موجود synthetic است و از همان process برای تولید 
 
 ترتیب تکمیل:
 1. پارامترها و واحدهای معادلات پروپوزال را freeze و در config ثبت کن: GDD، بارش، ET0، LAI growth/senescence، `f_W(S)`، `Cw_max g(S)`، `tau`، ظرفیت خاک و `Kc(LAI)`.
-2. از ERA5-Land forcing تأییدشده استفاده کن؛ timezone و روزانه‌سازی را مستند کن.
+2. از Open-Meteo daily forcing تأییدشده برای هر سایت/مزرعه استفاده کن؛ timezone=UTC، واحدها و روزانه‌سازی را مستند کن. ET0 از متغیر FAO-56 Open-Meteo می‌آید. ERA5-Land فقط در صورت مقایسه‌ی مستقل استفاده شود.
 3. مشاهده‌ی R را به ترتیب تاریخ به `[LAI,Cw]` و covariance متناظر تبدیل کن. covariance ensemble را empirical calibrated فرض نکن؛ تا زمان calibration فقط diagnostic است.
 4. EKF را اجرا کن؛ اگر غیرخطی بودن/خطی‌سازی مشکل‌ساز شد، UKF را فقط با آزمون و توجیه اضافه کن. RTS را روی خروجی filter اجرا کن.
 5. داده‌ی گمشده و کانال‌های جزئی، innovation، innovation covariance، PSD و boundهای state را کنترل کن.
@@ -253,7 +253,7 @@ PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/14_ab
 
 ## 7. F5 — انتقال منجمد به خوزستان
 
-مسیر داده‌ی فعلی کاربر: 32 مزرعه‌ی KSC، پنج سال، HLS L30/S30 و Sentinel-1 در داده‌های عملیاتی. برای v0.3، optical HLS و forcing ERA5-Land تأییدشده را در اولویت بگذار؛ رادار S1 جزو نسخه‌ی اصلی این پروپوزال نیست.
+مسیر داده‌ی فعلی کاربر: 32 مزرعه‌ی KSC، پنج سال. برای اجرای F5 طبق تصمیم مالک، optical از Sentinel-2 L2A در Microsoft Planetary Computer و forcing روزانه از Open-Meteo Archive است. HLS L30/S30 و Sentinel-1 در داده‌های عملیاتی دیگر موجودند، اما ورودی اصلی این پیاده‌سازی نیستند؛ رادار S1 جزو نسخه‌ی اصلی این پروپوزال نیست.
 
 ساختار جدید را طبق پروپوزال ایجاد کن:
 `experiments/15_khuzestan_deploy/`
