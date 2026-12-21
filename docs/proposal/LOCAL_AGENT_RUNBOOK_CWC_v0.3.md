@@ -3,6 +3,14 @@
 **این فایل دستور اجرای ایجنت محلی است. سند علمی مرجع فقط `docs/proposal/PROPOSAL_CWC_v0.3.md` است.**  
 این Runbook ترتیب اجرا، قرارداد ورودی/خروجی، کنترل کیفیت و نقاط توقف را مشخص می‌کند؛ اجازه نمی‌دهد نتایج مصنوعی به‌عنوان اعتبارسنجی واقعی گزارش شوند.
 
+### تصمیم اجرایی مالک درباره منابع داده (2026-12-21)
+
+برای پیاده‌سازی اجرایی F5، مالک انتخاب کرده است:
+- **Sentinel-2 L2A از Microsoft Planetary Computer** به‌جای HLS؛ downloader رسمی موجود در مخزن `Mahdikalantari555/thesis_implementation` و GeoDataEngine باید reuse شوند.
+- **Open-Meteo Archive** به‌عنوان منبع اصلی forcing روزانه (Tmean/Tmin/Tmax، precipitation، FAO-56 ET0 و shortwave radiation). ERA5-Land فقط منبع مقایسه/پشتیبان اختیاری است، نه وابستگی مسیر اصلی.
+- این انتخاب، منبع ورودی را عوض می‌کند و نه فرضیه‌ها، تعریف CWC، مدل سه‌حالته یا Gateهای علمی پروپوزال را. observation operator باید با S2 سازگار باشد؛ HLS را با تغییر نام یا تبدیل ظاهری باندها وارد نکن.
+- برای اجرای واقعی F5، مسیر downloader کاربر از طریق `experiments/15_khuzestan_deploy/prepare_inputs.py` مصرف می‌شود. هیچ downloader موازی MPC نساز.
+
 ## 0. قواعد غیرقابل‌مذاکره
 
 1. ابتدا `AGENTS.md`، این Runbook و کل پروپوزال v0.3 را بخوان.
@@ -253,8 +261,11 @@ PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/14_ab
 
 الزامات:
 - مدل R، process parameters و abstention thresholds را بعد از F1–F4 freeze کن؛ hash همه‌ی artifactها و configها را ثبت کن.
-- HLS adapter، باندها، scaling، QA/Fmask، geometry و harmonization را بررسی کن؛ HLS را بدون SRF/observation-operator سازگار با مدل S2 وارد نکن.
-- forcing روزانه‌ی ERA5-Land را با calendar هر مزرعه join کن؛ missing forcing را پرچم بزن.
+- از downloader تعاملی موجود در `thesis_implementation/scripts/download_sentinel2_interactive.py` استفاده کن. ده باند مدل به‌علاوه‌ی SCL را با `--resolution 20` دریافت کن. باندهای پیوسته bilinear و SCL فقط nearest-neighbour به شبکه‌ی مشترک 20 m منتقل شوند.
+- scale بازتابندگی را از metadata واقعی asset/GeoDataEngine تأیید کن؛ از اعمال دو باره‌ی 0.0001 جلوگیری کن.
+- solar geometry باید از MTL و view geometry از metadata معتبر استخراج شود. اگر view zenith/relative azimuth موجود نیست، مدل retrieval را با زاویه‌ی فرضی اجرا نکن؛ این یک blocker صریح است.
+- از `experiments/15_khuzestan_deploy/prepare_inputs.py` برای ساخت bundle استفاده کن. NPZ باید CRS، affine transform، grid shape/resolution، تاریخ‌های نامنظم Sentinel-2 و محور روزانه‌ی Open-Meteo را جدا نگه دارد.
+- Open-Meteo را برای هر مزرعه/مختصات نماینده جداگانه دریافت کن؛ forcing منطقه‌ای واحد را بدون تحلیل حساسیت به 32 مزرعه تعمیم نده. missing forcing را پرچم بزن.
 - اجرای برداری/بچ‌شده روی 32 مزرعه؛ هیچ loop پیکسلی کند بدون benchmark.
 - خروجی‌ها: CWC هفتگی/تاریخی، sigma، S نسبی (فقط اگر F2 اجازه داده)، احتمال/پرچم رخداد آبیاری (فقط اگر identifiability اجازه داده)، پذیرش/امتناع و reason code.
 - GeoTIFFها CRS، transform، nodata، units، timestamp و provenance داشته باشند؛ سری زمانی و farm summary به CSV/Parquet.
