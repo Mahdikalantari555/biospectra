@@ -418,7 +418,8 @@ def build_report(manifest: dict[str, Any], grounded: list[dict[str, Any]],
     eligible = len(eligible_keys)
     grounded_schema_ok = bool(grounded) and any(g.get("status") == "screened" for g in grounded)
     stac_ok = stac.get("status") == "screened" and any(
-        x.get("candidate_items", 0) > 0 for x in stac.get("date_results", [])
+        x.get("sample_points_with_scene_footprint_match", 0) > 0
+        for x in stac.get("date_results", [])
     )
     return {
         "proposal": manifest["proposal"], "generated_utc": datetime.now(timezone.utc).isoformat(),
@@ -533,14 +534,21 @@ def main() -> int:
     stac = stac_screen(smap_samples) if args.stac_screen else {
         "status": "not_run", "reason": "Pass --stac-screen to query CDSE STAC."
     }
-    if stac.get("match_rows"):
+    match_rows = stac.pop("match_rows", [])
+    if match_rows:
         match_fields = ["sample_id", "ground_date", "latitude", "longitude", "scene_id",
                         "scene_datetime", "delta_days", "platform", "processing_baseline",
                         "cloud_cover_percent", "scl_asset_present", "status"]
-        with (out_dir / "s2_match_candidates.csv").open("w", encoding="utf-8", newline="") as stream:
+        match_path = out_dir / "s2_match_candidates.csv"
+        with match_path.open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=match_fields)
             writer.writeheader()
-            writer.writerows(stac["match_rows"])
+            writer.writerows(match_rows)
+        stac["match_table_path"] = str(match_path)
+        stac["match_rows"] = len(match_rows)
+    else:
+        stac["match_table_path"] = None
+        stac["match_rows"] = 0
     inventory = inventory_local_files(out_dir / "downloads")
     report = build_report(manifest, grounded, smap_inventory, stac, downloads, inventory)
     report["execution_errors"] = errors

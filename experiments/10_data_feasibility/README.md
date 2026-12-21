@@ -40,7 +40,7 @@ micromamba run -n geo python experiments/10_data_feasibility/run_f0.py \
   --stac-screen --out-dir experiments/10_data_feasibility/data/f0_$(date +%Y%m%d)
 ```
 
-STAC screening is attempted only when the downloaded SMAPVEX16 files expose usable date/latitude/longitude columns. It counts candidate L2A products in the +/-2-day window and whether an SCL-like asset is advertised. This is **not** pixel-level cloud-free match validation. The final match table must be produced after applying SCL to the actual ground sample footprint.
+STAC screening is attempted only when the downloaded SMAPVEX16 files expose usable date/latitude/longitude columns. It searches candidate L2A products in the +/-2-day window, checks whether each ground point lies inside the scene footprint, and records scene ID, acquisition time, platform, processing baseline, cloud-cover metadata and SCL asset presence in `s2_match_candidates.csv`. This is **not** pixel-level cloud-free match validation: the SCL raster must still be sampled at the ground footprint and exclusions recorded.
 
 ## Outputs
 
