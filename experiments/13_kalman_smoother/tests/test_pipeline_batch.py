@@ -15,7 +15,12 @@ from biospectra.temporal import (
     ekf_rts_smoother,
     observe_canopy_state,
 )
-from pipeline import HarvestResetRule, assimilate_batch
+from pipeline import (
+    HarvestResetRule,
+    assimilate_batch,
+    benchmark_chunk_sizes,
+    fit_process_parameters,
+)
 
 
 def _case():
@@ -111,3 +116,40 @@ def test_chunked_and_full_batch_outputs_are_equivalent():
     np.testing.assert_allclose(chunked.filtered_state, full.filtered_state, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(chunked.smoothed_state, full.smoothed_state, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(chunked.innovations, full.innovations, rtol=1e-10, atol=1e-12, equal_nan=True)
+
+
+def test_parameter_fit_rejects_locked_test_samples_in_fit_window():
+    _, forcings, truth, observations = _case()
+    with pytest.raises(ValueError, match="non-train/validation"):
+        fit_process_parameters(
+            observations,
+            forcings,
+            np.diag([0.08**2, 0.002**2]),
+            initial_state=truth[0],
+            initial_covariance=np.diag([0.1, 1e-5, 0.08]),
+            process_covariance=np.diag([0.001, 1e-7, 0.001]),
+            base_parameters=ProcessParameters(),
+            parameter_names=["lai_growth_per_gdd"],
+            bounds={"lai_growth_per_gdd": (0.005, 0.02)},
+            fit_slice=slice(0, 3),
+            splits=np.array(["train", "test", "validation"]),
+            maxiter=1,
+        )
+
+
+def test_chunk_benchmark_emits_matching_checksums():
+    model, forcings, truth, observations = _case()
+    rows = benchmark_chunk_sizes(
+        observations,
+        forcings,
+        truth[0],
+        np.diag([0.1, 1e-5, 0.08]),
+        np.diag([0.001, 1e-7, 0.001]),
+        np.diag([0.08**2, 0.002**2]),
+        ProcessParameters(),
+        [None, 1],
+        repeats=1,
+        isolated=False,
+    )
+    assert len(rows) == 2
+    assert rows[0]["smoothed_sha256"] == rows[1]["smoothed_sha256"]
