@@ -160,3 +160,11 @@ REMAINING / NOT VERIFIED:
 - Root `AGENTS.md` and `todo.md` now permit an isolated Python 3.11 test environment when `micromamba geo` is unavailable; the current CI runner used Python 3.11.18 with project test dependencies.
 
 - The F3 batch audit corrected the transition Jacobian's output/input axis orientation and the central-difference denominator (2 × perturbation); it also fixed multi-pixel advanced-index writes. Batch-vs-single covariance equivalence now passes in CI. This is software verification, not field validation.
+
+
+## F3/F5 hardening follow-up — 2026-12-21
+
+- F3 source audit found the innovation-likelihood Gaussian normalization used the full 2-channel count even for partial observations; it now uses the observed channel count. Input validation was tightened for finite positive dt/finite-difference step, positive integer chunk size and finite ordered state bounds. Regression tests were added; see CI below.
+- F5 input preparation now optionally selects one GeoJSON Polygon/MultiPolygon, reprojects it to the analysis CRS and rasterizes on the exact 20 m grid using pixel-center semantics. The mask is applied to reflectance, SCL, QA and per-pixel geometry and retained in NPZ.
+- Added GIS export API for dated multi-band GeoTIFFs, farm-mask GeoTIFF, pixel/date CSV with projected and WGS84 pixel-center coordinates, band tags and checksummed metadata.
+- No real farm boundary, CWC retrieval or field validation is claimed. F5 is not yet a complete frozen-transfer assimilation runner.
