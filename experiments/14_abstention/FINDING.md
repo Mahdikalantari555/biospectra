@@ -1,6 +1,6 @@
 # Experiment 14 — Validation-only abstention
 
-**Status:** Synthetic smoke executed in the agent container; workstation/geo rerun pending.
+**Status:** Synthetic runner and unit tests pass in GitHub Actions; workstation/geo rerun pending.
 
 ## Question
 Can a novelty threshold be selected on validation data to cap empirical retrieval error, then evaluated without retuning on a held-out synthetic test set?

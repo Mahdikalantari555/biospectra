@@ -1,6 +1,6 @@
 # Experiment 12 — Temporal twin identifiability
 
-**Status:** Synthetic smoke executed in the agent container; workstation/geo rerun pending.
+**Status:** Synthetic runner and unit tests pass in GitHub Actions; workstation/geo rerun pending.
 
 ## Question
 Do LAI/Cw satellite-like observations over time contain local sensitivity to the three initial states [LAI, Cw, relative soil storage] under different forcing regimes?
@@ -23,5 +23,5 @@ PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/12_tw
 ## Required next tests
 1. Replace direct [LAI, Cw] observations with PROSAIL-D + Sentinel-2 SRF observations.
 2. Add realistic retrieval noise, missing acquisitions and cloud gaps.
-3. Include unknown irrigation pulse magnitude/time and process parameters in the sensitivity design.
+3. Experiment 15 now adds a separate single-pulse magnitude/time sensitivity test; jointly unknown rain/irrigation and process parameters remain untested.
 4. Evaluate multiple parameter draws and profile/global diagnostics before making identifiability claims.

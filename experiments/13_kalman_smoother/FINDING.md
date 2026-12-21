@@ -1,6 +1,6 @@
 # Experiment 13 — EKF / RTS synthetic smoother
 
-**Status:** Synthetic smoke executed in the agent container; workstation/geo rerun pending.
+**Status:** Synthetic runner and unit tests pass in GitHub Actions; workstation/geo rerun pending.
 
 ## Question
 Can a three-state extended Kalman filter and Rauch–Tung–Striebel backward smoother reconstruct a synthetic LAI/Cw/storage trajectory across missing satellite observations?
@@ -26,4 +26,4 @@ PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/13_ka
 \`\`\`
 
 ## Limitations / next steps
-Process coefficients are illustrative and uncalibrated. No hidden irrigation jump is inferred yet. Adding an unknown irrigation input requires its own identifiability experiment. Test with PROSAIL-derived observations, weather forcing and misspecified parameters before interpreting field trajectories.
+Process coefficients are illustrative and uncalibrated. Experiment 15 tests local pulse magnitude/time sensitivity, but the EKF still does not estimate hidden irrigation inputs. Test with PROSAIL-derived observations, weather forcing and misspecified parameters before interpreting field trajectories.

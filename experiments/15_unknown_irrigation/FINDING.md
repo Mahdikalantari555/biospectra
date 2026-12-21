@@ -1,6 +1,6 @@
 # Experiment 15 — Unknown irrigation pulse observability
 
-**Status:** Implemented; automated synthetic validation pending.
+**Status:** Implemented; synthetic runner and full-column-rank assertion pass in GitHub Actions (Python 3.11.18).
 
 ## Question
 Can LAI and leaf-Cw trajectories locally distinguish the magnitude and timing of one unobserved irrigation pulse under the illustrative three-state process model?

@@ -1,6 +1,6 @@
 # Experiment 11 — Synthetic PROSAIL MLP retrieval
 
-**Status:** Implemented; local PROSAIL execution pending.
+**Status:** Implemented; PROSAIL integration smoke passed in GitHub Actions; full 80,460-sample workstation run pending.
 
 ## Question
 Can a compact five-hidden-neuron MLP ensemble retrieve LAI and leaf Cw from Sentinel-2 band reflectances and acquisition geometry simulated with PROSAIL-D?
@@ -14,7 +14,8 @@ Can a compact five-hidden-neuron MLP ensemble retrieve LAI and leaf Cw from Sent
 - Report RMSE, MAE and R² independently for LAI and Cw.
 
 ## Acceptance / review
-- Feature and artifact schemas are unit-tested.
+- Feature and artifact schemas are unit-tested; CI executes a 300-sample real PROSAIL-D forward/training/artifact smoke.
+- The 300-sample smoke is intentionally underpowered: locked-test LAI R² 0.159 and Cw R² 0.644; two members hit the 120-iteration cap. It verifies integration only, not retrieval quality.
 - Locked-test metrics are synthetic-domain diagnostics only, not field or satellite accuracy.
 - Ensemble SD is between-model dispersion, not a calibrated prediction interval.
 
