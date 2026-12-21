@@ -42,6 +42,7 @@ def test_batch_rts_runs_with_state_bounds_and_partial_observations():
     result = _run()
     assert result.smoothed_state.shape == (1, 4, 3)
     assert np.isfinite(result.smoothed_state).all()
+    assert result.observed[0, 1, 0] and not result.observed[0, 1, 1]
     assert np.all(result.smoothed_state[..., 0] >= 0.0)
     assert np.all(result.smoothed_state[..., 1] <= 0.03)
     assert np.all((result.smoothed_state[..., 2] >= 0.0) & (result.smoothed_state[..., 2] <= 1.0))
