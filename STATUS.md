@@ -146,3 +146,13 @@ REMAINING / NOT VERIFIED:
 - Fixed F0 CI setup: `test_f0.py` imports NumPy, so the workflow now installs NumPy before tests. F0 CI passed on 2026-12-21.
 - Connected `experiments/shared/**` to the 07–09 workflow and included shared fixture tests in that job.
 - Runtime verification of the new F3 regression tests and shared fixture test suite is pending CI completion. No local execution was performed in this environment.
+
+
+## CI verification — 2026-12-21
+
+- **F0:** workflow passed after adding NumPy, but one rasterio-dependent SCL QA test was skipped because rasterio was absent. The workflow now installs rasterio too; the complete 18-test result is pending.
+- **Experiments 07–09 + shared fixture:** CI passed; 26 tests passed and the Experiment 07/08 CPU smoke pilots completed with expected artifacts.
+- **F2/F3 temporal workflow:** CI passed. 16 integration/unit tests passed, 2 new F3 batch-regression tests passed, and the 300-sample PROSAIL retrieval smoke completed. F2 quick six-scenario run completed successfully with the expected partial K2 fallback. This does not establish full-run or field accuracy.
+- **F5:** CI passed: 10 existing adapter tests plus 4 new bundle-builder tests. F5 now validates coordinates/date/scale and treats absent angle metadata as missing rather than passing a nonexistent path.
+- **F3 remains not fully closed:** batch-vs-single-pixel equivalence, parameter fitting, H2 evaluation and chunk benchmark still need dedicated validation.
+- **F5 remains partial:** farm-boundary masking and geospatial/CSV exports are still pending; the NPZ + metadata bundle is tested.
