@@ -1197,6 +1197,12 @@ def assimilate_batch(
         raise ValueError("forcings must be finite")
     if n_times == 0 or n_pixels == 0:
         raise ValueError("at least one time step and one pixel are required")
+    if not np.isfinite(dt_days) or dt_days <= 0:
+        raise ValueError("dt_days must be finite and > 0")
+    if not np.isfinite(finite_difference_step) or finite_difference_step <= 0:
+        raise ValueError("finite_difference_step must be finite and > 0")
+    if chunk_pixels is not None and (isinstance(chunk_pixels, (bool, np.bool_)) or int(chunk_pixels) != chunk_pixels or int(chunk_pixels) < 1):
+        raise ValueError("chunk_pixels must be a positive integer or None")
 
     initial_states_array = _as_state_matrix(initial_states, n_pixels, "initial_states")
     p0 = _broadcast_covariance(
@@ -1221,8 +1227,11 @@ def assimilate_batch(
     bounds_array = None
     if state_bounds is not None:
         bounds_array = np.asarray(state_bounds, dtype=np.float64)
-        if bounds_array.shape != (3, 2) or np.any(bounds_array[:, 0] > bounds_array[:, 1]):
-            raise ValueError("state_bounds must be a (3, 2) array with lower <= upper")
+        if (bounds_array.shape != (3, 2) or not np.all(np.isfinite(bounds_array))
+                or np.any(bounds_array[:, 0] > bounds_array[:, 1])):
+            raise ValueError("state_bounds must be a finite (3, 2) array with lower <= upper")
+        if np.any(initial_states_array < bounds_array[:, 0]) or np.any(initial_states_array > bounds_array[:, 1]):
+            raise ValueError("initial_states must lie within state_bounds")
 
     reset_mask: BoolArray | None = None
     reset_variance = 0.0
@@ -1345,7 +1354,7 @@ def _innovation_nll(
             members = np.flatnonzero(np.all(result.observed[:, time_index, :] == pattern_array, axis=1))
             if members.size == 0:
                 continue
-            m = len(pattern)
+            m = int(pattern_array.sum())
             d = result.innovations[members, time_index, :][:, pattern]
             s_cov = result.innovation_covariance[members, time_index][:, pattern][:, :, pattern]
             scale = np.maximum(
