@@ -284,7 +284,7 @@ def discover_smap_samples(paths: list[Path]) -> tuple[list[dict[str, Any]], list
                             "column_mapping": mapping})
         if not all(mapping[k] for k in ("date", "lat", "lon")):
             continue
-        for row in rows:
+        for row_index, row in enumerate(rows, start=1):
             day = parse_day(row.get(mapping["date"], ""))
             try:
                 lat, lon = float(row[mapping["lat"]]), float(row[mapping["lon"]])
@@ -292,18 +292,49 @@ def discover_smap_samples(paths: list[Path]) -> tuple[list[dict[str, Any]], list
                 continue
             if day and -90 <= lat <= 90 and -180 <= lon <= 180:
                 samples.append({"date": day.isoformat(), "lat": lat, "lon": lon,
-                                "source": str(path), "vwc_field": mapping["vwc"],
-                                "lai_field": mapping["lai"]})
+                                "source": str(path), "row_index": row_index,
+                                "vwc_field": mapping["vwc"], "lai_field": mapping["lai"]})
     return samples, inventories
+
+
+def point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
+    """Ray-casting point-in-ring test for GeoJSON linear rings."""
+    inside = False
+    if len(ring) < 4:
+        return False
+    previous = ring[-1]
+    for current in ring:
+        x1, y1 = float(previous[0]), float(previous[1])
+        x2, y2 = float(current[0]), float(current[1])
+        if (y1 > lat) != (y2 > lat):
+            crossing_x = (x2 - x1) * (lat - y1) / (y2 - y1) + x1
+            if lon < crossing_x:
+                inside = not inside
+        previous = current
+    return inside
+
+
+def geometry_contains_point(geometry: dict[str, Any] | None, lon: float, lat: float) -> bool:
+    if not geometry:
+        return False
+    kind, coordinates = geometry.get("type"), geometry.get("coordinates", [])
+    polygons = [coordinates] if kind == "Polygon" else coordinates if kind == "MultiPolygon" else []
+    for polygon in polygons:
+        if not polygon or not point_in_ring(lon, lat, polygon[0]):
+            continue
+        if not any(point_in_ring(lon, lat, hole) for hole in polygon[1:]):
+            return True
+    return False
 
 
 def stac_screen(samples: list[dict[str, Any]]) -> dict[str, Any]:
     if not samples:
-        return {"status": "not_run", "reason": "No downloaded SMAPVEX CSV with date/lat/lon columns."}
+        return {"status": "not_run", "reason": "No downloaded SMAPVEX CSV with date/lat/lon columns.",
+                "match_rows": []}
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for sample in samples:
         groups[sample["date"]].append(sample)
-    results = []
+    results, match_rows = [], []
     for day_text, day_samples in sorted(groups.items()):
         day = date.fromisoformat(day_text)
         bbox = [
@@ -321,21 +352,45 @@ def stac_screen(samples: list[dict[str, Any]]) -> dict[str, Any]:
             body = json.loads(request_bytes(STAC_SEARCH, payload=payload,
                                             content_type="application/json").decode("utf-8"))
             features = body.get("features", [])
+            matched_points = set()
+            scl_items = 0
+            for feature in features:
+                properties = feature.get("properties", {})
+                acquisition_day = parse_day(properties.get("datetime", ""))
+                if not acquisition_day or abs((acquisition_day - day).days) > 2:
+                    continue
+                assets = feature.get("assets", {})
+                has_scl = any(key.lower().startswith("scl") for key in assets)
+                scl_items += int(has_scl)
+                for sample in day_samples:
+                    if not geometry_contains_point(feature.get("geometry"), sample["lon"], sample["lat"]):
+                        continue
+                    sample_id = f"{sample['source']}#row={sample.get('row_index', 0)}"
+                    matched_points.add(sample_id)
+                    match_rows.append({
+                        "sample_id": sample_id, "ground_date": day_text,
+                        "latitude": sample["lat"], "longitude": sample["lon"],
+                        "scene_id": feature.get("id"), "scene_datetime": properties.get("datetime"),
+                        "delta_days": (acquisition_day - day).days,
+                        "platform": properties.get("platform"),
+                        "processing_baseline": properties.get("s2:processing_baseline")
+                            or properties.get("processing:version")
+                            or properties.get("processing_baseline"),
+                        "cloud_cover_percent": properties.get("eo:cloud_cover"),
+                        "scl_asset_present": has_scl,
+                        "status": "scene_footprint_candidate_pixel_scl_not_checked",
+                    })
             results.append({
                 "ground_date": day_text, "ground_sample_rows": len(day_samples),
-                "candidate_items": len(features),
-                "items_with_scl_asset": sum(
-                    any(k.lower().startswith("scl") for k in feature.get("assets", {}))
-                    for feature in features
-                ),
-                "item_ids": [feature.get("id") for feature in features],
+                "candidate_items": len(features), "items_with_scl_asset": scl_items,
+                "sample_points_with_scene_footprint_match": len(matched_points),
                 "status": "candidate_only_not_pixel_qa",
             })
         except (F0Error, json.JSONDecodeError) as exc:
             results.append({"ground_date": day_text, "status": "query_failed", "error": str(exc)})
         time.sleep(0.1)
-    return {"status": "screened", "method": "CDSE STAC bbox search, +/-2 days; scene candidates only",
-            "unique_ground_dates": len(groups), "date_results": results}
+    return {"status": "screened", "method": "CDSE STAC bbox search, point-in-scene-footprint and +/-2 days; pixel SCL not checked",
+            "unique_ground_dates": len(groups), "date_results": results, "match_rows": match_rows}
 
 
 def inventory_local_files(root: Path) -> list[dict[str, Any]]:
@@ -478,6 +533,14 @@ def main() -> int:
     stac = stac_screen(smap_samples) if args.stac_screen else {
         "status": "not_run", "reason": "Pass --stac-screen to query CDSE STAC."
     }
+    if stac.get("match_rows"):
+        match_fields = ["sample_id", "ground_date", "latitude", "longitude", "scene_id",
+                        "scene_datetime", "delta_days", "platform", "processing_baseline",
+                        "cloud_cover_percent", "scl_asset_present", "status"]
+        with (out_dir / "s2_match_candidates.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=match_fields)
+            writer.writeheader()
+            writer.writerows(stac["match_rows"])
     inventory = inventory_local_files(out_dir / "downloads")
     report = build_report(manifest, grounded, smap_inventory, stac, downloads, inventory)
     report["execution_errors"] = errors
