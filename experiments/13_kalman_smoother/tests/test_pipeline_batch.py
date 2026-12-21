@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "studio-app/backend/src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from biospectra.temporal import CanopyWaterProcess, ProcessParameters
+from pipeline import HarvestResetRule, assimilate_batch
+
+
+def _case():
+    model = CanopyWaterProcess()
+    forcings = np.array([[9.0, 0.5, 3.5], [8.0, 1.0, 3.0], [7.0, 0.2, 3.2]])
+    truth = model.simulate([0.6, 0.018, 0.82], forcings)
+    observations = truth[1:, :2][None, :, :].copy()
+    observations[0, 1, 1] = np.nan  # exercise partial-channel update
+    return model, forcings, truth, observations
+
+
+def _run(*, reset_rule=None):
+    _, forcings, truth, observations = _case()
+    result = assimilate_batch(
+        observations,
+        forcings,
+        truth[0],
+        np.diag([0.1, 1e-5, 0.08]),
+        np.diag([0.001, 1e-7, 0.001]),
+        np.diag([0.08**2, 0.002**2]),
+        ProcessParameters(),
+        state_bounds=np.array([[0.0, 6.0], [0.0, 0.03], [0.0, 1.0]]),
+        reset_rule=reset_rule,
+    )
+    return result
+
+
+def test_batch_rts_runs_with_state_bounds_and_partial_observations():
+    result = _run()
+    assert result.smoothed_state.shape == (1, 4, 3)
+    assert np.isfinite(result.smoothed_state).all()
+    assert np.all(result.smoothed_state[..., 0] >= 0.0)
+    assert np.all(result.smoothed_state[..., 1] <= 0.03)
+    assert np.all((result.smoothed_state[..., 2] >= 0.0) & (result.smoothed_state[..., 2] <= 1.0))
+
+
+def test_harvest_reset_two_pass_path_accepts_state_bounds():
+    rule = HarvestResetRule(manager_cut=np.array([False, True, False]))
+    result = _run(reset_rule=rule)
+    assert result.reset_mask.shape == (1, 3)
+    assert result.reset_mask[0, 1]
+    assert np.isfinite(result.smoothed_state).all()
