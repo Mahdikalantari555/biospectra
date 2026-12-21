@@ -123,3 +123,18 @@
 - [ ] Candidate (not decision): staged relevance-then-SR workflow (predictability → SHAP relevance → reduced bands → PySR → complexity-aware candidate selection) vs direct SR baselines, with spatial/temporal/scene splits and a locked test; justify the reduced-band variant on interpretability, not assumed cost savings (Rodenbäck found no consistent complexity/runtime advantage).
 - [ ] Candidate (not decision): probabilistic/uncertainty extension (PICP/MPIW or ensemble diagnostic) as a separate openspec change; no VAE port without a resource/smoke assessment.
 - [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column; Rodenbäck's Table 3 extraction (two-column layout garbled) and region/pixel counts.
+
+
+## Temporal CWC proposal v0.3 — experiments 11–14
+
+- [x] Add reusable backend modules for multi-output LAI/Cw MLP retrieval, CWC unit conversion, three-state process baseline, EKF/RTS smoothing, local sensitivity-rank diagnostics, and validation-only abstention.
+- [x] Add focused unit tests for physical units, feature/artifact contracts, process bounds, missing/partial observations, covariance stability, rank-deficient negative controls, and coverage-risk calibration.
+- [x] Add Experiment 11 PROSAIL-D training runner (80,460 samples, 12 five-neuron MLPs by default; 70/15/15 train/validation/locked-test split). Execution pending: requires PROSAIL and local geo.
+- [x] Add synthetic runners and pre-execution findings for Experiments 12–14. Outputs remain gitignored and are generated in fresh run folders.
+- [x] Agent-container synthetic checks: 23 tests passed (1.28 s); F2 dry-down rank 3/3 (condition 6.65), wet rank 3/3 (condition 6.73), LAI-only negative control rank 1/3; F3 matched-twin RMSE LAI 0.0233, Cw 0.000351 cm, relative storage 0.0198; F4 validation coverage 58.4% / empirical risk 0.07974 and held-out coverage 60.0% / empirical risk 0.08372. Synthetic software checks only.
+- [ ] Re-run focused tests and F2–F4 scripts in the required Fedora micromamba geo Python 3.11 environment; this agent session used an isolated Python 3.13 container, not the user's workstation.
+- [ ] Run Experiment 11 with PROSAIL-D + official Sentinel-2A SRF in geo; review convergence warnings, training time, locked-test metrics and physical boundary behavior before accepting the model.
+- [ ] F0 data feasibility remains pending actual source access, license/metadata verification and ±2-day Sentinel-2 match counts. Do not start public-data validation or Khuzestan transfer until F0 is reviewed.
+- [ ] Before F3 scientific interpretation, calibrate process parameters and test misspecification. Hidden irrigation magnitude/time is not yet inferred; add only after a dedicated unknown-input identifiability study.
+- [ ] Current EKF covariance is Gaussian model covariance, not empirically calibrated uncertainty. Current abstention is a validation-set empirical threshold, not conformal prediction or a finite-sample risk guarantee.
+- [ ] Keep leaf Cw/EWT, leaf-green CWC (= 10 × Cw_cm × LAI), and total plant water distinct. Current CWC excludes stems/sheaths.

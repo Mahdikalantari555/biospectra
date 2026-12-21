@@ -1,0 +1,35 @@
+name: Temporal CWC unit tests
+
+on:
+  push:
+    paths:
+      - "studio-app/backend/src/biospectra/temporal/**"
+      - "studio-app/backend/src/biospectra/retrieval/**"
+      - "studio-app/backend/tests/test_temporal_cwc.py"
+      - "studio-app/backend/tests/test_retrieval_ensemble.py"
+      - "studio-app/backend/pyproject.toml"
+      - ".github/workflows/temporal-cwc-tests.yml"
+  pull_request:
+    paths:
+      - "studio-app/backend/src/biospectra/temporal/**"
+      - "studio-app/backend/src/biospectra/retrieval/**"
+      - "studio-app/backend/tests/test_temporal_cwc.py"
+      - "studio-app/backend/tests/test_retrieval_ensemble.py"
+      - "studio-app/backend/pyproject.toml"
+      - ".github/workflows/temporal-cwc-tests.yml"
+
+jobs:
+  focused-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio-app/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: studio-app/backend/pyproject.toml
+      - run: python -m pip install -e ".[test,retrieval]"
+      - run: python -m pytest tests/test_temporal_cwc.py tests/test_retrieval_ensemble.py -q
