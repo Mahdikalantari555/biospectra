@@ -31,6 +31,9 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 _ROOT = Path(__file__).resolve().parents[2]
+# Support package-style imports regardless of the caller's working directory.
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 if str(_ROOT / "experiments" / "shared") not in sys.path:
     sys.path.insert(0, str(_ROOT / "experiments" / "shared"))
 if str(Path(__file__).resolve().parent) not in sys.path:
