@@ -155,11 +155,6 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
         json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return metadata
-    metadata["output_sha256"] = hashlib.sha256(output.read_bytes()).hexdigest()
-    metadata_path.write_text(
-        json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
-    return metadata
 
 
 def main():
