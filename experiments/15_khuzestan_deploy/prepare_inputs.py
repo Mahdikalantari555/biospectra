@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from gis_outputs import apply_farm_boundary, load_farm_geometry, rasterize_farm_mask
 from biospectra.satellite.sentinel2 import load_scene_series
 from biospectra.temporal.meteorology import fetch_daily
 
@@ -66,7 +67,9 @@ def _granule_metadata_paths(scene_dirs: list[Path], metadata_dir: Path | None) -
 def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: float,
                  start: date, end: date, gdd_base_c: float = 10.0,
                  reflectance_scale: float = 1e-4,
-                 granule_metadata_dir: Path | None = None) -> dict:
+                 granule_metadata_dir: Path | None = None,
+                 farm_geojson_path: Path | None = None, farm_id_field: str | None = None,
+                 farm_id: str | None = None, farm_geojson_crs: str = "EPSG:4326") -> dict:
     metadata_path = output.with_suffix(".metadata.json")
     if output.exists() or metadata_path.exists():
         raise FileExistsError(f"Refusing to overwrite existing output or metadata: {output}")
@@ -90,6 +93,22 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
         scene_dirs, resolution_m=20.0, reflectance_scale=reflectance_scale,
         reflectance_conversion_factor=factors, tl_xml_paths=tl_paths,
     )
+    farm_mask = np.ones(tuple(series["grid"]["shape"]), dtype=bool)
+    farm_metadata = {"applied": False, "farm_id": farm_id, "geometry_crs": None,
+                     "pixel_semantics": "pixel-center; all_touched=false"}
+    if farm_geojson_path is not None:
+        farm_geometry, farm_properties = load_farm_geometry(
+            farm_geojson_path, id_field=farm_id_field, farm_id=farm_id
+        )
+        farm_mask = rasterize_farm_mask(farm_geometry, farm_geojson_crs, series["grid"]["crs"],
+                                         series["grid"]["transform"], series["grid"]["shape"])
+        series = apply_farm_boundary(series, farm_mask)
+        if farm_id is None and farm_id_field:
+            farm_id = str(farm_properties.get(farm_id_field))
+        farm_metadata = {"applied": True, "farm_id": farm_id, "source": str(farm_geojson_path),
+                         "geometry_crs": farm_geojson_crs, "selected_properties": farm_properties,
+                         "pixel_semantics": "pixel-center; all_touched=false",
+                         "inside_pixel_count": int(farm_mask.sum())}
     weather = fetch_daily(latitude, longitude, start, end, gdd_base_c=gdd_base_c)
     output.parent.mkdir(parents=True, exist_ok=True)
     geometry = series["geometry"]
@@ -111,6 +130,7 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
         "grid_transform": np.asarray(series["grid"]["transform"], dtype=np.float64),
         "grid_crs": np.asarray(series["grid"]["crs"]),
         "grid_resolution_m": np.asarray(series["grid"]["resolution_m"], dtype=np.float32),
+        "farm_mask": np.ascontiguousarray(farm_mask),
         "weather_dates": weather["dates"],
         "gdd_c_day": weather["gdd_c_day"],
         "precipitation_mm_day": weather["precipitation_mm_day"],
@@ -149,6 +169,7 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
                 "Missing metadata stays NaN and is abstained on; no nominal angles are substituted."
             ),
         },
+        "farm": farm_metadata,
         "meteorology": weather["metadata"],
         "roi_representative_coordinate": {"latitude": latitude, "longitude": longitude},
         "date_range": {"start": start.isoformat(), "end": end.isoformat()},
@@ -183,13 +204,18 @@ def main():
     parser.add_argument("--reflectance-scale", type=float, default=1e-4)
     parser.add_argument("--granule-metadata-dir", type=Path,
                         help="Directory containing {YYYYMMDD}_MTD_TL.xml angle metadata")
+    parser.add_argument("--farm-geojson", type=Path)
+    parser.add_argument("--farm-id-field", help="GeoJSON feature property used to select one farm")
+    parser.add_argument("--farm-id", help="Farm identifier value; required with --farm-id-field")
+    parser.add_argument("--farm-geojson-crs", default="EPSG:4326")
     args = parser.parse_args()
     if args.end < args.start:
         parser.error("--end must be on or after --start")
     print(json.dumps(build_bundle(
         args.scene_root, args.out, args.latitude, args.longitude,
         args.start, args.end, args.gdd_base_c, args.reflectance_scale,
-        args.granule_metadata_dir,
+        args.granule_metadata_dir, args.farm_geojson, args.farm_id_field, args.farm_id,
+        args.farm_geojson_crs,
     ), indent=2, allow_nan=False))
 
 
