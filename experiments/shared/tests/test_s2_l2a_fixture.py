@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -126,6 +128,23 @@ def test_loader_harmonize_20m_smoke():
     assert reflectance.min() >= 0.0
     assert reflectance.max() <= 1.0
     assert set(np.unique(scl).tolist()) <= {4, 5}
+
+
+def test_20m_dn_zero_is_masked_as_nodata(tmp_path):
+    """20 m bands must treat DN=0 exactly like the 10 m resampling path."""
+    fx = load_s2_l2a_fixture()
+    modified = tmp_path / "B5_with_nodata.tif"
+    shutil.copy2(fx.band_path("B5"), modified)
+    with rasterio.open(modified, "r+") as ds:
+        data = ds.read(1)
+        data[0, 0] = 0
+        ds.write(data, 1)
+    bands = dict(fx.bands)
+    bands["B5"] = modified
+    modified_fixture = replace(fx, bands=bands)
+    reflectance, scl = modified_fixture.harmonize_20m()
+    assert scl[0, 0] in (4, 5)
+    assert np.isnan(reflectance[0, 0, BAND_ORDER.index("B5")])
 
 
 def test_backend_harmonize_matches_loader():
