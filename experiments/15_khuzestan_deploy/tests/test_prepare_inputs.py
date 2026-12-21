@@ -105,3 +105,20 @@ def test_build_bundle_rejects_invalid_coordinates_before_io(tmp_path):
             tmp_path / "missing-scenes", tmp_path / "inputs.npz", 91.0, 53.0,
             date(2020, 6, 1), date(2020, 6, 2)
         )
+
+
+def test_geometry_completeness_is_not_confused_with_any_available_pixel(tmp_path, monkeypatch):
+    scene_root = tmp_path / "scenes"
+    (scene_root / "sentinel_test").mkdir(parents=True)
+    series = _mock_scene_series()
+    series["geometry"]["view_zenith"][0, 0, 0] = np.nan
+    monkeypatch.setattr(prepare_inputs, "load_scene_series", lambda *a, **k: series)
+    monkeypatch.setattr(prepare_inputs, "fetch_daily", lambda *a, **k: _mock_weather())
+    metadata = prepare_inputs.build_bundle(
+        scene_root, tmp_path / "inputs.npz", 32.0, 53.0,
+        date(2020, 6, 1), date(2020, 6, 2)
+    )
+    satellite = metadata["satellite"]
+    assert satellite["geometry_complete_by_scene"] == [False]
+    assert satellite["geometry_available_by_scene"] == [True]
+    assert satellite["geometry_pixel_count_by_scene"] == [3]
