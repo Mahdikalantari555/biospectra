@@ -207,7 +207,7 @@
 - [x] Review CI results for F3 and shared fixture tests: F3 regression tests (2) and the 07–09/shared-fixture suite (26) passed.
 - [x] Add end-to-end equivalence test: batched smoother versus single-pixel `ekf_rts_smoother`, including partial observations. Chunk-size invariance remains a separate check.
 
-- [x] Add F5 bundle-builder tests: 4 passed in CI (metadata/hash integrity, weather/scene axes, overwrite protection, missing angle metadata and invalid coordinate handling).
+- [x] Add F5 bundle-builder tests: 5 passed in CI (metadata/hash integrity, weather/scene axes, overwrite protection, missing angle metadata, invalid coordinate handling and geometry completeness semantics).
 - [x] F5 adapter suite: 10 passed in CI.
 - [x] F2/F3 integration workflow: 16 existing tests + 2 F3 regression tests passed; F2 quick six-scenario integration and 300-sample PROSAIL smoke completed.
 - [x] Experiment 07–09 + shared fixture workflow: 26 tests passed and CPU smoke pilots completed.
@@ -216,3 +216,4 @@
 
 - [x] F3 batched-vs-single-pixel EKF/RTS equivalence regression: passed in CI with partial-channel observations.
 - [x] `AGENTS.md` environment policy updated: prefer `geo`, otherwise create an isolated Python 3.11 environment and install declared dependencies; do not stop because `geo` is unavailable.
+- [x] Correct F5 `geometry_complete_by_scene`: completeness now requires every pixel to have finite view geometry; availability is reported separately.
