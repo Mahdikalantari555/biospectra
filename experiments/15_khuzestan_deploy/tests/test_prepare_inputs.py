@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "studio-app/backend/src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import prepare_inputs
+
+
+def _mock_scene_series():
+    geometry = {
+        "solar_zenith": np.full((1, 2, 2), 30.0, dtype=np.float32),
+        "view_zenith": np.full((1, 2, 2), 5.0, dtype=np.float32),
+        "relative_azimuth": np.full((1, 2, 2), 10.0, dtype=np.float32),
+        "valid": np.ones((1, 2, 2), dtype=bool),
+    }
+    return {
+        "reflectance": np.full((1, 2, 2, 10), 0.2, dtype=np.float32),
+        "geometry": geometry,
+        "scl": np.full((1, 2, 2), 4, dtype=np.uint8),
+        "qa_valid": np.ones((1, 2, 2), dtype=bool),
+        "dates": np.array(["2020-06-01"]),
+        "band_names": np.array(["B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B11", "B12"]),
+        "grid": {
+            "shape": [2, 2],
+            "transform": [20.0, 0.0, 500000.0, 0.0, -20.0, 4500000.0],
+            "crs": "EPSG:32639",
+            "resolution_m": 20.0,
+        },
+        "metadata": [{"scene_id": "S2_TEST", "date": "2020-06-01"}],
+    }
+
+
+def _mock_weather():
+    return {
+        "dates": np.array(["2020-06-01", "2020-06-02"]),
+        "gdd_c_day": np.array([3.0, 4.0]),
+        "precipitation_mm_day": np.array([0.0, 1.0]),
+        "et0_mm_day": np.array([4.0, 4.5]),
+        "temperature_mean_c": np.array([20.0, 21.0]),
+        "temperature_min_c": np.array([14.0, 15.0]),
+        "temperature_max_c": np.array([26.0, 27.0]),
+        "shortwave_radiation_mj_m2_day": np.array([18.0, 19.0]),
+        "metadata": {"source": "mock", "timezone": "UTC"},
+    }
+
+
+def test_build_bundle_writes_consistent_npz_and_metadata(tmp_path, monkeypatch):
+    scene_root = tmp_path / "scenes"
+    (scene_root / "sentinel_test").mkdir(parents=True)
+    monkeypatch.setattr(prepare_inputs, "load_scene_series", lambda *a, **k: _mock_scene_series())
+    monkeypatch.setattr(prepare_inputs, "fetch_daily", lambda *a, **k: _mock_weather())
+
+    output = tmp_path / "bundle" / "inputs.npz"
+    metadata = prepare_inputs.build_bundle(
+        scene_root, output, 32.0, 53.0, date(2020, 6, 1), date(2020, 6, 2)
+    )
+
+    assert output.is_file()
+    metadata_path = output.with_suffix(".metadata.json")
+    assert metadata_path.is_file()
+    assert metadata["output_sha256"] == hashlib.sha256(output.read_bytes()).hexdigest()
+    stored = json.loads(metadata_path.read_text(encoding="utf-8"))
+    assert stored["schema_version"] == "biospectra-f5-inputs-2"
+    assert stored["reflectance_shape"] == [1, 2, 2, 10]
+    with np.load(output, allow_pickle=False) as bundle:
+        assert bundle["reflectance"].shape == (1, 2, 2, 10)
+        assert bundle["geometry_degrees"].shape == (1, 2, 2, 3)
+        assert bundle["weather_dates"].shape == (2,)
+        assert bundle["qa_valid"].all()
+
+
+def test_build_bundle_refuses_to_overwrite_existing_artifacts(tmp_path, monkeypatch):
+    scene_root = tmp_path / "scenes"
+    (scene_root / "sentinel_test").mkdir(parents=True)
+    monkeypatch.setattr(prepare_inputs, "load_scene_series", lambda *a, **k: _mock_scene_series())
+    monkeypatch.setattr(prepare_inputs, "fetch_daily", lambda *a, **k: _mock_weather())
+    output = tmp_path / "inputs.npz"
+    output.write_bytes(b"existing")
+    with pytest.raises(FileExistsError):
+        prepare_inputs.build_bundle(
+            scene_root, output, 32.0, 53.0, date(2020, 6, 1), date(2020, 6, 2)
+        )
