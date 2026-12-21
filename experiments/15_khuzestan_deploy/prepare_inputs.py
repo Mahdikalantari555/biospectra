@@ -11,10 +11,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
 import numpy as np
+
+_EXPERIMENT_DIR = str(Path(__file__).resolve().parent)
+if _EXPERIMENT_DIR not in sys.path:
+    sys.path.insert(0, _EXPERIMENT_DIR)
 
 from gis_outputs import apply_farm_boundary, load_farm_geometry, rasterize_farm_mask
 from biospectra.satellite.sentinel2 import load_scene_series
