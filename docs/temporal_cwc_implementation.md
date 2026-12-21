@@ -38,10 +38,11 @@ For Experiment 11, also install \`prosail-upstream\` and run the command in its 
 PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/12_twin_identifiability/run_synthetic.py
 PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/13_kalman_smoother/run_synthetic.py
 PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/14_abstention/run_synthetic.py
+PYTHONPATH=studio-app/backend/src micromamba run -n geo python experiments/15_unknown_irrigation/run_synthetic.py
 \`\`\`
 
 ## Scientific boundaries
 
 The process coefficients are deliberately illustrative. The EKF Gaussian covariance is not calibrated uncertainty. The local Jacobian rank is not global identifiability. The abstention threshold is an empirical validation-set threshold, not a risk guarantee. Same-model synthetic recovery does not establish real-world accuracy.
 
-The current model does not infer hidden irrigation pulses. This is intentionally deferred until unknown-input identifiability can be tested. The F0 data feasibility gate and real-data validation remain separate prerequisites.
+Experiment 15 now tests local sensitivity to one hidden irrigation pulse's magnitude and timing. This is not an operational irrigation estimator: rainfall, irrigation, soil capacity and ET0 can be confounded, and process coefficients remain illustrative. The EKF does not yet infer unknown inputs. The F0 data feasibility gate and real-data validation remain separate prerequisites.
