@@ -152,9 +152,11 @@ REMAINING / NOT VERIFIED:
 
 - **F0:** all 18 tests passed in CI after adding both NumPy and rasterio; the categorical SCL pixel-QA test ran (not skipped).
 - **Experiments 07–09 + shared fixture:** CI passed; 26 tests passed and the Experiment 07/08 CPU smoke pilots completed with expected artifacts.
-- **F2/F3 temporal workflow:** CI passed. 16 integration/unit tests passed, 3 F3 batch-regression tests passed (including batched-vs-single-pixel EKF/RTS equivalence with a partial observation), and the 300-sample PROSAIL retrieval smoke completed. F2 quick six-scenario run completed successfully with the expected partial K2 fallback. This does not establish full-run or field accuracy.
+- **F2/F3 temporal workflow:** CI passed. 16 integration/unit tests and 6 dedicated F3 regression tests passed. Coverage includes bounded smoothing, two-pass harvest reset, batched-vs-single-pixel covariance/innovation/state equivalence with partial observations, chunk-size invariance, chunk benchmark checksum consistency, and rejection of locked test samples in parameter fitting. The 300-sample PROSAIL retrieval smoke completed. F2 quick six-scenario run completed successfully with the expected partial K2 fallback. This does not establish full-run or field accuracy.
 - **F5:** CI passed: 10 adapter tests plus 5 bundle-builder tests. F5 validates coordinates/date/scale, treats absent angle metadata as missing, and distinguishes complete geometry coverage from merely having some valid pixels.
-- **F3 remains not fully closed:** chunk-size invariance, parameter fitting, H2 evaluation and chunk benchmark still need dedicated validation. The chunk-invariance and leakage-guard tests are being added to the current CI run.
+- **F3 remains not fully closed:** parameter optimization on realistic synthetic trajectories, H2 evaluation and full benchmark characterization remain pending. The chunk-size invariance and benchmark checksum checks now pass.
 - **F5 remains partial:** farm-boundary masking and geospatial/CSV exports are still pending; the NPZ + metadata bundle is tested.
 
 - Root `AGENTS.md` and `todo.md` now permit an isolated Python 3.11 test environment when `micromamba geo` is unavailable; the current CI runner used Python 3.11.18 with project test dependencies.
+
+- The F3 batch audit corrected the transition Jacobian's output/input axis orientation and the central-difference denominator (2 × perturbation); it also fixed multi-pixel advanced-index writes. Batch-vs-single covariance equivalence now passes in CI. This is software verification, not field validation.
