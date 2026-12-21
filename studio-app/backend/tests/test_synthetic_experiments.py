@@ -36,7 +36,7 @@ def test_experiments_12_to_14_emit_valid_synthetic_reports(tmp_path):
         payload = json.loads(report.read_text(encoding="utf-8"))
         assert payload["experiment"] == experiment
         assert payload["evidence"].startswith("synthetic")
-        assert payload["seed"] == 42
+        assert payload.get("seed", payload.get("seed_master")) == 42
         assert payload["limitations"]
         if experiment == "15_unknown_irrigation":
             assert payload["local_sensitivity"]["full_column_rank"]
