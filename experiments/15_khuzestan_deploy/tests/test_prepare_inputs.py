@@ -122,3 +122,20 @@ def test_geometry_completeness_is_not_confused_with_any_available_pixel(tmp_path
     assert satellite["geometry_complete_by_scene"] == [False]
     assert satellite["geometry_available_by_scene"] == [True]
     assert satellite["geometry_pixel_count_by_scene"] == [3]
+
+
+def test_bundle_applies_polygon_mask_before_serialization(tmp_path, monkeypatch):
+    scene_root=tmp_path/"scenes"; (scene_root/"sentinel_test").mkdir(parents=True)
+    monkeypatch.setattr(prepare_inputs,"load_scene_series",lambda *a,**k:_mock_scene_series())
+    monkeypatch.setattr(prepare_inputs,"fetch_daily",lambda *a,**k:_mock_weather())
+    feature={"type":"Feature","properties":{"farm_id":"KSC_01"},"geometry":{"type":"Polygon","coordinates":[[
+      [500000.,4499960.],[500020.,4499960.],[500020.,4500000.],[500000.,4500000.],[500000.,4499960.]]]}}
+    fp=tmp_path/"farm.geojson"; fp.write_text(json.dumps(feature))
+    out=tmp_path/"inputs.npz"
+    meta=prepare_inputs.build_bundle(scene_root,out,32.,53.,date(2020,6,1),date(2020,6,2),farm_geojson_path=fp)
+    assert meta["farm"]["applied"]
+    with np.load(out,allow_pickle=False) as bundle:
+      np.testing.assert_array_equal(bundle["farm_mask"],[[True,False],[True,False]])
+      np.testing.assert_array_equal(bundle["qa_valid"][0],[[True,False],[True,False]])
+      assert np.isnan(bundle["reflectance"][0,:,1,:]).all()
+      assert (bundle["scl"][0,:,1]==0).all()
