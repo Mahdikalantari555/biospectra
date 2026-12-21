@@ -46,17 +46,22 @@ PYTHONPATH=studio-app/backend/src python experiments/15_khuzestan_deploy/prepare
   --out /path/to/farm_001_f5_inputs.npz
 ```
 
-5. Inspect the adjacent metadata JSON and verify scene dates, CRS, grid shape,
-   scale, QA counts and weather coverage before running retrieval/assimilation.
+5. Inspect the adjacent metadata JSON and verify scene dates, CRS, union-grid
+   transform/shape, scale, per-scene QA counts and weather coverage before
+   running retrieval/assimilation. The NPZ contains grid CRS, affine transform,
+   shape and resolution; do not discard these when exporting raster maps.
 
 ## Current limitations / next implementation work
 
-- The adapter expects all selected scenes to have the same clipped extent and
-  identical grid. If scenes differ, first add a farm-grid target transform and
-  warp all scenes to that explicit grid; do not resize arrays blindly.
-- GeoDataEngine currently produces per-band output grids from individual source
-  assets. The adapter reprojects each band to the red-band-derived 20 m grid;
-  check edge coverage and geolocation on real downloads.
+- Each acquisition is warped to one deterministic 20 m union grid in the first
+  scene's projected CRS. This preserves different clipped extents without
+  inventing pixels; non-overlap is represented as NaN and invalid QA.
+- Same-day overlapping tiles are currently rejected. Mosaic them explicitly
+  before stacking rather than treating them as separate temporal observations.
+- GeoDataEngine can produce slightly different per-band transforms from native
+  10 m and 20 m assets. The adapter reprojects continuous bands with bilinear
+  interpolation and SCL with nearest-neighbour; verify edge coverage and
+  geolocation on the three real downloads.
 - The downloader's scene-level cloud screen is separate from pixel-level SCL
   masking performed here.
 - The 0.0001 scale is the common Sentinel-2 L2A DN convention; verify the source
