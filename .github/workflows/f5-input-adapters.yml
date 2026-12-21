@@ -34,3 +34,4 @@ jobs:
           PYTHONPATH: studio-app/backend/src
         run: |
           pytest -q studio-app/backend/tests/test_s2_meteorology_adapters.py
+          pytest -q experiments/15_khuzestan_deploy/tests
