@@ -168,3 +168,13 @@ REMAINING / NOT VERIFIED:
 - F5 input preparation now optionally selects one GeoJSON Polygon/MultiPolygon, reprojects it to the analysis CRS and rasterizes on the exact 20 m grid using pixel-center semantics. The mask is applied to reflectance, SCL, QA and per-pixel geometry and retained in NPZ.
 - Added GIS export API for dated multi-band GeoTIFFs, farm-mask GeoTIFF, pixel/date CSV with projected and WGS84 pixel-center coordinates, band tags and checksummed metadata.
 - No real farm boundary, CWC retrieval or field validation is claimed. F5 is not yet a complete frozen-transfer assimilation runner.
+
+
+## F3/F5 hardening — CI verification (2026-12-21)
+
+- **F3:** Temporal CWC workflow run [50828784444](https://github.com/Mahdikalantari555/biospectra/actions/runs/50828784444) passed: 16 backend temporal/retrieval tests and 12 F3 batch-pipeline tests. The partial-observation likelihood normalization and numerical input validation regressions are included.
+- **F5:** F5 workflow run [50829171397](https://github.com/Mahdikalantari555/biospectra/actions/runs/50829171397) passed: 10 Sentinel-2/meteorology adapter tests and 11 F5 bundle/GIS tests.
+- A real spatial-contract defect was found and fixed: the scene-series grid stores Affine coefficient order `(a,b,c,d,e,f)`; interpreting it as GDAL geotransform order displaced the polygon mask. Rasterization, GeoTIFF creation and CSV pixel-center coordinate generation now consistently construct `Affine(*transform)`.
+- The F5 synthetic tests verify CRS reprojection, pixel-center farm masking, masked reflectance/SCL/QA/geometry, multi-date GeoTIFF bands/tags/NoData, and CSV projected plus WGS84 coordinates.
+- CI warnings: Rasterio emitted PendingDeprecationWarnings from its internal transform helper; no test failures remain in these two workflows.
+- **Limit:** these results establish software/format behavior on synthetic geometries only. Real farm boundaries, the owner's downloaded Sentinel-2 scenes, frozen retrieval/assimilation and H7 plausibility remain unexecuted.
