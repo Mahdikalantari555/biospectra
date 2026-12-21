@@ -128,7 +128,7 @@ def _write_minimal_s2_scene(scene, *, date_text, left=500000, top=3500000, width
     }), encoding="utf-8")
 
 
-def test_scene_series_aligns_different_extents_to_first_scene_grid(tmp_path):
+def test_scene_series_aligns_different_extents_on_union_grid(tmp_path):
     from biospectra.satellite.sentinel2 import load_scene_series
     a, b = tmp_path / "a", tmp_path / "b"
     _write_minimal_s2_scene(a, date_text="2025-06-01", left=500000, width_m=100)
@@ -155,10 +155,9 @@ def test_scene_series_rejects_duplicate_acquisition_dates(tmp_path):
 
 def test_f5_bundle_persists_geospatial_grid_and_separate_time_axes(tmp_path, monkeypatch):
     import json
-    import rasterio
+    rasterio = pytest.importorskip("rasterio")
     from rasterio.transform import from_origin
-    from biospectra.satellite import sentinel2
-    from biospectra.temporal import meteorology
+    import biospectra.satellite.sentinel2 as sentinel2
     from pathlib import Path
     import sys
     repo_root = Path(__file__).resolve().parents[3]
