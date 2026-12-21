@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from datetime import date
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "run_f0.py"
@@ -87,6 +89,26 @@ class F0HelpersTest(unittest.TestCase):
             with self.assertRaises(f0.F0Error):
                 f0.extract_csv_archives(root)
 
+    @patch.object(f0, "stream_download")
+    @patch.object(f0, "get_json")
+    def test_grounded_download_uses_pinned_manifest_checksums(self, get_json, stream_download):
+        manifest = json.loads((SCRIPT.parent / "manifest.json").read_text(encoding="utf-8"))
+        names = ("all_fiducial_reference_measurements.csv", "s2_l2a_matchups.csv")
+        get_json.return_value = {
+            "files": [
+                {"key": names[0], "checksum": "md5:f103d80ab11761e0411ab9d8dfd4bbac",
+                 "links": {"self": "https://example.test/api/file1", "download": "https://example.test/file1"}},
+                {"key": names[1], "checksum": "md5:b206bfd4e70580bf9e7204ddfa22ba9e",
+                 "links": {"self": "https://example.test/api/file2", "download": "https://example.test/file2"}},
+            ]
+        }
+        stream_download.side_effect = [{"path": names[0]}, {"path": names[1]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            f0.download_grounded(Path(tmp), manifest)
+        self.assertEqual(stream_download.call_args_list[0].args[0], "https://example.test/file1")
+        self.assertEqual(stream_download.call_args_list[0].kwargs["expected_md5"],
+                         "f103d80ab11761e0411ab9d8dfd4bbac")
+
     def test_f0_report_deduplicates_site_years_across_grounded_files(self):
         entry = {"class": "CRO", "site": "A", "year": "2019", "unique_dates": 4,
                  "first_date": "2019-04-01", "last_date": "2019-07-01"}
@@ -94,7 +116,7 @@ class F0HelpersTest(unittest.TestCase):
             {"status": "screened", "eligible_site_years_gt3_dates": [entry]},
             {"status": "screened", "eligible_site_years_gt3_dates": [entry]},
         ]
-        report = f0.build_report({}, grounded, [], {"status": "not_run"}, [], [])
+        report = f0.build_report({"proposal": "test"}, grounded, [], {"status": "not_run"}, [], [])
         self.assertEqual(
             report["gates"]["grounded_cro_gra_repeated_dates"]["eligible_site_years_gt3_dates"], 1
         )
