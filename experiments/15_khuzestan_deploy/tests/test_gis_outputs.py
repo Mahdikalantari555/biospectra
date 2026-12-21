@@ -10,11 +10,10 @@ def grid(): return {"shape":[4,4],"transform":[20.,0.,500000.,0.,-20.,4500080.],
 def polygon(): return {"type":"Polygon","coordinates":[[[500000.,4500000.],[500040.,4500000.],[500040.,4500080.],[500000.,4500080.],[500000.,4500000.]]]}
 
 def test_polygon_mask_and_reprojection():
- from rasterio.warp import transform
+ from rasterio.warp import transform_geom
  g=grid(); p=polygon(); m=rasterize_farm_mask(p,g["crs"],g["crs"],g["transform"],g["shape"])
  assert m[:,:2].all() and not m[:,2:].any()
- ring=p["coordinates"][0]; x,y=transform(g["crs"],"EPSG:4326",[v[0] for v in ring],[v[1] for v in ring])
- geo={"type":"Polygon","coordinates":[[list(v) for v in zip(x,y)]]}
+ geo=transform_geom(g["crs"],"EPSG:4326",p)
  np.testing.assert_array_equal(m,rasterize_farm_mask(geo,"EPSG:4326",g["crs"],g["transform"],g["shape"]))
 
 def test_geojson_feature_selection_is_unambiguous(tmp_path):
@@ -47,7 +46,7 @@ def test_geotiff_and_csv_exports_preserve_grid_and_time_metadata(tmp_path):
  with (out/"pixel_timeseries.csv").open(newline="") as f: rows=list(csv.DictReader(f))
  assert len(rows)==16 and {r["farm_id"] for r in rows}=={"KSC_01"}
  assert {r["date"] for r in rows}=={"2020-06-01","2020-06-08"}
- assert all(float(r["longitude"])>0 for r in rows)
+ assert all(-180.0<=float(r["longitude"])<=180.0 and -90.0<=float(r["latitude"])<=90.0 for r in rows)
  assert json.loads((out/"gis_metadata.json").read_text())["schema_version"]=="biospectra-f5-gis-1"
 
 def test_export_rejects_bad_dates_and_overwrite(tmp_path):
