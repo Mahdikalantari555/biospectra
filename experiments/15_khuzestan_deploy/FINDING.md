@@ -1,0 +1,55 @@
+# Experiment 15 — Khuzestan deployment input preparation (F5)
+
+**Status:** Input adapter implemented; automated CI status pending for the latest grid/geometry changes. Real scene integration on the owner's three downloaded Sentinel-2 acquisitions is NOT RUN in this agent session. No CWC retrieval or field validation is claimed.
+
+## Owner-selected data sources
+
+For this implementation the owner selected:
+- Sentinel-2 MSI L2A from Microsoft Planetary Computer, downloaded by the existing interactive CLI in `Mahdikalantari555/thesis_implementation` through GeoDataEngine.
+- Open-Meteo Archive daily data for mean/min/max temperature, precipitation, FAO-56 ET0 and shortwave radiation.
+
+This replaces HLS/ERA5-Land as the primary F5 input sources. It does not change the proposal's scientific hypotheses, target definition or acceptance gates. ERA5-Land may be used for a separately documented comparison.
+
+## Implemented code
+
+- `biospectra.satellite.sentinel2.harmonize_scene`: reads ten Sentinel-2 bands plus SCL; applies the documented 0.0001 DN-to-reflectance scale once; warps continuous reflectance bilinearly and categorical SCL with nearest-neighbour to 20 m.
+- `load_scene_series`: builds a deterministic 20 m union grid in the first scene's projected CRS, aligns different acquisition extents, retains uncovered pixels as NaN/invalid, sorts acquisitions by date and rejects duplicate dates (same-day tiles must be mosaicked first).
+- `biospectra.temporal.meteorology.normalize_daily` and `fetch_daily`: validates complete UTC daily records, units, temperature consistency and non-negative precipitation/ET0/radiation; derives GDD from mean temperature and explicit base temperature.
+- `experiments/15_khuzestan_deploy/prepare_inputs.py`: builds a non-overwriting NPZ bundle and JSON provenance sidecar. Satellite acquisition dates and daily weather dates remain separate. The bundle preserves CRS, affine transform, grid dimensions/resolution, SCL, QA validity, reflectance, forcing arrays, and acquisition geometry.
+- View geometry is only populated when retained STAC properties contain view zenith/off-nadir and view azimuth. Missing view values remain NaN and are flagged; no nominal angles are silently substituted.
+
+## Offline verification
+
+- Synthetic raster fixtures cover native 10 m/20 m bands, SCL nearest-neighbour QA, different scene extents and duplicate-date rejection.
+- Open-Meteo fixtures cover unit validation, GDD, missing dates and inconsistent temperature fields.
+- F5 bundle fixture checks grid CRS/transform metadata, separate time axes, geometry missingness and overwrite protection.
+- GitHub Actions: see workflow `.github/workflows/f5-input-adapters.yml`. Record the latest run's actual conclusion before claiming PASS.
+
+## Execution
+
+Run the downloader from the thesis repository with the ten bands plus SCL and 20 m output. Then install the backend raster/data extras and execute:
+
+```bash
+PYTHONPATH=studio-app/backend/src micromamba run -n geo python \
+  experiments/15_khuzestan_deploy/prepare_inputs.py \
+  --scene-root /path/to/sentinel2_download \
+  --latitude FARM_LAT --longitude FARM_LON \
+  --start YYYY-MM-DD --end YYYY-MM-DD \
+  --out /path/to/fresh/farm_f5_inputs.npz
+```
+
+Use one weather coordinate per farm (or justified homogeneous zone), not one arbitrary coordinate for all 32 farms.
+
+## Scientific / integration blockers
+
+1. Run the adapter against the owner's three already-downloaded scenes. Verify their actual band filenames, CRS, transforms, reflectance value range, SCL values and MTL metadata. The automated fixtures are synthetic and do not establish this.
+2. Confirm STAC view zenith and azimuth availability. The current retrieval feature contract requires solar zenith, view zenith and relative azimuth. If view azimuth is absent, do not train/infer with invented geometry; obtain the official angle-grid metadata or revise and validate the observation operator.
+3. Validate the 0.0001 scale against the exact MPC asset raster metadata and GeoDataEngine implementation version used for the download.
+4. Same-day overlapping tiles are rejected rather than mosaicked. Add a deterministic same-day mosaic step if any farm intersects multiple tiles.
+5. The union grid is based on downloaded scene extents, not a separately supplied farm raster grid. Before GeoTIFF map export, crop/mask to the exact farm polygon and preserve CRS/transform.
+6. This is input preparation only. Retrieval inference, OOD/reason codes, daily EKF/RTS assimilation, irrigation inference, uncertainty calibration, raster export and H7 plausibility reporting remain to be integrated.
+7. No local F5 data run or scientific acceptance has been performed. Open-Meteo live API access has not been tested in this agent session.
+
+## Interpretation
+
+This adapter is a reusable data-ingestion boundary, not a validated CWC product. Between-model spread remains uncalibrated. A successful CI run verifies software contracts only; it does not pass F5 or H7.
