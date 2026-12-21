@@ -109,6 +109,44 @@ class F0HelpersTest(unittest.TestCase):
         self.assertEqual(stream_download.call_args_list[0].kwargs["expected_md5"],
                          "f103d80ab11761e0411ab9d8dfd4bbac")
 
+    def test_point_in_polygon_respects_holes(self):
+        polygon = {
+            "type": "Polygon",
+            "coordinates": [
+                [[-99, 49], [-97, 49], [-97, 51], [-99, 51], [-99, 49]],
+                [[-98.5, 49.5], [-97.5, 49.5], [-97.5, 50.5], [-98.5, 50.5], [-98.5, 49.5]],
+            ],
+        }
+        self.assertTrue(f0.geometry_contains_point(polygon, -98.8, 49.2))
+        self.assertFalse(f0.geometry_contains_point(polygon, -98.0, 50.0))
+        self.assertFalse(f0.geometry_contains_point(polygon, -96.0, 50.0))
+
+    @patch.object(f0.time, "sleep")
+    @patch.object(f0, "request_bytes")
+    def test_stac_screen_creates_temporal_footprint_match_rows(self, request_bytes, _sleep):
+        feature = {
+            "id": "S2_TEST",
+            "geometry": {"type": "Polygon", "coordinates": [[
+                [-99, 49], [-97, 49], [-97, 51], [-99, 51], [-99, 49]
+            ]]},
+            "properties": {
+                "datetime": "2016-06-15T10:00:00Z", "platform": "sentinel-2a",
+                "s2:processing_baseline": "04.00", "eo:cloud_cover": 12.5,
+            },
+            "assets": {"SCL_20m": {"href": "https://example.test/scl.tif"}},
+        }
+        request_bytes.return_value = json.dumps({"features": [feature]}).encode("utf-8")
+        result = f0.stac_screen([{
+            "date": "2016-06-14", "lat": 50.0, "lon": -98.0,
+            "source": "smap.csv", "row_index": 3,
+        }])
+        self.assertEqual(len(result["match_rows"]), 1)
+        row = result["match_rows"][0]
+        self.assertEqual(row["scene_id"], "S2_TEST")
+        self.assertEqual(row["delta_days"], 1)
+        self.assertTrue(row["scl_asset_present"])
+        self.assertEqual(row["status"], "scene_footprint_candidate_pixel_scl_not_checked")
+
     def test_f0_report_deduplicates_site_years_across_grounded_files(self):
         entry = {"class": "CRO", "site": "A", "year": "2019", "unique_dates": 4,
                  "first_date": "2019-04-01", "last_date": "2019-07-01"}
