@@ -1034,9 +1034,12 @@ def _run_assimilation_batch(
                     )
                     + np.matmul(np.matmul(gain, r_sub), np.swapaxes(gain, -1, -2))
                 )
-                innov_c[members, time_index, pattern_array] = d
+                channel_indices = np.flatnonzero(pattern_array)
+                # Use paired advanced indices with explicit broadcast shapes;
+                # chained boolean indexing would update a temporary copy.
+                innov_c[members[:, None], time_index, channel_indices[None, :]] = d
                 block = cov_c[members, time_index]
-                block[:, pattern_array][:, :, pattern_array] = s_cov
+                block[:, channel_indices[:, None], channel_indices[None, :]] = s_cov
                 cov_c[members, time_index] = block
                 signs, logabsdet = np.linalg.slogdet(s_cov)
                 logdet_c[members, time_index] = np.where(signs > 0, logabsdet, np.nan)
