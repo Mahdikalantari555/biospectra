@@ -206,8 +206,8 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
         "dates": np.asarray([s["metadata"]["date"] for s in scenes]),
         "band_names": np.asarray(BANDS),
         "metadata": [s["metadata"] for s in scenes],
-        "grid": {"shape": list(first["reflectance"].shape[:2]),
-                 "crs": str(first["crs"]),
-                 "transform": list(tuple(first["transform"])[:6]),
+        "grid": {"shape": [height, width],
+                 "crs": str(target_crs),
+                 "transform": list(tuple(target_grid[2])[:6]),
                  "resolution_m": resolution_m},
     }
