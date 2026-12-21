@@ -9,6 +9,7 @@ coordinate.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
@@ -22,8 +23,9 @@ from biospectra.temporal.meteorology import fetch_daily
 def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: float,
                  start: date, end: date, gdd_base_c: float = 10.0,
                  reflectance_scale: float = 1e-4) -> dict:
-    if output.exists():
-        raise FileExistsError(f"Refusing to overwrite existing output: {output}")
+    metadata_path = output.with_suffix(".metadata.json")
+    if output.exists() or metadata_path.exists():
+        raise FileExistsError(f"Refusing to overwrite existing output or metadata: {output}")
     scene_dirs = sorted(p for p in scene_root.glob("sentinel_*") if p.is_dir())
     if not scene_dirs:
         raise FileNotFoundError(f"No sentinel_* scene directories found in {scene_root}")
@@ -44,6 +46,10 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
         "qa_valid": series["qa_valid"],
         "scene_dates": series["dates"],
         "band_names": series["band_names"],
+        "grid_shape": np.asarray(series["grid"]["shape"], dtype=np.int32),
+        "grid_transform": np.asarray(series["grid"]["transform"], dtype=np.float64),
+        "grid_crs": np.asarray(series["grid"]["crs"]),
+        "grid_resolution_m": np.asarray(series["grid"]["resolution_m"], dtype=np.float32),
         "weather_dates": weather["dates"],
         "gdd_c_day": weather["gdd_c_day"],
         "precipitation_mm_day": weather["precipitation_mm_day"],
@@ -56,7 +62,14 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
     np.savez_compressed(output, **arrays)
     metadata = {
         "schema_version": "biospectra-f5-inputs-1",
-        "satellite": series["metadata"],
+        "satellite": {
+            "scenes": series["metadata"],
+            "grid": series["grid"],
+            "bands": series["band_names"].tolist(),
+            "valid_pixel_count_by_scene": series["qa_valid"].sum(axis=(1, 2)).astype(int).tolist(),
+            "geometry_complete_by_scene": [bool(s["geometry_complete"]) for s in series["metadata"]],
+            "geometry_note": "Columns are solar zenith, view zenith, relative azimuth. Missing view metadata remains NaN; do not impute nominal angles for physical retrieval.",
+        },
         "meteorology": weather["metadata"],
         "roi_representative_coordinate": {"latitude": latitude, "longitude": longitude},
         "date_range": {"start": start.isoformat(), "end": end.isoformat()},
@@ -71,7 +84,8 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
             "This bundle is an input artifact, not a validated CWC retrieval.",
         ],
     }
-    output.with_suffix(".metadata.json").write_text(
+    metadata["output_sha256"] = hashlib.sha256(output.read_bytes()).hexdigest()
+    metadata_path.write_text(
         json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return metadata
