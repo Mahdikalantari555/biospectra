@@ -92,6 +92,8 @@ def test_batched_result_matches_single_pixel_ekf_rts():
         ProcessParameters(),
     )
     np.testing.assert_array_equal(batch.observed[0], single.observed)
+    np.testing.assert_allclose(batch.innovations[0], single.innovations, rtol=2e-5, atol=2e-7, equal_nan=True)
+    np.testing.assert_allclose(batch.innovation_covariance[0], single.innovation_covariance, rtol=2e-5, atol=2e-7, equal_nan=True)
     np.testing.assert_allclose(batch.filtered_state[0], single.filtered_state, rtol=2e-5, atol=2e-7)
     np.testing.assert_allclose(batch.smoothed_state[0], single.smoothed_state, rtol=2e-5, atol=2e-7)
 
@@ -117,6 +119,7 @@ def test_chunked_and_full_batch_outputs_are_equivalent():
     np.testing.assert_allclose(chunked.filtered_state, full.filtered_state, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(chunked.smoothed_state, full.smoothed_state, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(chunked.innovations, full.innovations, rtol=1e-10, atol=1e-12, equal_nan=True)
+    np.testing.assert_allclose(chunked.innovation_covariance, full.innovation_covariance, rtol=1e-10, atol=1e-12, equal_nan=True)
 
 
 def test_parameter_fit_rejects_locked_test_samples_in_fit_window():
