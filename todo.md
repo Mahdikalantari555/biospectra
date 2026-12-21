@@ -204,5 +204,12 @@
 - [x] Mask Sentinel-2 L2A DN=0 on native 20 m bands and add a regression test.
 - [x] Install NumPy in F0 CI; workflow passed.
 - [x] Run shared Sentinel-2 fixture tests from the 07–09 CI workflow.
-- [ ] Review CI results for F3 and shared fixture tests; fix any newly exposed failures before user workstation execution.
+- [x] Review CI results for F3 and shared fixture tests: F3 regression tests (2) and the 07–09/shared-fixture suite (26) passed.
 - [ ] Add end-to-end equivalence test: batched smoother versus single-pixel `ekf_rts_smoother`, including partial observations and chunk-size invariance.
+
+- [x] Add F5 bundle-builder tests: 4 passed in CI (metadata/hash integrity, weather/scene axes, overwrite protection, missing angle metadata and invalid coordinate handling).
+- [x] F5 adapter suite: 10 passed in CI.
+- [x] F2/F3 integration workflow: 16 existing tests + 2 F3 regression tests passed; F2 quick six-scenario integration and 300-sample PROSAIL smoke completed.
+- [x] Experiment 07–09 + shared fixture workflow: 26 tests passed and CPU smoke pilots completed.
+- [ ] F0 CI: install rasterio and re-run all 18 tests; the previous green run skipped its rasterio-dependent SCL QA test.
+- [ ] F5: farm-boundary masking and GeoTIFF/CSV exports remain unimplemented.
