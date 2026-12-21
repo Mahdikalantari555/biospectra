@@ -29,7 +29,7 @@ def main():
         "No field or satellite accuracy is implied.",
         "Gaussian filter covariance is not empirically calibrated."]}
     out=Path("experiments/13_kalman_smoother/outputs/synthetic"); out.mkdir(parents=True,exist_ok=True)
-    (out/"summary.json").write_text(json.dumps(payload,indent=2)+"\\n",encoding="utf-8")
+    (out/"summary.json").write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(payload,indent=2))
 
 if __name__=="__main__": main()

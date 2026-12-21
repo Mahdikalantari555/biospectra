@@ -13,7 +13,7 @@ def main():
         maximum_empirical_risk=.08,minimum_accepted=50)
     test_score=rng.uniform(0,1,n)
     test_error=np.maximum(0,.02+.55*test_score**2+rng.normal(0,.015,n))
-    accepted=apply_abstention(test_score,float(calibrated["threshold"]))
+    accepted=apply_abstention(test_score,calibrated["threshold"])
     curve=coverage_risk_curve(test_score,test_error)
     payload={"experiment":"14_abstention","evidence":"synthetic_score_error_relation","seed":42,
         "calibration":calibrated,"held_out_test":{
@@ -25,7 +25,7 @@ def main():
         "No finite-sample risk guarantee is provided.",
         "Real thresholds require validation data and locked independent testing."]}
     out=Path("experiments/14_abstention/outputs/synthetic"); out.mkdir(parents=True,exist_ok=True)
-    (out/"summary.json").write_text(json.dumps(payload,indent=2)+"\\n",encoding="utf-8")
+    (out/"summary.json").write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(payload,indent=2))
 
 if __name__=="__main__": main()

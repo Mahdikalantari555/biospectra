@@ -23,7 +23,7 @@ def main():
         "Local initial-state sensitivity is not global parameter identifiability.",
         "Process parameters are illustrative and uncalibrated."]}
     out=Path("experiments/12_twin_identifiability/outputs/synthetic"); out.mkdir(parents=True,exist_ok=True)
-    (out/"summary.json").write_text(json.dumps(payload,indent=2,allow_nan=False)+"\\n",encoding="utf-8")
+    (out/"summary.json").write_text(json.dumps(payload,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps(payload,indent=2,allow_nan=False))
 
 if __name__=="__main__": main()
