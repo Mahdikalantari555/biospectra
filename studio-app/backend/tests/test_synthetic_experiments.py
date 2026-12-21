@@ -38,6 +38,8 @@ def test_experiments_12_to_14_emit_valid_synthetic_reports(tmp_path):
         assert payload["evidence"].startswith("synthetic")
         assert payload.get("seed", payload.get("seed_master")) == 42
         assert payload["limitations"]
+        if experiment == "12_twin_identifiability":
+            assert Path(payload["retrieval_model"]["path"]).is_file()
         if experiment == "15_unknown_irrigation":
             assert payload["local_sensitivity"]["full_column_rank"]
 
