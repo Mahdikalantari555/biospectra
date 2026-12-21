@@ -88,3 +88,12 @@ PYTHONPATH=studio-app/backend/src pytest -q \
 The Open-Meteo tests use synthetic fixtures and do not claim live API
 verification. The Sentinel-2 raster adapter still requires integration tests
 against the three already-downloaded scenes on the user's machine.
+
+
+## Farm-boundary masking and GIS export
+
+Pass `--farm-geojson /path/to/farms.geojson` to apply a farm polygon before the NPZ is written. A single-feature GeoJSON is accepted directly. For a FeatureCollection, also pass `--farm-id-field farm_id --farm-id KSC_01`. Input CRS defaults to EPSG:4326; override with `--farm-geojson-crs EPSG:32639` when needed. The geometry is reprojected to the analysis grid and rasterized with pixel-center inclusion (`all_touched=false`). The mask is applied to reflectance, SCL, QA and per-pixel angle layers; the NPZ retains `farm_mask` and the sidecar records the selection.
+
+The module `gis_outputs.py` exposes `export_f5_gis_outputs(...)` for the downstream retrieval/assimilation arrays. Supply each variable as `(time, height, width)`, ascending dates, the bundle grid, farm mask, farm ID and units. It writes one multi-band GeoTIFF per variable (one date per band with date/unit tags), `farm_mask.tif`, `pixel_timeseries.csv` (projected and WGS84 pixel-center coordinates) and `gis_metadata.json` with SHA-256 checksums. Existing output directories are never overwritten.
+
+The GIS exporter is an output component, not yet a full F5 retrieval/assimilation runner. Do not claim CWC maps until the frozen retrieval and F3 outputs are connected and validated.
