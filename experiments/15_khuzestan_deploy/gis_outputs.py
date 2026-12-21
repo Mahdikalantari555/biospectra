@@ -35,7 +35,7 @@ def rasterize_farm_mask(geometry, geometry_crs, grid_crs, grid_transform, grid_s
     if tr.shape!=(6,) or not np.isfinite(tr).all(): raise ValueError("grid_transform must contain six finite GDAL coefficients")
     src=rasterio.crs.CRS.from_user_input(geometry_crs); dst=rasterio.crs.CRS.from_user_input(grid_crs)
     geom=geometry if src==dst else transform_geom(src,dst,geometry,precision=-1)
-    mask=geometry_mask([geom],out_shape=shape,transform=Affine.from_gdal(*tr),
+    mask=geometry_mask([geom],out_shape=shape,transform=Affine(*tr),
                        all_touched=all_touched,invert=True)
     if not mask.any(): raise ValueError("farm polygon does not intersect analysis grid")
     return np.asarray(mask,dtype=bool)
@@ -74,7 +74,7 @@ def _write_stack(path,array,days,crs,transform,units,name,farm_id,nodata):
     from rasterio.transform import Affine
     a=np.asarray(array,dtype=np.float32)
     profile=dict(driver="GTiff",height=a.shape[1],width=a.shape[2],count=a.shape[0],dtype="float32",
-        crs=rasterio.crs.CRS.from_user_input(crs),transform=Affine.from_gdal(*transform),
+        crs=rasterio.crs.CRS.from_user_input(crs),transform=Affine(*transform),
         nodata=nodata,compress="deflate",predictor=3,BIGTIFF="IF_SAFER")
     with rasterio.open(path,"w",**profile) as dst:
         for i,day in enumerate(days,1):
@@ -88,7 +88,7 @@ def _write_csv(path,arrays,days,crs,transform,mask,farm_id):
     import rasterio
     from rasterio.transform import Affine
     from rasterio.warp import transform as transform_coords
-    affine=Affine.from_gdal(*transform); h,w=mask.shape; names=list(arrays); n=0
+    affine=Affine(*transform); h,w=mask.shape; names=list(arrays); n=0
     fields=["farm_id","date","row","col","x","y","longitude","latitude",*names]
     with path.open("w",encoding="utf-8",newline="") as stream:
         writer=csv.DictWriter(stream,fieldnames=fields); writer.writeheader()
@@ -137,13 +137,13 @@ def export_f5_gis_outputs(output_dir,variables:Mapping[str,np.ndarray],dates:Seq
             _write_stack(stage/f"{name}.tif",a,days,crs,transform,str((units or {}).get(name,"unspecified")),name,farm_id,float(nodata))
         from rasterio.transform import Affine
         with rasterio.open(stage/"farm_mask.tif","w",driver="GTiff",height=shape[0],width=shape[1],count=1,
-            dtype="uint8",crs=rasterio.crs.CRS.from_user_input(crs),transform=Affine.from_gdal(*transform),
+            dtype="uint8",crs=rasterio.crs.CRS.from_user_input(crs),transform=Affine(*transform),
             nodata=0,compress="deflate") as dst:
             dst.write(mask.astype(np.uint8),1); dst.set_band_description(1,"farm_boundary_mask")
             dst.update_tags(schema="biospectra-f5-gis-1",farm_id=str(farm_id),pixel_semantics="pixel-center; all_touched=false")
         row_count=_write_csv(stage/"pixel_timeseries.csv",clean,days,crs,transform,mask,farm_id)
         files={p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(stage.iterdir())}
-        meta={"schema_version":"biospectra-f5-gis-1","farm_id":str(farm_id),"crs":crs,"transform_gdal":transform,
+        meta={"schema_version":"biospectra-f5-gis-1","farm_id":str(farm_id),"crs":crs,"transform_affine":transform,
           "shape":list(shape),"dates":days,"time_axis":"GeoTIFF bands in ascending date order","nodata_float":float(nodata),
           "farm_mask_pixels":int(mask.sum()),"pixel_timeseries_rows":int(row_count),
           "variables":{k:{"units":str((units or {}).get(k,"unspecified")),"dtype":"float32","file":f"{k}.tif"} for k in clean},
