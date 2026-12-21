@@ -1083,9 +1083,9 @@ def _run_assimilation_batch(
             )
         )
 
-    if _state_bounds is not None:
-        lower = _state_bounds[:, 0][None, :]
-        upper = _state_bounds[:, 1][None, :]
+    if state_bounds is not None:
+        lower = state_bounds[:, 0][None, :]
+        upper = state_bounds[:, 1][None, :]
         xs = np.clip(xs, lower, upper)
 
     min_smoothed_eigenvalue = min(float(np.linalg.eigvalsh(ps[:, k]).min()) for k in range(n_times + 1))
