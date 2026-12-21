@@ -1,0 +1,28 @@
+name: Experiment 10 F0 data-feasibility tests
+
+on:
+  push:
+    paths:
+      - "experiments/10_data_feasibility/**"
+      - ".github/workflows/experiment10-f0-tests.yml"
+  pull_request:
+    paths:
+      - "experiments/10_data_feasibility/**"
+      - ".github/workflows/experiment10-f0-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run standard-library F0 tests
+        run: python -m unittest discover -s experiments/10_data_feasibility/tests -v
+      - name: Validate manifest JSON
+        run: python -m json.tool experiments/10_data_feasibility/manifest.json > /dev/null

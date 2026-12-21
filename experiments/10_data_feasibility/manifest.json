@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "proposal": "docs/proposal/PROPOSAL_CWC_v0.3.md",
+  "purpose": "F0 data-feasibility gate; no scientific model fitting",
+  "datasets": [
+    {
+      "id": "grounded_eo",
+      "role": "LAI/FAPAR/FCOVER external reference; CRO and GRA sites with repeated seasonal observations",
+      "doi": "10.5281/zenodo.14293472",
+      "record_url": "https://zenodo.org/records/14293472",
+      "files": [
+        {"name": "all_fiducial_reference_measurements.csv", "md5": "f103d80ab11761e0411ab9d8dfd4bbac"},
+        {"name": "s2_l2a_matchups.csv", "md5": "b206bfd4e70580bf9e7204ddfa22ba9e"}
+      ],
+      "access": "open",
+      "notes": "Zenodo record reports >16,000 measurements at 81 sites (2013-2022); matchup CSV contains contemporaneous S2 L2A observations within one day. F0 must independently filter CRO/GRA and >3 unique dates per site-year; calendar year is only a screening proxy until season boundaries are verified."
+    },
+    {
+      "id": "smapvex16_manitoba_vegetation",
+      "role": "In-situ crop vegetation density/height/biomass/vegetation water content",
+      "doi": "10.5067/PP14EED9ZOE2",
+      "short_name": "SV16M_V",
+      "url": "https://nsidc.org/data/sv16m_v/versions/1",
+      "access": "earthdata_login",
+      "notes": "Campaign coverage 2016-06-13 to 2016-07-21. CSV, geodatabase and KMZ. Inspect the user guide and actual columns before treating any water variable as leaf-only CWC."
+    },
+    {
+      "id": "smapvex16_manitoba_lai",
+      "role": "In-situ LAI and vegetation cover",
+      "doi": "10.5067/RY8S17GF8ZUH",
+      "short_name": "SV16M_LAI",
+      "url": "https://nsidc.org/data/sv16m_lai/versions/1",
+      "access": "earthdata_login",
+      "notes": "Campaign coverage 2016-06-13 to 2016-07-21."
+    },
+    {
+      "id": "smapvex16_manitoba_pals",
+      "role": "Aircraft PALS vegetation water content and soil/vegetation microwave observations",
+      "doi": "10.5067/WM5FXV7WPQ6F",
+      "short_name": "SV16M_PLTBSM",
+      "url": "https://nsidc.org/data/sv16m_pltbsm/versions/1",
+      "access": "earthdata_login",
+      "notes": "PALS-derived VWC is not identical to leaf-only CWC; retain as a separate reference target."
+    },
+    {
+      "id": "smapvex16_iowa_pals",
+      "role": "Aircraft PALS vegetation water content reference",
+      "doi": "10.5067/0DJCHZKY1NVO",
+      "short_name": "SV16I_PLTBSM",
+      "url": "https://nsidc.org/data/sv16i_pltbsm/versions/1",
+      "access": "earthdata_login",
+      "notes": "Campaign coverage 2016-05-28 to 2016-08-16; PALS product has 500 m grid. Do not assume Iowa has matching in-situ vegetation/LAI products: the currently identified Iowa LAI/vegetation collections are not confirmed."
+    },
+    {
+      "id": "ameriflux_us_ne1",
+      "role": "Mead irrigated continuous maize flux/met reference",
+      "doi": "10.17190/AMF/1246084",
+      "url": "https://ameriflux.lbl.gov/sites/siteinfo/US-Ne1",
+      "data_product": "BASE and FLUXNET",
+      "access": "ameriflux_account",
+      "policy": "CC-BY-4.0",
+      "notes": "Current site catalogue reports BASE 2001-2025 and FLUXNET 2001-2024; download versions must be recorded."
+    },
+    {
+      "id": "ameriflux_us_ne2",
+      "role": "Mead irrigated maize-soybean rotation flux/met reference",
+      "doi": "10.17190/AMF/1246085",
+      "url": "https://ameriflux.lbl.gov/sites/siteinfo/US-Ne2",
+      "data_product": "BASE and FLUXNET",
+      "access": "ameriflux_account",
+      "policy": "CC-BY-4.0",
+      "notes": "Current site catalogue reports BASE 2001-2025 and FLUXNET 2001-2024."
+    },
+    {
+      "id": "ameriflux_us_ne3",
+      "role": "Mead rainfed maize-soybean rotation flux/met reference",
+      "doi": "10.17190/AMF/1246086",
+      "url": "https://ameriflux.lbl.gov/sites/siteinfo/US-Ne3",
+      "data_product": "BASE and FLUXNET",
+      "access": "ameriflux_account",
+      "policy": "CC-BY-4.0",
+      "notes": "Current site catalogue reports BASE 2001-2025 and FLUXNET 2001-2024."
+    },
+    {
+      "id": "ameriflux_us_tw3",
+      "role": "Secondary dry-climate alfalfa flux reference",
+      "doi": "10.17190/AMF/1246149",
+      "url": "https://ameriflux.lbl.gov/sites/siteinfo/US-Tw3",
+      "data_product": "BASE and FLUXNET",
+      "access": "ameriflux_account",
+      "policy": "CC-BY-4.0",
+      "notes": "FLUXNET product currently reports 2013-2018. It is not a Mead site."
+    },
+    {
+      "id": "sentinel2_l2a",
+      "role": "Optical observations matched to ground campaigns",
+      "collection": "sentinel-2-l2a",
+      "stac_url": "https://stac.dataspace.copernicus.eu/v1/",
+      "access": "open_catalogue; product download may require CDSE account",
+      "notes": "F0 searches candidate products within +/-2 days. SCL asset presence is only a scene-level prerequisite; pixel-level SCL QA still requires raster inspection."
+    },
+    {
+      "id": "era5_land",
+      "role": "Daily precipitation, ET0, temperature and shortwave radiation forcing",
+      "url": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land",
+      "access": "cds_account_and_api_key",
+      "notes": "F0 must verify requested site/date coverage and variable names. ET0 is a derived reference/forcing and its derivation must be recorded."
+    }
+  ]
+}

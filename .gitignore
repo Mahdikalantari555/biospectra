@@ -45,3 +45,7 @@ experiments/11_retrieval_mlp/outputs/
 experiments/12_twin_identifiability/outputs/
 experiments/13_kalman_smoother/outputs/
 experiments/14_abstention/outputs/
+
+# Proposal v0.3 — F0 raw data and immutable run outputs
+experiments/10_data_feasibility/data/
+experiments/10_data_feasibility/outputs/

@@ -138,3 +138,19 @@
 - [ ] Before F3 scientific interpretation, calibrate process parameters and test misspecification. Experiment 15 now tests local identifiability of one hidden irrigation pulse's magnitude/time under fixed process parameters. This does not make the EKF an unknown-input estimator; pulse retrieval and multi-input confounding remain open.
 - [ ] Current EKF covariance is Gaussian model covariance, not empirically calibrated uncertainty. Current abstention is a validation-set empirical threshold, not conformal prediction or a finite-sample risk guarantee.
 - [ ] Keep leaf Cw/EWT, leaf-green CWC (= 10 × Cw_cm × LAI), and total plant water distinct. Current CWC excludes stems/sheaths.
+
+## Proposal v0.3 — implementation status (2026-12-21)
+
+- [x] Read and pin `docs/proposal/PROPOSAL_CWC_v0.3.md` as the controlling scientific design. v0.3 supersedes the v0.1 execution sequence: single-date 12-member five-neuron retrieval + three-state EKF/UKF and RTS; symbolic index is secondary; 4D-Var/RADIANT/CPGNet are deferred.
+- [x] Implement the initial F0 data-feasibility package in `experiments/10_data_feasibility/`: dataset manifest, Zenodo downloader with MD5 verification, NSIDC CMR/Earthdata downloader, GROUNDED CRO/GRA repeated-date screen, optional CDSE STAC +/-2-day scene-candidate screen, schema inventory, report generator and offline tests.
+- [ ] Execute F0 on Fedora using `micromamba geo`; obtain Earthdata/AmeriFlux/CDS access as needed; inspect all real columns, units, season definitions, spatial supports and product licenses.
+- [ ] Produce the definitive SMAPVEX16 sample-to-S2 matchup table with actual pixel-level SCL QA, scene/platform/processing-baseline metadata and exclusion reasons. STAC item counts alone are not sufficient.
+- [ ] Confirm AmeriFlux US-Ne1/Ne2/Ne3 data products overlap the S2 period and retrieve versioned BASE/FLUXNET data; retrieve ERA5-Land forcing for those sites.
+- [ ] F0 gate review: H1-compatible reference support, water-variable semantics, valid S2 matchups and baseline feasibility. Do not start F1/F2/F3 before this review.
+- [ ] F1: rebuild the Ma-style 5-neuron single-date retrieval with official S2A/S2B/HLS SRFs, TRY-informed Cab/Cm/Cw priors and 12 ensemble members; reproduce H1 on SMAPVEX16 before proceeding.
+- [ ] F2: build a PROSAIL-rendered twin benchmark with state [LAI,Cw,S] and hidden irrigation I; test identifiability under observation noise, cloud gaps and process misspecification.
+- [ ] F3: implement and validate the daily three-state process model, EKF/UKF and RTS smoother; estimate only identifiable parameter combinations and evaluate H2–H5 on GROUNDED EO, SMAPVEX16 and Mead.
+- [ ] F4: calibrate abstention thresholds only from validation data and evaluate H6; do not call model covariance conformal coverage.
+- [ ] F5: frozen transfer to the existing 32-farm Khuzestan HLS data; produce weekly maps/time series and H7 plausibility report only (not accuracy claims).
+- [ ] F6: paper/thesis writing after scientific gates pass.
+- **Important:** Existing experiments 11–15 from the earlier v0.1 plan are reusable components, not a completed v0.3 implementation. In particular, the existing unknown-input pulse synthetic experiment is not an EKF unknown-input estimator.
