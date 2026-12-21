@@ -220,3 +220,13 @@
 - [x] Fix F3 multi-pixel advanced-index writes, transition Jacobian orientation and central-difference denominator; batch-vs-single covariance regression passed.
 - [x] F3 CI: 16 existing tests + 7 dedicated regression tests passed, including a direct batched-Jacobian/reference finite-difference comparison.
 - [ ] F3: full parameter optimization, H2 evaluation and real-world performance/memory characterization remain to be run/reviewed.
+
+
+## F3/F5 pre-real-data hardening — 2026-12-21
+
+- [x] F3: fix Gaussian innovation likelihood normalization for partial observation patterns (use observed channel count, not fixed two-channel count).
+- [x] F3: validate finite positive dt/finite-difference step, positive integer chunk size, and finite ordered state bounds; reject initial states outside supplied bounds.
+- [x] F3: add regression tests for partial-channel likelihood normalization and invalid numerical configuration; CI verification pending.
+- [x] F5: optional GeoJSON farm selection/reprojection and pixel-center rasterization on the exact analysis grid; mask reflectance, SCL, QA and per-pixel geometry before bundle serialization.
+- [x] F5: add atomic GIS export API: date-tagged multi-band GeoTIFFs, farm-mask GeoTIFF, pixel/date CSV with projected and WGS84 pixel-center coordinates, checksummed metadata.
+- [ ] Inspect synthetic tests and CI logs. Real farm boundaries, real-scene integration and F5 retrieval/assimilation remain pending.
