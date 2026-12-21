@@ -18,7 +18,7 @@ def test_feature_builder_contract():
 
 def test_ensemble_training_prediction_and_artifact_roundtrip():
     features,targets=_synthetic()
-    model=MLPEnsemble.fit(features,targets,n_models=3,hidden_neurons=5,seed=13,max_iter=100)
+    model=MLPEnsemble.fit(features,targets,n_models=3,hidden_neurons=5,seed=13,max_iter=500)
     prediction=model.predict(features[:5])
     assert prediction["mean"].shape==(5,2)
     assert prediction["ensemble_sd"].shape==(5,2)
