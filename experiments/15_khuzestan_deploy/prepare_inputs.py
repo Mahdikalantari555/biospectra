@@ -129,6 +129,10 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
             "bands": series["band_names"].tolist(),
             "valid_pixel_count_by_scene": series["qa_valid"].sum(axis=(1, 2)).astype(int).tolist(),
             "geometry_complete_by_scene": [
+                bool(np.isfinite(series["geometry"]["view_zenith"][index]).all())
+                for index in range(len(series["dates"]))
+            ],
+            "geometry_available_by_scene": [
                 bool(np.isfinite(series["geometry"]["view_zenith"][index]).any())
                 for index in range(len(series["dates"]))
             ],
