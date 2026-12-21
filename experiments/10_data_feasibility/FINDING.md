@@ -40,3 +40,10 @@ micromamba run -n geo python experiments/10_data_feasibility/run_f0.py \
 ```
 
 **Execution result:** NOT RUN in this agent session. This session has GitHub repository access but no shell access to the user's Fedora machine or Earthdata/AmeriFlux/CDS credentials.
+
+
+## Automated software verification
+
+- GitHub Actions run [50738012255](https://github.com/Mahdikalantari555/biospectra/actions/runs/50738012255), commit `ee1d2c602dfd859ddbc30c38a50f2b7021e5b7a8`: **12/12 standard-library tests passed** on Python 3.11.18; manifest JSON validation passed.
+- Tests cover schema alias resolution, date parsing, CRO/GRA repeated-date screening, fail-closed schema behavior, pinned Zenodo MD5 selection, ZIP CSV extraction/path-traversal rejection, site-year de-duplication, point-in-polygon holes, and mocked STAC temporal/footprint matching.
+- This is offline software verification only. No external dataset was downloaded, no remote service/authentication was tested, and F0 has **not** passed.

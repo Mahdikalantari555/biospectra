@@ -142,7 +142,8 @@
 ## Proposal v0.3 — implementation status (2026-12-21)
 
 - [x] Read and pin `docs/proposal/PROPOSAL_CWC_v0.3.md` as the controlling scientific design. v0.3 supersedes the v0.1 execution sequence: single-date 12-member five-neuron retrieval + three-state EKF/UKF and RTS; symbolic index is secondary; 4D-Var/RADIANT/CPGNet are deferred.
-- [x] Implement the initial F0 data-feasibility package in `experiments/10_data_feasibility/`: dataset manifest, Zenodo downloader with MD5 verification, NSIDC CMR/Earthdata downloader, GROUNDED CRO/GRA repeated-date screen, optional CDSE STAC +/-2-day scene-candidate screen, schema inventory, report generator and offline tests.
+- [x] Implement the initial F0 data-feasibility package in `experiments/10_data_feasibility/`: dataset manifest, Zenodo downloader with MD5 verification, NSIDC CMR/Earthdata downloader, GROUNDED CRO/GRA repeated-date screen, CDSE STAC +/-2-day point-in-scene-footprint candidate table (including platform, processing baseline, cloud metadata and SCL asset presence), schema inventory, report generator and offline tests. Pixel-level SCL QA remains pending.
+- [x] GitHub Actions run 50738012255 on commit `ee1d2c6`: 12/12 offline tests passed in 0.03 s; manifest JSON validation passed. No dataset downloads or external authenticated API calls were executed.
 - [ ] Execute F0 on Fedora using `micromamba geo`; obtain Earthdata/AmeriFlux/CDS access as needed; inspect all real columns, units, season definitions, spatial supports and product licenses.
 - [ ] Produce the definitive SMAPVEX16 sample-to-S2 matchup table with actual pixel-level SCL QA, scene/platform/processing-baseline metadata and exclusion reasons. STAC item counts alone are not sufficient.
 - [ ] Confirm AmeriFlux US-Ne1/Ne2/Ne3 data products overlap the S2 period and retrieve versioned BASE/FLUXNET data; retrieve ERA5-Land forcing for those sites.
