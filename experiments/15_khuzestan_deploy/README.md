@@ -13,9 +13,10 @@ introduce another STAC downloader.
   swir22, plus SCL.
 - Common output grid: 20 m. Continuous reflectance is bilinear-resampled;
   SCL is nearest-neighbour only.
-- Reflectance scale defaults to 0.0001 (Sentinel-2 L2A DN to surface
-  reflectance); verify against the exact raster/asset metadata before final
-  science runs.
+- GeoDataEngine writes source digital numbers without applying the Sentinel-2
+  scale factor; its Sentinel mapping documents provider scale 0.0001. The
+  adapter applies 0.0001 once by default. Verify source asset metadata before
+  scientific release and prevent double scaling.
 - SCL classes 4 and 5 are considered clear vegetation/bare-soil observations.
   Other classes are masked from retrieval input. The original SCL array is
   retained for audit.
@@ -66,9 +67,11 @@ PYTHONPATH=studio-app/backend/src python experiments/15_khuzestan_deploy/prepare
   masking performed here.
 - The 0.0001 scale is the common Sentinel-2 L2A DN convention; verify the source
   metadata/raster scales before scientific release and prevent double scaling.
-- Solar/view geometry: solar angles are read from MTL. Per-pixel view zenith
-  and azimuth are not yet extracted. PROSAIL/4SAIL observation construction
-  must not silently assume view geometry is known.
+- Solar geometry is read from MTL. View zenith/azimuth are read only when
+  present in STAC properties retained by MTL; missing values are stored as NaN
+  in `geometry_degrees` and flagged in metadata. The current downloader may
+  not provide view azimuth. Do not impute nominal view geometry or run the
+  physical retrieval until the geometry source is resolved.
 - Open-Meteo coordinates are point forcing. For 32 farms, use farm centroids
   and retain each farm's own forcing file; do not reuse one coordinate for all
   farms without a spatial-sensitivity assessment.
