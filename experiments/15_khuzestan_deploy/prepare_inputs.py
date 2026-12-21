@@ -53,12 +53,12 @@ def _granule_metadata_paths(scene_dirs: list[Path], metadata_dir: Path | None) -
                 date = str(json.loads(mtl_path.read_text(encoding="utf-8")).get("datetime", ""))[:10]
             except (json.JSONDecodeError, OSError):
                 date = None
-        candidate = None
-        if date:
-            for name in (f"{date.replace('-', '')}_MTD_TL.xml", f"{date}_MTD_TL.xml"):
-                candidate = metadata_dir / name
-                if candidate.is_file():
-                    break
+        candidates = (
+            (metadata_dir / f"{date.replace('-', '')}_MTD_TL.xml",
+             metadata_dir / f"{date}_MTD_TL.xml")
+            if date else ()
+        )
+        candidate = next((path for path in candidates if path.is_file()), None)
         paths.append(candidate)
     return paths
 
@@ -70,6 +70,16 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
     metadata_path = output.with_suffix(".metadata.json")
     if output.exists() or metadata_path.exists():
         raise FileExistsError(f"Refusing to overwrite existing output or metadata: {output}")
+    if not np.isfinite(latitude) or not -90.0 <= latitude <= 90.0:
+        raise ValueError("latitude must be finite and in [-90, 90]")
+    if not np.isfinite(longitude) or not -180.0 <= longitude <= 180.0:
+        raise ValueError("longitude must be finite and in [-180, 180]")
+    if end < start:
+        raise ValueError("end date must be on or after start date")
+    if not np.isfinite(gdd_base_c):
+        raise ValueError("gdd_base_c must be finite")
+    if not np.isfinite(reflectance_scale) or reflectance_scale <= 0:
+        raise ValueError("reflectance_scale must be finite and > 0")
     scene_dirs = sorted(p for p in scene_root.glob("sentinel_*") if p.is_dir())
     if not scene_dirs:
         raise FileNotFoundError(f"No sentinel_* scene directories found in {scene_root}")
