@@ -90,3 +90,18 @@ def test_build_bundle_refuses_to_overwrite_existing_artifacts(tmp_path, monkeypa
         prepare_inputs.build_bundle(
             scene_root, output, 32.0, 53.0, date(2020, 6, 1), date(2020, 6, 2)
         )
+
+
+def test_missing_granule_metadata_is_reported_as_missing(tmp_path):
+    scene = tmp_path / "sentinel_test"
+    scene.mkdir()
+    (scene / "MTL.json").write_text(json.dumps({"datetime": "2020-06-01T10:00:00Z"}))
+    assert prepare_inputs._granule_metadata_paths([scene], tmp_path / "angles") == [None]
+
+
+def test_build_bundle_rejects_invalid_coordinates_before_io(tmp_path):
+    with pytest.raises(ValueError, match="latitude"):
+        prepare_inputs.build_bundle(
+            tmp_path / "missing-scenes", tmp_path / "inputs.npz", 91.0, 53.0,
+            date(2020, 6, 1), date(2020, 6, 2)
+        )
