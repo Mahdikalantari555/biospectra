@@ -134,12 +134,13 @@ def test_scene_series_aligns_different_extents_to_first_scene_grid(tmp_path):
     _write_minimal_s2_scene(a, date_text="2025-06-01", left=500000, width_m=100)
     _write_minimal_s2_scene(b, date_text="2025-06-13", left=500040, width_m=100)
     result = load_scene_series([a, b])
-    assert result["reflectance"].shape == (2, 5, 5, 10)
+    assert result["reflectance"].shape == (2, 5, 7, 10)
     assert result["grid"]["resolution_m"] == 20
+    assert result["metadata"][0]["target_grid_applied"] is True
     assert result["metadata"][1]["target_grid_applied"] is True
-    # The second acquisition only overlaps 60 m of the reference 100 m grid.
-    assert np.isnan(result["reflectance"][1, :, 0, :]).all()
-    assert result["qa_valid"][1].sum() == 15
+    # Union grid retains the 40 m western gap for the shifted second scene.
+    assert np.isnan(result["reflectance"][1, :, :2, :]).all()
+    assert result["qa_valid"][1].sum() == 25
 
 
 def test_scene_series_rejects_duplicate_acquisition_dates(tmp_path):

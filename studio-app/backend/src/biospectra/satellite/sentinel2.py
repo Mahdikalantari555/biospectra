@@ -143,17 +143,42 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
     directories = list(scene_dirs)
     if not directories:
         raise ValueError("No Sentinel-2 scene directories supplied")
-    first = harmonize_scene(directories[0], resolution_m=resolution_m,
-                            reflectance_scale=reflectance_scale)
-    target_grid = (first["reflectance"].shape[0], first["reflectance"].shape[1],
-                   first["transform"], first["crs"])
-    scenes = [first]
-    scenes.extend(
+    # Build a union grid in the first scene's projected CRS. This avoids
+    # silently discarding valid pixels when acquisitions have different
+    # clipped extents, while preserving one deterministic 20 m pixel lattice.
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform_bounds
+    with rasterio.open(_band_path(Path(directories[0]), "red")) as reference:
+        if reference.crs is None or not reference.crs.is_projected:
+            raise ValueError("Sentinel-2 common grid requires a projected CRS")
+        target_crs = reference.crs
+    bounds_in_target = []
+    for directory in directories:
+        with rasterio.open(_band_path(Path(directory), "red")) as source:
+            if source.crs is None or not source.crs.is_projected:
+                raise ValueError(f"Sentinel-2 red band must use a projected CRS: {directory}")
+            bounds_in_target.append(transform_bounds(
+                source.crs, target_crs, *source.bounds, densify_pts=21
+            ))
+    left = min(b[0] for b in bounds_in_target)
+    bottom = min(b[1] for b in bounds_in_target)
+    right = max(b[2] for b in bounds_in_target)
+    top = max(b[3] for b in bounds_in_target)
+    # Anchor the lattice at integer multiples of the requested pixel size.
+    left = np.floor(left / resolution_m) * resolution_m
+    bottom = np.floor(bottom / resolution_m) * resolution_m
+    right = np.ceil(right / resolution_m) * resolution_m
+    top = np.ceil(top / resolution_m) * resolution_m
+    width = max(1, int(round((right-left) / resolution_m)))
+    height = max(1, int(round((top-bottom) / resolution_m)))
+    target_grid = (height, width, from_origin(left, top, resolution_m, resolution_m), target_crs)
+    scenes = [
         harmonize_scene(p, resolution_m=resolution_m,
                         reflectance_scale=reflectance_scale,
                         target_grid=target_grid)
-        for p in directories[1:]
-    )
+        for p in directories
+    ]
     scenes.sort(key=lambda s: s["metadata"]["date"])
     dates = [s["metadata"]["date"] for s in scenes]
     if any(not d for d in dates):
