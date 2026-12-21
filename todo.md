@@ -217,3 +217,6 @@
 - [x] F3 batched-vs-single-pixel EKF/RTS equivalence regression: passed in CI with partial-channel observations.
 - [x] `AGENTS.md` environment policy updated: prefer `geo`, otherwise create an isolated Python 3.11 environment and install declared dependencies; do not stop because `geo` is unavailable.
 - [x] Correct F5 `geometry_complete_by_scene`: completeness now requires every pixel to have finite view geometry; availability is reported separately.
+- [x] Fix F3 multi-pixel advanced-index writes, transition Jacobian orientation and central-difference denominator; batch-vs-single covariance regression passed.
+- [x] F3 CI: 16 existing tests + 6 dedicated regression tests passed.
+- [ ] F3: full parameter optimization, H2 evaluation and real-world performance/memory characterization remain to be run/reviewed.
