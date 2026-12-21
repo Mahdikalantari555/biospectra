@@ -22,17 +22,16 @@ Complete all proposal phases F0–F6 in strict order per the runbook, with rigor
 - F0 real-data evaluation pipeline running with correct baselines
 - Locked test / bootstrap pipeline architecture defined
 
-### F2 — PROSAIL-rendered Twin ✅ BUG FIXED, PENDING FULL INTEGRATION
+### F2 — PROSAIL-rendered Twin ⚠️ QUICK RUN VERIFIED; FULL RUN PENDING
 - Fixed RunLog directory creation ordering bug (RunLog.__init__ mkdirs parent,
   causing execute_f2's out_dir.exists() to always raise)
 - Rewrote run_synthetic.py with PROSAIL-D rendered twin pipeline + K2 identifiability
 - Model loading via `load_retrieval_model()`: frozen F1 artifact or stand-in training
 - 10 synthetic scenarios with retrieval metrics, Jacobians, K2 decision codes
-- Bug: `tuple.index(x)` ValueError in analyse_scenario → model predict returns dict
-  not MLPEnsemble (frozen artifact loaded via `from_artifact()`)
-- Awaiting: resolve model prediction path, full scenario analysis test
+- The earlier tuple/index issue is superseded by the quick-run result recorded below.
+  Full 10-scenario run still needs verification.
 
-### F3 — EKF/RTS Temporal Assimilation ✅ MODULE COMPLETE
+### F3 — EKF/RTS Temporal Assimilation ⚠️ IMPLEMENTED; REGRESSION VALIDATION PENDING
 - `kalman_batch.py`: batched EKF/RTS smoother vectorising over pixel dimension
 - `pipeline.py`: full F3 module — config, parameter fitting, batch assimilation,
   harvest reset, bootstrap, diagnostics
@@ -137,3 +136,13 @@ REMAINING / NOT VERIFIED:
 - GROUNDED EO dates: DD/MM/YYYY; SMAPVEX dates: MM/DD/YYYY
 - NLCD CRO = cultivatedcrops; NLCD GRA = grasslandherbaceous + sedgeherbaceous + wetlands + dwarfscrub
 - All angles from official MTD_TL.xml 5km grids, bilinearly interpolated; no nominal substitutions
+
+## Code hardening — 2026-12-21
+
+- Fixed F3 RTS smoother `_state_bounds` NameError by using the in-scope `state_bounds` argument.
+- Fixed F3 reset-detection pass to forward `state_bounds`; added regression coverage for bounded smoothing and the two-pass harvest-reset path.
+- Fixed F2 script import bootstrapping by adding repository root to `sys.path`, independent of caller working directory.
+- Fixed Sentinel-2 fixture harmonization so DN=0 is masked as NoData on native 20 m bands as well as resampled 10 m bands; added a regression test injecting zero into a clear 20 m pixel.
+- Fixed F0 CI setup: `test_f0.py` imports NumPy, so the workflow now installs NumPy before tests. F0 CI passed on 2026-12-21.
+- Connected `experiments/shared/**` to the 07–09 workflow and included shared fixture tests in that job.
+- Runtime verification of the new F3 regression tests and shared fixture test suite is pending CI completion. No local execution was performed in this environment.
