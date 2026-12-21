@@ -53,3 +53,12 @@ Use one weather coordinate per farm (or justified homogeneous zone), not one arb
 ## Interpretation
 
 This adapter is a reusable data-ingestion boundary, not a validated CWC product. Between-model spread remains uncalibrated. A successful CI run verifies software contracts only; it does not pass F5 or H7.
+
+
+## GIS hardening addendum (2026-12-21)
+
+Farm-boundary masking and a standard GIS export interface have been implemented. F5 optionally accepts one GeoJSON Polygon/MultiPolygon (or selects one feature by property/value), reprojects it to the Sentinel-2 analysis CRS and rasterizes it on the exact 20 m grid. Pixel-center inclusion is the default (`all_touched=false`). The mask is applied to reflectance, SCL, QA validity and per-pixel geometry before bundle serialization.
+
+The GIS exporter writes one multi-band GeoTIFF per time-varying variable (ascending dates in band order, with date/variable/unit tags, CRS, affine transform and explicit float NoData), a farm-mask GeoTIFF, a tidy pixel/date CSV with projected and WGS84 pixel-center coordinates, and checksummed metadata. Output publication is staged and atomic; existing directories are not overwritten.
+
+These are software/format contracts tested on synthetic fixtures only. No real Khuzestan farm polygon or CWC/uncertainty retrieval was processed; this does not establish H7 accuracy or complete the F5 assimilation runner.
