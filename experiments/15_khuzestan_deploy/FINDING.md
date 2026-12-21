@@ -62,3 +62,11 @@ Farm-boundary masking and a standard GIS export interface have been implemented.
 The GIS exporter writes one multi-band GeoTIFF per time-varying variable (ascending dates in band order, with date/variable/unit tags, CRS, affine transform and explicit float NoData), a farm-mask GeoTIFF, a tidy pixel/date CSV with projected and WGS84 pixel-center coordinates, and checksummed metadata. Output publication is staged and atomic; existing directories are not overwritten.
 
 These are software/format contracts tested on synthetic fixtures only. No real Khuzestan farm polygon or CWC/uncertainty retrieval was processed; this does not establish H7 accuracy or complete the F5 assimilation runner.
+
+
+### Automated verification update — 2026-12-21
+
+- GitHub Actions run 50829171397: 10/10 S2/meteorology adapter tests and 11/11 F5 bundle/GIS tests passed on Python 3.11.18.
+- The tests exercise exact-grid polygon rasterization in projected and WGS84 input CRS, explicit feature selection, masking of reflectance/SCL/QA/angle arrays, GeoTIFF CRS/Affine/date/unit/NoData contracts, and pixel-center CSV coordinates.
+- During the audit, the serialized grid transform was confirmed to be Affine coefficient order `(a,b,c,d,e,f)`, not GDAL geotransform order. The GIS implementation was corrected to use `Affine(*transform)` consistently.
+- This remains synthetic software verification. No actual Khuzestan farm polygon or Sentinel-2 bundle has been processed.
