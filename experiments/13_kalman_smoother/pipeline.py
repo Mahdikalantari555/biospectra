@@ -792,7 +792,8 @@ def _batched_transition_jacobian(
         minus[:, column] -= delta
         high = vectorized_process_step(parameters, plus, forcing, dt_days, validate=False)
         low = vectorized_process_step(parameters, minus, forcing, dt_days, validate=False)
-        jacobian[:, column, :] = (high - low) / delta[:, None]
+        # Rows are output-state components; columns are perturbed input states.
+        jacobian[:, :, column] = (high - low) / delta[:, None]
     return jacobian
 
 
