@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from biospectra.temporal.meteorology import normalize_daily, DAILY
-from biospectra.satellite.sentinel2 import BANDS, SCL_CLEAR
+from biospectra.satellite.sentinel2 import BANDS, SCL_CLEAR, harmonize_scene
 
 
 def _weather_payload():
@@ -57,3 +57,44 @@ def test_openmeteo_rejects_inconsistent_temperature():
 def test_sentinel2_contract_is_native_band_set_and_scl():
     assert len(BANDS) == 10
     assert SCL_CLEAR == (4, 5)
+
+
+def test_sentinel2_harmonizes_native_resolutions_and_masks_scl(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+    import json
+
+    scene = tmp_path / "sentinel_test"
+    scene.mkdir()
+    # 100 m square: red is 10 m (10x10), red-edge/SWIR are 20 m (5x5).
+    for band in BANDS:
+        is_10m = band in {"blue", "green", "red", "nir08"}
+        resolution = 10 if is_10m else 20
+        size = 100 // resolution
+        data = np.full((size, size), 1000, dtype=np.uint16)
+        with rasterio.open(
+            scene / f"{band}.tif", "w", driver="GTiff", height=size, width=size,
+            count=1, dtype="uint16", crs="EPSG:32639",
+            transform=from_origin(500000, 3500000, resolution, resolution),
+            nodata=0,
+        ) as dst:
+            dst.write(data, 1)
+    scl = np.full((5, 5), 4, dtype=np.uint8)
+    scl[0, 0] = 9
+    with rasterio.open(
+        scene / "scl.tif", "w", driver="GTiff", height=5, width=5,
+        count=1, dtype="uint8", crs="EPSG:32639",
+        transform=from_origin(500000, 3500000, 20, 20), nodata=0,
+    ) as dst:
+        dst.write(scl, 1)
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": "synthetic-s2", "datetime": "2025-06-01",
+        "processing_level": "L2A",
+        "METADATA": {"SUN_PARAMETERS": {"SUN_ELEVATION": 60, "SUN_AZIMUTH": 150}},
+    }))
+    result = harmonize_scene(scene)
+    assert result["reflectance"].shape == (5, 5, 10)
+    assert result["qa_valid"].sum() == 24
+    assert np.isnan(result["reflectance"][0, 0]).all()
+    np.testing.assert_allclose(result["reflectance"][1, 1], 0.1, atol=1e-6)
+    assert result["metadata"]["sun_zenith_deg"] == 30

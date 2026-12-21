@@ -34,7 +34,7 @@ introduce another STAC downloader.
    the ten bands plus `scl`. The downloader's default band list includes
    `qa60`; pass `--bands blue,green,red,rededge05,rededge06,rededge07,nir08,nir08a,swir16,swir22,scl`
    to keep the bundle minimal.
-3. Install BioSpectra backend: `python -m pip install -e "studio-app/backend[test,raster]"`.
+3. Install BioSpectra backend: `python -m pip install -e "studio-app/backend[test,raster,data]"`.
 4. Build one bundle per farm (or homogeneous weather zone), using that farm's
    representative coordinate:
 
