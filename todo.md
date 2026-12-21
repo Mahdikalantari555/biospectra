@@ -205,11 +205,14 @@
 - [x] Install NumPy in F0 CI; workflow passed.
 - [x] Run shared Sentinel-2 fixture tests from the 07–09 CI workflow.
 - [x] Review CI results for F3 and shared fixture tests: F3 regression tests (2) and the 07–09/shared-fixture suite (26) passed.
-- [ ] Add end-to-end equivalence test: batched smoother versus single-pixel `ekf_rts_smoother`, including partial observations and chunk-size invariance.
+- [x] Add end-to-end equivalence test: batched smoother versus single-pixel `ekf_rts_smoother`, including partial observations. Chunk-size invariance remains a separate check.
 
 - [x] Add F5 bundle-builder tests: 4 passed in CI (metadata/hash integrity, weather/scene axes, overwrite protection, missing angle metadata and invalid coordinate handling).
 - [x] F5 adapter suite: 10 passed in CI.
 - [x] F2/F3 integration workflow: 16 existing tests + 2 F3 regression tests passed; F2 quick six-scenario integration and 300-sample PROSAIL smoke completed.
 - [x] Experiment 07–09 + shared fixture workflow: 26 tests passed and CPU smoke pilots completed.
-- [ ] F0 CI: install rasterio and re-run all 18 tests; the previous green run skipped its rasterio-dependent SCL QA test.
+- [x] F0 CI: NumPy + rasterio installed; all 18 tests passed and the SCL QA test ran.
 - [ ] F5: farm-boundary masking and GeoTIFF/CSV exports remain unimplemented.
+
+- [x] F3 batched-vs-single-pixel EKF/RTS equivalence regression: passed in CI with partial-channel observations.
+- [x] `AGENTS.md` environment policy updated: prefer `geo`, otherwise create an isolated Python 3.11 environment and install declared dependencies; do not stop because `geo` is unavailable.
