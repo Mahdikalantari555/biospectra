@@ -150,3 +150,69 @@ def test_scene_series_rejects_duplicate_acquisition_dates(tmp_path):
     _write_minimal_s2_scene(b, date_text="2025-06-01")
     with pytest.raises(ValueError, match="Duplicate acquisition dates"):
         load_scene_series([a, b])
+
+
+
+def test_f5_bundle_persists_geospatial_grid_and_separate_time_axes(tmp_path, monkeypatch):
+    import json
+    import rasterio
+    from rasterio.transform import from_origin
+    from biospectra.satellite import sentinel2
+    from biospectra.temporal import meteorology
+    from pathlib import Path
+    import sys
+    repo_root = Path(__file__).resolve().parents[3]
+    sys.path.insert(0, str(repo_root))
+    import importlib.util
+    module_path = repo_root / "experiments" / "15_khuzestan_deploy" / "prepare_inputs.py"
+    spec = importlib.util.spec_from_file_location("prepare_inputs_f5", module_path)
+    prepare_inputs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prepare_inputs)
+    scene_root = tmp_path / "scenes"
+    scene_root.mkdir()
+    scene = scene_root / "sentinel_20250601_test"
+    scene.mkdir()
+    for band in sentinel2.BANDS:
+        resolution = 10 if band in {"blue", "green", "red", "nir08"} else 20
+        size = 100 // resolution
+        with rasterio.open(scene / f"{band}.tif", "w", driver="GTiff", height=size, width=size,
+            count=1, dtype="uint16", crs="EPSG:32639",
+            transform=from_origin(500000, 3500000, resolution, resolution), nodata=0) as ds:
+            ds.write(np.full((size, size), 1000, dtype=np.uint16), 1)
+    with rasterio.open(scene / "scl.tif", "w", driver="GTiff", height=5, width=5,
+        count=1, dtype="uint8", crs="EPSG:32639",
+        transform=from_origin(500000, 3500000, 20, 20), nodata=0) as ds:
+        ds.write(np.full((5, 5), 4, dtype=np.uint8), 1)
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": "scene-1", "datetime": "2025-06-01", "processing_level": "L2A",
+        "METADATA": {"SUN_PARAMETERS": {"SUN_ELEVATION": 60, "SUN_AZIMUTH": 150}},
+    }))
+    def fake_weather(*args, **kwargs):
+        return {
+            "dates": np.asarray(["2025-06-01", "2025-06-02"]),
+            "gdd_c_day": np.asarray([5., 6.], dtype=np.float32),
+            "precipitation_mm_day": np.asarray([1., 0.], dtype=np.float32),
+            "et0_mm_day": np.asarray([3., 4.], dtype=np.float32),
+            "temperature_mean_c": np.asarray([15., 16.], dtype=np.float32),
+            "temperature_min_c": np.asarray([10., 11.], dtype=np.float32),
+            "temperature_max_c": np.asarray([20., 21.], dtype=np.float32),
+            "shortwave_radiation_mj_m2_day": np.asarray([12., 13.], dtype=np.float32),
+            "metadata": {"provider": "Open-Meteo", "timezone": "UTC"},
+        }
+    monkeypatch.setattr(prepare_inputs, "fetch_daily", fake_weather)
+    out = tmp_path / "bundle.npz"
+    metadata = prepare_inputs.build_bundle(
+        scene_root, out, 30., 50., date(2025, 6, 1), date(2025, 6, 2)
+    )
+    with np.load(out, allow_pickle=False) as bundle:
+        assert bundle["reflectance"].shape == (1, 5, 5, 10)
+        assert bundle["grid_shape"].tolist() == [5, 5]
+        assert bundle["grid_crs"].item() == "EPSG:32639"
+        assert bundle["grid_resolution_m"].item() == pytest.approx(20.)
+        assert bundle["scene_dates"].tolist() == ["2025-06-01"]
+        assert bundle["weather_dates"].tolist() == ["2025-06-01", "2025-06-02"]
+    sidecar = json.loads(out.with_suffix(".metadata.json").read_text())
+    assert sidecar["output_sha256"] == metadata["output_sha256"]
+    assert sidecar["satellite"]["grid"]["resolution_m"] == 20.
+    with pytest.raises(FileExistsError):
+        prepare_inputs.build_bundle(scene_root, out, 30., 50., date(2025, 6, 1), date(2025, 6, 2))
