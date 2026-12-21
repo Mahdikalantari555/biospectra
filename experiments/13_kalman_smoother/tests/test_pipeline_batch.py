@@ -14,6 +14,7 @@ from biospectra.temporal import (
     CanopyWaterProcess,
     ProcessParameters,
     ekf_rts_smoother,
+    finite_difference_jacobian,
     observe_canopy_state,
 )
 from pipeline import (
@@ -21,6 +22,7 @@ from pipeline import (
     assimilate_batch,
     benchmark_chunk_sizes,
     fit_process_parameters,
+    _batched_transition_jacobian,
 )
 
 
@@ -159,3 +161,14 @@ def test_chunk_benchmark_emits_matching_checksums():
     )
     assert len(rows) == 2
     assert rows[0]["smoothed_sha256"] == rows[1]["smoothed_sha256"]
+
+
+def test_batched_transition_jacobian_matches_reference_central_difference():
+    model = CanopyWaterProcess()
+    state = np.array([0.6, 0.018, 0.82])
+    forcing = np.array([9.0, 0.5, 3.5])
+    expected = finite_difference_jacobian(lambda value: model.step(value, forcing), state)
+    actual = _batched_transition_jacobian(
+        ProcessParameters(), state[None, :], forcing, 1.0, 1e-5
+    )[0]
+    np.testing.assert_allclose(actual, expected, rtol=2e-6, atol=2e-8)
