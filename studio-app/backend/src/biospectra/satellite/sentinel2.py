@@ -38,7 +38,8 @@ def _band_path(scene_dir: Path, band: str) -> Path:
 
 
 def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
-                    reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE) -> dict:
+                    reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE,
+                    target_grid: tuple | None = None) -> dict:
     """Read one downloaded scene onto a common UTM grid and return arrays.
 
     Output reflectance has shape (height, width, 10), float32 surface
@@ -46,7 +47,7 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
     """
     import rasterio
     from rasterio.enums import Resampling
-    from rasterio.warp import calculate_default_transform, reproject
+    from rasterio.warp import reproject
 
     scene_dir = Path(scene_dir)
     if resolution_m != 20.0:
@@ -60,17 +61,20 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
             raise ValueError("Sentinel-2 source raster has no CRS")
         bounds = src.bounds
         src_crs = src.crs
-        dst_transform, width, height = calculate_default_transform(
-            src_crs, src_crs, src.width, src.height,
-            *bounds, resolution=resolution_m,
-        )
-        # Anchor to the source scene bounds and a fixed 20 m pixel size.
-        from rasterio.transform import from_origin
-        left, bottom, right, top = bounds
-        width = max(1, int(np.ceil((right-left)/resolution_m)))
-        height = max(1, int(np.ceil((top-bottom)/resolution_m)))
-        dst_transform = from_origin(left, top, resolution_m, resolution_m)
-        dst_crs = src_crs
+        if target_grid is None:
+            # Anchor standalone scenes to their source bounds.
+            from rasterio.transform import from_origin
+            left, bottom, right, top = bounds
+            width = max(1, int(np.ceil((right-left)/resolution_m)))
+            height = max(1, int(np.ceil((top-bottom)/resolution_m)))
+            dst_transform = from_origin(left, top, resolution_m, resolution_m)
+            dst_crs = src_crs
+        else:
+            height, width, dst_transform, dst_crs = target_grid
+            if height <= 0 or width <= 0 or dst_crs is None:
+                raise ValueError("target_grid must contain positive dimensions and a CRS")
+            if not np.isclose(abs(dst_transform.a), resolution_m) or not np.isclose(abs(dst_transform.e), resolution_m):
+                raise ValueError("target_grid resolution must match resolution_m")
 
     reflectance = np.full((height, width, len(BANDS)), np.nan, dtype=np.float32)
     for index, band in enumerate(BANDS):
@@ -127,6 +131,7 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
         "crs": str(dst_crs),
         "transform": list(tuple(dst_transform)[:6]),
         "shape": [height, width],
+        "target_grid_applied": target_grid is not None,
     }
     return {"reflectance": reflectance, "scl": scl, "qa_valid": qa_valid,
             "transform": dst_transform, "crs": dst_crs, "metadata": metadata}
@@ -135,17 +140,26 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
 def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float = 20.0,
                       reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE) -> dict:
     """Harmonise scenes and require a common spatial grid before stacking."""
-    scenes = [harmonize_scene(p, resolution_m=resolution_m,
-                              reflectance_scale=reflectance_scale) for p in scene_dirs]
-    if not scenes:
+    directories = list(scene_dirs)
+    if not directories:
         raise ValueError("No Sentinel-2 scene directories supplied")
-    first = scenes[0]
-    for scene in scenes[1:]:
-        if (scene["reflectance"].shape != first["reflectance"].shape
-                or scene["crs"] != first["crs"]
-                or scene["transform"] != first["transform"]):
-            raise ValueError("Scenes do not share an identical grid; clip/reproject to a common farm grid first")
+    first = harmonize_scene(directories[0], resolution_m=resolution_m,
+                            reflectance_scale=reflectance_scale)
+    target_grid = (first["reflectance"].shape[0], first["reflectance"].shape[1],
+                   first["transform"], first["crs"])
+    scenes = [first]
+    scenes.extend(
+        harmonize_scene(p, resolution_m=resolution_m,
+                        reflectance_scale=reflectance_scale,
+                        target_grid=target_grid)
+        for p in directories[1:]
+    )
     scenes.sort(key=lambda s: s["metadata"]["date"])
+    dates = [s["metadata"]["date"] for s in scenes]
+    if any(not d for d in dates):
+        raise ValueError("Every Sentinel-2 scene must have an acquisition date in MTL.json")
+    if len(set(dates)) != len(dates):
+        raise ValueError("Duplicate acquisition dates; mosaic same-day tiles before stacking")
     return {
         "reflectance": np.stack([s["reflectance"] for s in scenes]),
         "scl": np.stack([s["scl"] for s in scenes]),
@@ -153,4 +167,8 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
         "dates": np.asarray([s["metadata"]["date"] for s in scenes]),
         "band_names": np.asarray(BANDS),
         "metadata": [s["metadata"] for s in scenes],
+        "grid": {"shape": list(first["reflectance"].shape[:2]),
+                 "crs": str(first["crs"]),
+                 "transform": list(tuple(first["transform"])[:6]),
+                 "resolution_m": resolution_m},
     }

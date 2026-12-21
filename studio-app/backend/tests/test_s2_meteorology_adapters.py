@@ -98,3 +98,54 @@ def test_sentinel2_harmonizes_native_resolutions_and_masks_scl(tmp_path):
     assert np.isnan(result["reflectance"][0, 0]).all()
     np.testing.assert_allclose(result["reflectance"][1, 1], 0.1, atol=1e-6)
     assert result["metadata"]["sun_zenith_deg"] == 30
+
+
+
+def _write_minimal_s2_scene(scene, *, date_text, left=500000, top=3500000, width_m=100):
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+    import json
+    scene.mkdir()
+    for band in BANDS:
+        resolution = 10 if band in {"blue", "green", "red", "nir08"} else 20
+        size = width_m // resolution
+        with rasterio.open(
+            scene / f"{band}.tif", "w", driver="GTiff", height=size, width=size,
+            count=1, dtype="uint16", crs="EPSG:32639",
+            transform=from_origin(left, top, resolution, resolution), nodata=0,
+        ) as dst:
+            dst.write(np.full((size, size), 1000, dtype=np.uint16), 1)
+    size = width_m // 20
+    with rasterio.open(
+        scene / "scl.tif", "w", driver="GTiff", height=size, width=size,
+        count=1, dtype="uint8", crs="EPSG:32639",
+        transform=from_origin(left, top, 20, 20), nodata=0,
+    ) as dst:
+        dst.write(np.full((size, size), 4, dtype=np.uint8), 1)
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": scene.name, "datetime": date_text, "processing_level": "L2A",
+        "METADATA": {"SUN_PARAMETERS": {"SUN_ELEVATION": 60, "SUN_AZIMUTH": 150}},
+    }), encoding="utf-8")
+
+
+def test_scene_series_aligns_different_extents_to_first_scene_grid(tmp_path):
+    from biospectra.satellite.sentinel2 import load_scene_series
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write_minimal_s2_scene(a, date_text="2025-06-01", left=500000, width_m=100)
+    _write_minimal_s2_scene(b, date_text="2025-06-13", left=500040, width_m=100)
+    result = load_scene_series([a, b])
+    assert result["reflectance"].shape == (2, 5, 5, 10)
+    assert result["grid"]["resolution_m"] == 20
+    assert result["metadata"][1]["target_grid_applied"] is True
+    # The second acquisition only overlaps 60 m of the reference 100 m grid.
+    assert np.isnan(result["reflectance"][1, :, 0, :]).all()
+    assert result["qa_valid"][1].sum() == 15
+
+
+def test_scene_series_rejects_duplicate_acquisition_dates(tmp_path):
+    from biospectra.satellite.sentinel2 import load_scene_series
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write_minimal_s2_scene(a, date_text="2025-06-01")
+    _write_minimal_s2_scene(b, date_text="2025-06-01")
+    with pytest.raises(ValueError, match="Duplicate acquisition dates"):
+        load_scene_series([a, b])
