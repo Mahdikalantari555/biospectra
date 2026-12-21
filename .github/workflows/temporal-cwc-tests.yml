@@ -49,5 +49,5 @@ jobs:
           PYTHONPATH=studio-app/backend/src python experiments/11_retrieval_mlp/train.py \
             --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
             --samples 300 --models 3 --max-iter 120 \
-            --out "\${RUNNER_TEMP}/biospectra-mlp-smoke/model.joblib"
+            --out "$RUNNER_TEMP/biospectra-mlp-smoke/model.joblib"
           python -c "import json, os; p=os.path.join(os.environ['RUNNER_TEMP'], 'biospectra-mlp-smoke', 'model.training.json'); d=json.load(open(p)); assert d['synthetic_sample_count']==300 and d['split']['locked_test']>0"
