@@ -23,6 +23,7 @@ from pipeline import (
     benchmark_chunk_sizes,
     fit_process_parameters,
     _batched_transition_jacobian,
+    _innovation_nll,
 )
 
 
@@ -172,3 +173,34 @@ def test_batched_transition_jacobian_matches_reference_central_difference():
         ProcessParameters(), state[None, :], forcing, 1.0, 1e-5
     )[0]
     np.testing.assert_allclose(actual, expected, rtol=2e-6, atol=2e-8)
+
+
+def test_innovation_nll_uses_observed_channel_count_for_partial_pixels():
+    _, forcing, truth, obs = _case()
+    obs=np.repeat(obs,2,axis=0); obs[1,0,0]=np.nan
+    x0=np.repeat(truth[0][None,:],2,axis=0); p0=np.diag([.1,1e-5,.08])
+    q=np.diag([.001,1e-7,.001]); r=np.diag([.08**2,.002**2])
+    result=assimilate_batch(obs,forcing,x0,p0,q,r,ProcessParameters())
+    actual,n_updates,n_jittered=_innovation_nll(obs,forcing,x0,p0,q,r,ProcessParameters(),
+        dt_days=1.,chunk_pixels=None,finite_difference_step=1e-5)
+    expected=0.; count=0
+    for p in range(obs.shape[0]):
+      for ti in range(obs.shape[1]):
+        channels=result.observed[p,ti]
+        if not channels.any(): continue
+        d=result.innovations[p,ti,channels]; cov=result.innovation_covariance[p,ti][channels][:,channels]
+        sign,logdet=np.linalg.slogdet(cov); assert sign>0
+        expected+=.5*(d@np.linalg.solve(cov,d)+logdet+int(channels.sum())*np.log(2*np.pi)); count+=1
+    assert n_updates==count and n_jittered==0
+    assert actual==pytest.approx(expected,rel=1e-10,abs=1e-10)
+
+
+@pytest.mark.parametrize("kwargs,message",[
+ ({"finite_difference_step":0.0},"finite_difference_step"),
+ ({"dt_days":-1.0},"dt_days"),({"chunk_pixels":0},"chunk_pixels"),
+ ({"state_bounds":np.array([[0.,np.inf],[0.,.03],[0.,1.]])},"state_bounds")])
+def test_assimilate_batch_rejects_invalid_numeric_configuration(kwargs,message):
+    _,forcing,truth,obs=_case()
+    with pytest.raises(ValueError,match=message):
+      assimilate_batch(obs,forcing,truth[0],np.diag([.1,1e-5,.08]),np.diag([.001,1e-7,.001]),
+        np.diag([.08**2,.002**2]),ProcessParameters(),**kwargs)
