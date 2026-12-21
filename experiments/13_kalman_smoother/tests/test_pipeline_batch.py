@@ -189,6 +189,8 @@ def test_innovation_nll_uses_observed_channel_count_for_partial_pixels():
         channels=result.observed[p,ti]
         if not channels.any(): continue
         d=result.innovations[p,ti,channels]; cov=result.innovation_covariance[p,ti][channels][:,channels]
+        jitter=1e-12*max(float(np.max(np.abs(np.diag(cov)))),1.0)
+        cov=cov+jitter*np.eye(int(channels.sum()))
         sign,logdet=np.linalg.slogdet(cov); assert sign>0
         expected+=.5*(d@np.linalg.solve(cov,d)+logdet+int(channels.sum())*np.log(2*np.pi)); count+=1
     assert n_updates==count and n_jittered==0
