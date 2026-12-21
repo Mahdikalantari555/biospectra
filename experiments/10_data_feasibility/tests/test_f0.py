@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "run_f0.py"
 SPEC = importlib.util.spec_from_file_location("run_f0", SCRIPT)
@@ -64,6 +65,39 @@ class F0HelpersTest(unittest.TestCase):
         day = date(2016, 6, 14)
         self.assertEqual(day - f0.timedelta(days=2), date(2016, 6, 12))
         self.assertEqual(day + f0.timedelta(days=2), date(2016, 6, 16))
+
+    def test_zip_extraction_only_extracts_csv_members(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "sample.zip"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("folder/observations.csv", "date,lat,lon\\n2016-06-01,49,-98\\n")
+                bundle.writestr("readme.txt", "not a data table")
+            extracted = f0.extract_csv_archives(root)
+            self.assertEqual(len(extracted), 1)
+            self.assertEqual(extracted[0].name, "observations.csv")
+            self.assertIn("2016-06-01", extracted[0].read_text(encoding="utf-8"))
+
+    def test_zip_extraction_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "unsafe.zip"
+            with zipfile.ZipFile(archive, "w") as bundle:
+                bundle.writestr("../outside.csv", "secret\\n")
+            with self.assertRaises(f0.F0Error):
+                f0.extract_csv_archives(root)
+
+    def test_f0_report_deduplicates_site_years_across_grounded_files(self):
+        entry = {"class": "CRO", "site": "A", "year": "2019", "unique_dates": 4,
+                 "first_date": "2019-04-01", "last_date": "2019-07-01"}
+        grounded = [
+            {"status": "screened", "eligible_site_years_gt3_dates": [entry]},
+            {"status": "screened", "eligible_site_years_gt3_dates": [entry]},
+        ]
+        report = f0.build_report({}, grounded, [], {"status": "not_run"}, [], [])
+        self.assertEqual(
+            report["gates"]["grounded_cro_gra_repeated_dates"]["eligible_site_years_gt3_dates"], 1
+        )
 
 
 if __name__ == "__main__":

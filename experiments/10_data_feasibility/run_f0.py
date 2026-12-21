@@ -101,9 +101,11 @@ def stream_download(url: str, destination: Path, *, token: str | None = None,
         raise
 
 
-def download_grounded(out_dir: Path) -> list[dict[str, Any]]:
+def download_grounded(out_dir: Path, manifest: dict[str, Any]) -> list[dict[str, Any]]:
     record = get_json(ZENODO_API)
     files = {item["key"]: item for item in record.get("files", [])}
+    grounded = next(d for d in manifest["datasets"] if d["id"] == "grounded_eo")
+    expected = {item["name"]: item.get("md5") for item in grounded["files"]}
     required = ("all_fiducial_reference_measurements.csv", "s2_l2a_matchups.csv")
     results = []
     for name in required:
@@ -114,8 +116,14 @@ def download_grounded(out_dir: Path) -> list[dict[str, Any]]:
         url = links.get("download") or links.get("self")
         if not url:
             raise F0Error(f"Zenodo file has no download URL: {name}")
-        results.append(stream_download(url, out_dir / "downloads" / "grounded_eo" / name,
-                                       expected_md5=item.get("checksum", "").removeprefix("md5:") or None))
+        api_md5 = item.get("checksum", "").removeprefix("md5:") or None
+        manifest_md5 = expected.get(name)
+        if api_md5 and manifest_md5 and api_md5.lower() != manifest_md5.lower():
+            raise F0Error(f"Zenodo API checksum disagrees with the pinned manifest for {name}")
+        results.append(stream_download(
+            url, out_dir / "downloads" / "grounded_eo" / name,
+            expected_md5=manifest_md5 or api_md5,
+        ))
     return results
 
 
@@ -442,7 +450,7 @@ def main() -> int:
     errors: list[str] = []
     if not args.no_download_grounded:
         try:
-            downloads.extend(download_grounded(out_dir))
+            downloads.extend(download_grounded(out_dir, manifest))
         except F0Error as exc:
             errors.append(str(exc))
 
