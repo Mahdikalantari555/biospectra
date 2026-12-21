@@ -9,7 +9,12 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "studio-app/backend/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from biospectra.temporal import CanopyWaterProcess, ProcessParameters
+from biospectra.temporal import (
+    CanopyWaterProcess,
+    ProcessParameters,
+    ekf_rts_smoother,
+    observe_canopy_state,
+)
 from pipeline import HarvestResetRule, assimilate_batch
 
 
@@ -54,3 +59,32 @@ def test_harvest_reset_two_pass_path_accepts_state_bounds():
     assert result.reset_mask.shape == (1, 3)
     assert result.reset_mask[0, 1]
     assert np.isfinite(result.smoothed_state).all()
+
+
+def test_batched_result_matches_single_pixel_ekf_rts():
+    model, forcings, truth, observations = _case()
+    initial_covariance = np.diag([0.1, 1e-5, 0.08])
+    process_covariance = np.diag([0.001, 1e-7, 0.001])
+    observation_covariance = np.diag([0.08**2, 0.002**2])
+    single = ekf_rts_smoother(
+        observations[0],
+        forcings,
+        truth[0],
+        initial_covariance,
+        process_covariance,
+        observation_covariance,
+        lambda state, forcing: model.step(state, forcing),
+        observe_canopy_state,
+    )
+    batch = assimilate_batch(
+        observations,
+        forcings,
+        truth[0],
+        initial_covariance,
+        process_covariance,
+        observation_covariance,
+        ProcessParameters(),
+    )
+    np.testing.assert_array_equal(batch.observed[0], single.observed)
+    np.testing.assert_allclose(batch.filtered_state[0], single.filtered_state, rtol=2e-5, atol=2e-7)
+    np.testing.assert_allclose(batch.smoothed_state[0], single.smoothed_state, rtol=2e-5, atol=2e-7)
