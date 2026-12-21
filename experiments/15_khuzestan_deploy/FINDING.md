@@ -1,6 +1,6 @@
 # Experiment 15 — Khuzestan deployment input preparation (F5)
 
-**Status:** Input adapter implemented; automated CI status pending for the latest grid/geometry changes. Real scene integration on the owner's three downloaded Sentinel-2 acquisitions is NOT RUN in this agent session. No CWC retrieval or field validation is claimed.
+**Status:** Input adapter implemented; automated CI PASS (9 tests, Python 3.11.18). Real scene integration on the owner's three downloaded Sentinel-2 acquisitions is NOT RUN in this agent session. No CWC retrieval or field validation is claimed.
 
 ## Owner-selected data sources
 
@@ -23,7 +23,7 @@ This replaces HLS/ERA5-Land as the primary F5 input sources. It does not change 
 - Synthetic raster fixtures cover native 10 m/20 m bands, SCL nearest-neighbour QA, different scene extents and duplicate-date rejection.
 - Open-Meteo fixtures cover unit validation, GDD, missing dates and inconsistent temperature fields.
 - F5 bundle fixture checks grid CRS/transform metadata, separate time axes, geometry missingness and overwrite protection.
-- GitHub Actions: see workflow `.github/workflows/f5-input-adapters.yml`. Record the latest run's actual conclusion before claiming PASS.
+- GitHub Actions run [50743529376](https://github.com/Mahdikalantari555/biospectra/actions/runs/50743529376), workflow `F5 input adapters`, commit `c9b158f7c9ee09fbdc397aa69846a0f375e07d6e`: **9 passed** on Python 3.11.18. The tests use synthetic raster/weather fixtures; 70 Rasterio PendingDeprecationWarnings were emitted. This verifies adapter contracts, not live MPC/Open-Meteo or real-scene correctness.
 
 ## Execution
 
