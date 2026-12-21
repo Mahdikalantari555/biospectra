@@ -117,6 +117,13 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
     sun_azimuth = angles.get("SUN_AZIMUTH", mtl.get("view:sun_azimuth"))
     if sun_elevation is None or sun_azimuth is None:
         raise ValueError(f"Missing solar geometry in MTL.json for {scene_dir}")
+    properties = mtl.get("properties", {}) if isinstance(mtl.get("properties", {}), dict) else {}
+    view_zenith = properties.get("view:off_nadir", properties.get("view:incidence_angle"))
+    view_azimuth = properties.get("view:azimuth", properties.get("view:azimuth_angle"))
+    if view_zenith is not None:
+        view_zenith = float(view_zenith)
+    if view_azimuth is not None:
+        view_azimuth = float(view_azimuth) % 360.0
     metadata = {
         "scene_id": mtl.get("item_id", scene_dir.name),
         "date": str(mtl.get("datetime", ""))[:10],
@@ -128,6 +135,13 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
         "clear_scl_classes": list(SCL_CLEAR),
         "sun_zenith_deg": 90.0 - float(sun_elevation),
         "sun_azimuth_deg": float(sun_azimuth),
+        "view_zenith_deg": view_zenith,
+        "view_azimuth_deg": view_azimuth,
+        "relative_azimuth_deg": (
+            abs((float(sun_azimuth) - view_azimuth + 180.0) % 360.0 - 180.0)
+            if view_azimuth is not None else None
+        ),
+        "geometry_complete": view_zenith is not None and view_azimuth is not None,
         "crs": str(dst_crs),
         "transform": list(tuple(dst_transform)[:6]),
         "shape": [height, width],

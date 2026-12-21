@@ -209,9 +209,13 @@ def test_f5_bundle_persists_geospatial_grid_and_separate_time_axes(tmp_path, mon
         assert bundle["grid_crs"].item() == "EPSG:32639"
         assert bundle["grid_resolution_m"].item() == pytest.approx(20.)
         assert bundle["scene_dates"].tolist() == ["2025-06-01"]
+        assert bundle["geometry_degrees"].shape == (1, 3)
+        assert np.isfinite(bundle["geometry_degrees"][0, 0])
+        assert np.isnan(bundle["geometry_degrees"][0, 1:]).all()
         assert bundle["weather_dates"].tolist() == ["2025-06-01", "2025-06-02"]
     sidecar = json.loads(out.with_suffix(".metadata.json").read_text())
     assert sidecar["output_sha256"] == metadata["output_sha256"]
     assert sidecar["satellite"]["grid"]["resolution_m"] == 20.
+    assert sidecar["satellite"]["geometry_complete_by_scene"] == [False]
     with pytest.raises(FileExistsError):
         prepare_inputs.build_bundle(scene_root, out, 30., 50., date(2025, 6, 1), date(2025, 6, 2))

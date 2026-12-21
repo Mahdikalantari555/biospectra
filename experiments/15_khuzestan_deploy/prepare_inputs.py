@@ -31,8 +31,15 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
                                reflectance_scale=reflectance_scale)
     weather = fetch_daily(latitude, longitude, start, end, gdd_base_c=gdd_base_c)
     output.parent.mkdir(parents=True, exist_ok=True)
+    scene_geometry = np.asarray([
+        [scene["sun_zenith_deg"],
+         scene["view_zenith_deg"] if scene["view_zenith_deg"] is not None else np.nan,
+         scene["relative_azimuth_deg"] if scene["relative_azimuth_deg"] is not None else np.nan]
+        for scene in series["metadata"]
+    ], dtype=np.float32)
     arrays = {
         "reflectance": series["reflectance"],
+        "geometry_degrees": scene_geometry,
         "scl": series["scl"],
         "qa_valid": series["qa_valid"],
         "scene_dates": series["dates"],
