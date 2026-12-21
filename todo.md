@@ -229,4 +229,13 @@
 - [x] F3: add regression tests for partial-channel likelihood normalization and invalid numerical configuration; CI verification pending.
 - [x] F5: optional GeoJSON farm selection/reprojection and pixel-center rasterization on the exact analysis grid; mask reflectance, SCL, QA and per-pixel geometry before bundle serialization.
 - [x] F5: add atomic GIS export API: date-tagged multi-band GeoTIFFs, farm-mask GeoTIFF, pixel/date CSV with projected and WGS84 pixel-center coordinates, checksummed metadata.
-- [ ] Inspect synthetic tests and CI logs. Real farm boundaries, real-scene integration and F5 retrieval/assimilation remain pending.
+- [x] Inspect synthetic tests and CI logs: F5 adapter 10/10 and F5 deployment/GIS 11/11 passed in CI. Real farm boundaries, real-scene integration and F5 retrieval/assimilation remain pending.
+
+
+### Verification results — 2026-12-21
+
+- [x] F3 Temporal CWC workflow run 50828784444: 16 backend temporal/retrieval tests + 12 F3 regression tests passed (Python 3.11.18).
+- [x] F5 workflow run 50829171397: 10 Sentinel-2/meteorology adapter tests + 11 F5 bundle/GIS tests passed (Python 3.11.18).
+- [x] Corrected the spatial transform contract: Sentinel-2 stores the six Affine coefficients (a,b,c,d,e,f), not GDAL geotransform order. Rasterization, GeoTIFF writing and pixel-center coordinate extraction now consistently use `Affine(*transform)`.
+- [x] Synthetic tests cover projected and reprojected polygons, feature selection, boundary masking of reflectance/SCL/QA/angles, CRS/transform/NoData/date/unit GeoTIFF metadata, and CSV coordinates.
+- [ ] Real KSC farm polygons and actual Sentinel-2 scenes remain untested. F5 retrieval/assimilation and weekly CWC/uncertainty products are not yet wired to this GIS exporter.
