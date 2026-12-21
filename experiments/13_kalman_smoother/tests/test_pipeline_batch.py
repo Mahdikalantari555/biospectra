@@ -88,3 +88,26 @@ def test_batched_result_matches_single_pixel_ekf_rts():
     np.testing.assert_array_equal(batch.observed[0], single.observed)
     np.testing.assert_allclose(batch.filtered_state[0], single.filtered_state, rtol=2e-5, atol=2e-7)
     np.testing.assert_allclose(batch.smoothed_state[0], single.smoothed_state, rtol=2e-5, atol=2e-7)
+
+
+def test_chunked_and_full_batch_outputs_are_equivalent():
+    model, forcings, truth, observations = _case()
+    observations = np.repeat(observations, 2, axis=0)
+    observations[1, 0, 0] += 0.01
+    initial_states = np.repeat(truth[0][None, :], 2, axis=0)
+    initial_covariance = np.diag([0.1, 1e-5, 0.08])
+    process_covariance = np.diag([0.001, 1e-7, 0.001])
+    observation_covariance = np.diag([0.08**2, 0.002**2])
+
+    full = assimilate_batch(
+        observations, forcings, initial_states, initial_covariance,
+        process_covariance, observation_covariance, ProcessParameters(),
+    )
+    chunked = assimilate_batch(
+        observations, forcings, initial_states, initial_covariance,
+        process_covariance, observation_covariance, ProcessParameters(),
+        chunk_pixels=1,
+    )
+    np.testing.assert_allclose(chunked.filtered_state, full.filtered_state, rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(chunked.smoothed_state, full.smoothed_state, rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(chunked.innovations, full.innovations, rtol=1e-10, atol=1e-12, equal_nan=True)
