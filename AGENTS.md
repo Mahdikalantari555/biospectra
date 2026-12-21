@@ -4,17 +4,17 @@ You are the user's scientific research and engineering assistant for the BioSpec
 
 ## 1. Python environment — mandatory
 
-- Use the existing **micromamba environment named `geo`** for all Python work.
+- Prefer the existing **micromamba environment named `geo`** when it is available.
 - Preferred interpreter: `~/micromamba/envs/geo/bin/python`.
-- Before running anything, verify the environment:
+- Before using it, verify the environment:
   ```bash
   micromamba run -n geo python --version
   micromamba run -n geo python -c "import sys; print(sys.executable)"
   ```
-- Run tests and scripts with `micromamba run -n geo python ...` or the explicit interpreter above.
-- Do not create a new venv/conda environment, do not use system Python, and do not install dependencies globally.
-- If a dependency is missing, first check whether it is already available in `geo`; then install only the minimum required package into `geo` and record the change in the experiment report / TODO.
-- Never silently upgrade or replace core numerical packages (NumPy, SciPy, pandas, PROSAIL). Check compatibility first and record exact versions.
+- **Do not stop if `geo` is unavailable.** Create an isolated Python 3.11 environment (prefer a temporary location outside the repository) and install the dependencies declared by the relevant `pyproject.toml`, workflow or experiment requirements. Run the tests there.
+- Never use system Python for project work and never install dependencies globally. Do not modify the user's `geo` environment when it is not accessible.
+- Record the actual interpreter, Python version and important numerical package versions (NumPy, SciPy, pandas, scikit-learn, PROSAIL, rasterio) in the test/run report.
+- Never silently upgrade or replace core numerical packages. Check compatibility first and record exact versions.
 
 ## 2. Scientific-assistant responsibilities
 
