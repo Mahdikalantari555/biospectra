@@ -6,6 +6,7 @@ on:
       - "studio-app/backend/src/biospectra/satellite/sentinel2.py"
       - "studio-app/backend/src/biospectra/temporal/meteorology.py"
       - "studio-app/backend/tests/test_s2_meteorology_adapters.py"
+      - "experiments/15_khuzestan_deploy/**"
       - ".github/workflows/f5-input-adapters.yml"
   pull_request:
     paths:
