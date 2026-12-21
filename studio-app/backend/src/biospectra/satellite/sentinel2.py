@@ -1,0 +1,156 @@
+"""Sentinel-2 L2A scene harmonisation for BioSpectra.
+
+Consumes scene directories produced by thesis_implementation's interactive
+GeoDataEngine/Microsoft Planetary Computer downloader. Reflectance bands are
+warped to a deterministic 20 m grid; SCL is always nearest-neighbour and stays
+categorical. No synthetic 10 m detail is created for red-edge/SWIR bands.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Iterable
+
+import numpy as np
+
+BANDS = ("blue", "green", "red", "rededge05", "rededge06", "rededge07",
+         "nir08", "nir08a", "swir16", "swir22")
+SCL_CLEAR = (4, 5)
+SCL_CLOUD_SHADOW_SNOW = (3, 8, 9, 10, 11)
+DEFAULT_REFLECTANCE_SCALE = 1e-4
+
+
+def _read_mtl(scene_dir: Path) -> dict:
+    path = scene_dir / "MTL.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing GeoDataEngine scene metadata: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("processing_level") not in (None, "L2A"):
+        raise ValueError(f"Expected L2A scene in {scene_dir}")
+    return data
+
+
+def _band_path(scene_dir: Path, band: str) -> Path:
+    path = scene_dir / f"{band}.tif"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing required Sentinel-2 band: {path}")
+    return path
+
+
+def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
+                    reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE) -> dict:
+    """Read one downloaded scene onto a common UTM grid and return arrays.
+
+    Output reflectance has shape (height, width, 10), float32 surface
+    reflectance. QA validity is SCL in {4,5}; all other classes are invalid.
+    """
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.warp import calculate_default_transform, reproject
+
+    scene_dir = Path(scene_dir)
+    if resolution_m != 20.0:
+        raise ValueError("BioSpectra's Sentinel-2 retrieval contract requires a 20 m grid")
+    if not np.isfinite(reflectance_scale) or reflectance_scale <= 0:
+        raise ValueError("reflectance_scale must be finite and positive")
+    mtl = _read_mtl(scene_dir)
+    red_path = _band_path(scene_dir, "red")
+    with rasterio.open(red_path) as src:
+        if src.crs is None:
+            raise ValueError("Sentinel-2 source raster has no CRS")
+        bounds = src.bounds
+        src_crs = src.crs
+        dst_transform, width, height = calculate_default_transform(
+            src_crs, src_crs, src.width, src.height,
+            *bounds, resolution=resolution_m,
+        )
+        # Anchor to the source scene bounds and a fixed 20 m pixel size.
+        from rasterio.transform import from_origin
+        left, bottom, right, top = bounds
+        width = max(1, int(np.ceil((right-left)/resolution_m)))
+        height = max(1, int(np.ceil((top-bottom)/resolution_m)))
+        dst_transform = from_origin(left, top, resolution_m, resolution_m)
+        dst_crs = src_crs
+
+    reflectance = np.full((height, width, len(BANDS)), np.nan, dtype=np.float32)
+    for index, band in enumerate(BANDS):
+        path = _band_path(scene_dir, band)
+        with rasterio.open(path) as src:
+            if src.crs is None:
+                raise ValueError(f"{band} raster has no CRS")
+            raw = src.read(1)
+            nodata = src.nodata
+            if np.issubdtype(raw.dtype, np.integer):
+                raw = raw.astype(np.float32)
+            else:
+                raw = raw.astype(np.float32, copy=False)
+            raw[~np.isfinite(raw)] = np.nan
+            if nodata is not None:
+                raw[raw == nodata] = np.nan
+            scaled = raw * reflectance_scale
+            destination = np.full((height, width), np.nan, dtype=np.float32)
+            reproject(
+                source=scaled, destination=destination,
+                src_transform=src.transform, src_crs=src.crs, src_nodata=np.nan,
+                dst_transform=dst_transform, dst_crs=dst_crs, dst_nodata=np.nan,
+                resampling=Resampling.bilinear,
+            )
+            reflectance[:, :, index] = destination
+
+    scl_path = _band_path(scene_dir, "scl")
+    with rasterio.open(scl_path) as src:
+        scl = np.zeros((height, width), dtype=np.uint8)
+        reproject(
+            source=rasterio.band(src, 1), destination=scl,
+            src_transform=src.transform, src_crs=src.crs, src_nodata=src.nodata,
+            dst_transform=dst_transform, dst_crs=dst_crs, dst_nodata=0,
+            resampling=Resampling.nearest,
+        )
+    qa_valid = np.isin(scl, SCL_CLEAR)
+    reflectance[~qa_valid] = np.nan
+    angles = mtl.get("METADATA", {}).get("SUN_PARAMETERS", {})
+    sun_elevation = angles.get("SUN_ELEVATION", mtl.get("view:sun_elevation"))
+    sun_azimuth = angles.get("SUN_AZIMUTH", mtl.get("view:sun_azimuth"))
+    if sun_elevation is None or sun_azimuth is None:
+        raise ValueError(f"Missing solar geometry in MTL.json for {scene_dir}")
+    metadata = {
+        "scene_id": mtl.get("item_id", scene_dir.name),
+        "date": str(mtl.get("datetime", ""))[:10],
+        "processing_level": "L2A",
+        "source": "Microsoft Planetary Computer sentinel-2-l2a via GeoDataEngine",
+        "resolution_m": resolution_m,
+        "reflectance_scale": reflectance_scale,
+        "qa_source": "SCL",
+        "clear_scl_classes": list(SCL_CLEAR),
+        "sun_zenith_deg": 90.0 - float(sun_elevation),
+        "sun_azimuth_deg": float(sun_azimuth),
+        "crs": str(dst_crs),
+        "transform": list(tuple(dst_transform)[:6]),
+        "shape": [height, width],
+    }
+    return {"reflectance": reflectance, "scl": scl, "qa_valid": qa_valid,
+            "transform": dst_transform, "crs": dst_crs, "metadata": metadata}
+
+
+def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float = 20.0,
+                      reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE) -> dict:
+    """Harmonise scenes and require a common spatial grid before stacking."""
+    scenes = [harmonize_scene(p, resolution_m=resolution_m,
+                              reflectance_scale=reflectance_scale) for p in scene_dirs]
+    if not scenes:
+        raise ValueError("No Sentinel-2 scene directories supplied")
+    first = scenes[0]
+    for scene in scenes[1:]:
+        if (scene["reflectance"].shape != first["reflectance"].shape
+                or scene["crs"] != first["crs"]
+                or scene["transform"] != first["transform"]):
+            raise ValueError("Scenes do not share an identical grid; clip/reproject to a common farm grid first")
+    scenes.sort(key=lambda s: s["metadata"]["date"])
+    return {
+        "reflectance": np.stack([s["reflectance"] for s in scenes]),
+        "scl": np.stack([s["scl"] for s in scenes]),
+        "qa_valid": np.stack([s["qa_valid"] for s in scenes]),
+        "dates": np.asarray([s["metadata"]["date"] for s in scenes]),
+        "band_names": np.asarray(BANDS),
+        "metadata": [s["metadata"] for s in scenes],
+    }

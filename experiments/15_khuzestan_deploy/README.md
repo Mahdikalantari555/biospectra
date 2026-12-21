@@ -1,0 +1,82 @@
+# F5 input adapters — Sentinel-2 L2A + Open-Meteo
+
+This directory contains the BioSpectra-side input adapter. It deliberately
+reuses the interactive downloader in
+`Mahdikalantari555/thesis_implementation/scripts/download_sentinel2_interactive.py`
+and its GeoDataEngine/Microsoft Planetary Computer integration. It does not
+introduce another STAC downloader.
+
+## Data contract
+
+- Sensor: Sentinel-2 MSI L2A, MPC collection `sentinel-2-l2a`.
+- Required bands: blue, green, red, rededge05/06/07, nir08, nir08a, swir16,
+  swir22, plus SCL.
+- Common output grid: 20 m. Continuous reflectance is bilinear-resampled;
+  SCL is nearest-neighbour only.
+- Reflectance scale defaults to 0.0001 (Sentinel-2 L2A DN to surface
+  reflectance); verify against the exact raster/asset metadata before final
+  science runs.
+- SCL classes 4 and 5 are considered clear vegetation/bare-soil observations.
+  Other classes are masked from retrieval input. The original SCL array is
+  retained for audit.
+- Meteorology: Open-Meteo Archive daily mean/min/max temperature, precipitation,
+  FAO-56 ET0 and shortwave radiation. GDD is max(Tmean - base, 0), with base
+  temperature explicit in metadata.
+- Satellite and meteorology have separate time axes. Do not interpolate
+  satellite observations into daily data.
+
+## Execution
+
+1. Install the GeoDataEngine checkout used by the thesis downloader and its
+   dependencies in the same Python environment.
+2. Run the existing interactive downloader from the thesis repository. Select
+   the acquisitions needed for the study and use `--resolution 20`, requesting
+   the ten bands plus `scl`. The downloader's default band list includes
+   `qa60`; pass `--bands blue,green,red,rededge05,rededge06,rededge07,nir08,nir08a,swir16,swir22,scl`
+   to keep the bundle minimal.
+3. Install BioSpectra backend: `python -m pip install -e "studio-app/backend[test,raster]"`.
+4. Build one bundle per farm (or homogeneous weather zone), using that farm's
+   representative coordinate:
+
+```bash
+PYTHONPATH=studio-app/backend/src python experiments/15_khuzestan_deploy/prepare_inputs.py \
+  --scene-root /path/to/s2_l2a_download \
+  --latitude 30.0 --longitude 48.0 \
+  --start 2020-01-01 --end 2025-12-31 \
+  --out /path/to/farm_001_f5_inputs.npz
+```
+
+5. Inspect the adjacent metadata JSON and verify scene dates, CRS, grid shape,
+   scale, QA counts and weather coverage before running retrieval/assimilation.
+
+## Current limitations / next implementation work
+
+- The adapter expects all selected scenes to have the same clipped extent and
+  identical grid. If scenes differ, first add a farm-grid target transform and
+  warp all scenes to that explicit grid; do not resize arrays blindly.
+- GeoDataEngine currently produces per-band output grids from individual source
+  assets. The adapter reprojects each band to the red-band-derived 20 m grid;
+  check edge coverage and geolocation on real downloads.
+- The downloader's scene-level cloud screen is separate from pixel-level SCL
+  masking performed here.
+- The 0.0001 scale is the common Sentinel-2 L2A DN convention; verify the source
+  metadata/raster scales before scientific release and prevent double scaling.
+- Solar/view geometry: solar angles are read from MTL. Per-pixel view zenith
+  and azimuth are not yet extracted. PROSAIL/4SAIL observation construction
+  must not silently assume view geometry is known.
+- Open-Meteo coordinates are point forcing. For 32 farms, use farm centroids
+  and retain each farm's own forcing file; do not reuse one coordinate for all
+  farms without a spatial-sensitivity assessment.
+- No CWC retrieval, Kalman assimilation, irrigation inference or scientific
+  validation is performed by this input preparation step.
+
+## Offline tests
+
+```bash
+PYTHONPATH=studio-app/backend/src pytest -q \
+  studio-app/backend/tests/test_s2_meteorology_adapters.py
+```
+
+The Open-Meteo tests use synthetic fixtures and do not claim live API
+verification. The Sentinel-2 raster adapter still requires integration tests
+against the three already-downloaded scenes on the user's machine.
