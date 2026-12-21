@@ -45,6 +45,8 @@ jobs:
           cache-dependency-path: studio-app/backend/pyproject.toml
       - run: python -m pip install -e ".[test,retrieval,prosail-upstream]"
       - run: python -m pytest tests/test_temporal_cwc.py tests/test_retrieval_ensemble.py tests/test_synthetic_experiments.py -q
+      - name: F3 batched EKF/RTS regression tests
+        run: python -m pytest ../../experiments/13_kalman_smoother/tests -q
       - name: PROSAIL retrieval integration smoke
         working-directory: .
         run: |
