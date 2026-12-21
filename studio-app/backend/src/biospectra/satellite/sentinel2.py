@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
 
 import numpy as np
 
@@ -39,21 +39,34 @@ def _band_path(scene_dir: Path, band: str) -> Path:
 
 def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
                     reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE,
-                    target_grid: tuple | None = None) -> dict:
+                    target_grid: tuple | None = None,
+                    tl_xml_path: str | Path | None = None,
+                    reflectance_conversion_factor: float | None = None) -> dict:
     """Read one downloaded scene onto a common UTM grid and return arrays.
 
     Output reflectance has shape (height, width, 10), float32 surface
     reflectance. QA validity is SCL in {4,5}; all other classes are invalid.
+    `reflectance_conversion_factor` is the official S2 L2A
+    ``s2:reflectance_conversion_factor`` (equal to the inverse-square Earth-Sun
+    distance term); it is applied once, in addition to the 0.0001 DN scale.
+    Per-pixel geometry comes from the official MTD_TL.xml angle grids when
+    supplied, and is all-NaN with provenance `missing` otherwise.
     """
     import rasterio
     from rasterio.enums import Resampling
     from rasterio.warp import reproject
+
+    from .geometry import scene_geometry
 
     scene_dir = Path(scene_dir)
     if resolution_m != 20.0:
         raise ValueError("BioSpectra's Sentinel-2 retrieval contract requires a 20 m grid")
     if not np.isfinite(reflectance_scale) or reflectance_scale <= 0:
         raise ValueError("reflectance_scale must be finite and positive")
+    if reflectance_conversion_factor is not None:
+        if not np.isfinite(reflectance_conversion_factor) or reflectance_conversion_factor <= 0:
+            raise ValueError("reflectance_conversion_factor must be finite and positive")
+        reflectance_scale = float(reflectance_scale) * float(reflectance_conversion_factor)
     mtl = _read_mtl(scene_dir)
     red_path = _band_path(scene_dir, "red")
     with rasterio.open(red_path) as src:
@@ -112,18 +125,9 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
         )
     qa_valid = np.isin(scl, SCL_CLEAR)
     reflectance[~qa_valid] = np.nan
-    angles = mtl.get("METADATA", {}).get("SUN_PARAMETERS", {})
-    sun_elevation = angles.get("SUN_ELEVATION", mtl.get("view:sun_elevation"))
-    sun_azimuth = angles.get("SUN_AZIMUTH", mtl.get("view:sun_azimuth"))
-    if sun_elevation is None or sun_azimuth is None:
-        raise ValueError(f"Missing solar geometry in MTL.json for {scene_dir}")
+    geometry = scene_geometry(scene_dir, (height, width, dst_transform, dst_crs),
+                             tl_xml_path=tl_xml_path)
     properties = mtl.get("properties", {}) if isinstance(mtl.get("properties", {}), dict) else {}
-    view_zenith = properties.get("view:off_nadir", properties.get("view:incidence_angle"))
-    view_azimuth = properties.get("view:azimuth", properties.get("view:azimuth_angle"))
-    if view_zenith is not None:
-        view_zenith = float(view_zenith)
-    if view_azimuth is not None:
-        view_azimuth = float(view_azimuth) % 360.0
     metadata = {
         "scene_id": mtl.get("item_id", scene_dir.name),
         "date": str(mtl.get("datetime", ""))[:10],
@@ -131,32 +135,58 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
         "source": "Microsoft Planetary Computer sentinel-2-l2a via GeoDataEngine",
         "resolution_m": resolution_m,
         "reflectance_scale": reflectance_scale,
+        "reflectance_conversion_factor_applied": reflectance_conversion_factor,
         "qa_source": "SCL",
         "clear_scl_classes": list(SCL_CLEAR),
-        "sun_zenith_deg": 90.0 - float(sun_elevation),
-        "sun_azimuth_deg": float(sun_azimuth),
-        "view_zenith_deg": view_zenith,
-        "view_azimuth_deg": view_azimuth,
-        "relative_azimuth_deg": (
-            abs((float(sun_azimuth) - view_azimuth + 180.0) % 360.0 - 180.0)
-            if view_azimuth is not None else None
-        ),
-        "geometry_complete": view_zenith is not None and view_azimuth is not None,
+        "sun_zenith_deg": float(np.nanmean(geometry["solar_zenith"]))
+        if np.isfinite(geometry["solar_zenith"]).any() else None,
+        "view_zenith_deg": float(np.nanmedian(geometry["view_zenith"]))
+        if np.isfinite(geometry["view_zenith"]).any() else None,
+        "relative_azimuth_deg": float(np.nanmedian(geometry["relative_azimuth"]))
+        if np.isfinite(geometry["relative_azimuth"]).any() else None,
+        "geometry_source": geometry["geometry_source"],
+        "geometry_complete": bool(np.isfinite(geometry["view_zenith"]).any()
+                                 and np.isfinite(geometry["solar_zenith"]).any()),
+        "geometry_valid_pixel_count": int(np.isfinite(geometry["view_zenith"]).sum()),
+        "geometry_grid_step_m": list(geometry.get("grid_step_m", [])),
         "crs": str(dst_crs),
         "transform": list(tuple(dst_transform)[:6]),
         "shape": [height, width],
         "target_grid_applied": target_grid is not None,
     }
     return {"reflectance": reflectance, "scl": scl, "qa_valid": qa_valid,
+            "geometry": geometry,
             "transform": dst_transform, "crs": dst_crs, "metadata": metadata}
 
 
 def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float = 20.0,
-                      reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE) -> dict:
-    """Harmonise scenes and require a common spatial grid before stacking."""
+                      reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE,
+                      reflectance_conversion_factor: float | Sequence[float] | None = None,
+                      tl_xml_paths: Sequence[str | Path] | dict | None = None) -> dict:
+    """Harmonise scenes and require a common spatial grid before stacking.
+
+    `reflectance_conversion_factor` may be a scalar or per-scene sequence of the
+    official S2 L2A factor; it is applied once on top of the 0.0001 DN scale.
+    `tl_xml_paths` may be a per-scene sequence or a mapping from scene directory
+    to MTD_TL.xml; when omitted, a companion metadata file is auto-detected.
+    """
     directories = list(scene_dirs)
     if not directories:
         raise ValueError("No Sentinel-2 scene directories supplied")
+    if isinstance(reflectance_conversion_factor, (list, tuple)):
+        factors: list[float | None] = list(reflectance_conversion_factor)
+        if len(factors) != len(directories):
+            raise ValueError("reflectance_conversion_factor must be scalar or per-scene")
+    else:
+        factors = [reflectance_conversion_factor] * len(directories)
+    if tl_xml_paths is None:
+        tl_paths: list[str | Path | None] = [None] * len(directories)
+    elif isinstance(tl_xml_paths, dict):
+        tl_paths = [tl_xml_paths.get(Path(path)) for path in directories]
+    else:
+        tl_paths = list(tl_xml_paths)
+        if len(tl_paths) != len(directories):
+            raise ValueError("tl_xml_paths must be scalar-or-per-scene matching the inputs")
     # Build a union grid in the first scene's projected CRS. This avoids
     # silently discarding valid pixels when acquisitions have different
     # clipped extents, while preserving one deterministic 20 m pixel lattice.
@@ -190,8 +220,10 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
     scenes = [
         harmonize_scene(p, resolution_m=resolution_m,
                         reflectance_scale=reflectance_scale,
-                        target_grid=target_grid)
-        for p in directories
+                        target_grid=target_grid,
+                        tl_xml_path=tl_paths[index],
+                        reflectance_conversion_factor=factors[index])
+        for index, p in enumerate(directories)
     ]
     scenes.sort(key=lambda s: s["metadata"]["date"])
     dates = [s["metadata"]["date"] for s in scenes]
@@ -199,10 +231,18 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
         raise ValueError("Every Sentinel-2 scene must have an acquisition date in MTL.json")
     if len(set(dates)) != len(dates):
         raise ValueError("Duplicate acquisition dates; mosaic same-day tiles before stacking")
+    geometry = {
+        key: np.stack([s["geometry"][key] for s in scenes])
+        for key in ("solar_zenith", "solar_azimuth", "view_zenith",
+                    "view_azimuth", "relative_azimuth")
+    }
+    geometry["valid"] = np.stack([s["geometry"]["valid"] for s in scenes])
+    geometry["geometry_source"] = [s["metadata"]["geometry_source"] for s in scenes]
     return {
         "reflectance": np.stack([s["reflectance"] for s in scenes]),
         "scl": np.stack([s["scl"] for s in scenes]),
         "qa_valid": np.stack([s["qa_valid"] for s in scenes]),
+        "geometry": geometry,
         "dates": np.asarray([s["metadata"]["date"] for s in scenes]),
         "band_names": np.asarray(BANDS),
         "metadata": [s["metadata"] for s in scenes],

@@ -20,28 +20,79 @@ from biospectra.satellite.sentinel2 import load_scene_series
 from biospectra.temporal.meteorology import fetch_daily
 
 
+def _reflectance_factor(scene_dir: Path) -> float | None:
+    """Read the official S2 L2A reflectance conversion factor from MTL.json."""
+    mtl_path = scene_dir / "MTL.json"
+    if not mtl_path.is_file():
+        return None
+    try:
+        mtl = json.loads(mtl_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    properties = mtl.get("properties", {})
+    value = properties.get("s2:reflectance_conversion_factor") if isinstance(properties, dict) else None
+    if value is None:
+        return None
+    try:
+        factor = float(value)
+    except (TypeError, ValueError):
+        return None
+    return factor if np.isfinite(factor) and factor > 0 else None
+
+
+def _granule_metadata_paths(scene_dirs: list[Path], metadata_dir: Path | None) -> list[Path | None]:
+    if metadata_dir is None:
+        return [None] * len(scene_dirs)
+    metadata_dir = Path(metadata_dir)
+    paths: list[Path | None] = []
+    for scene_dir in scene_dirs:
+        mtl_path = scene_dir / "MTL.json"
+        date = None
+        if mtl_path.is_file():
+            try:
+                date = str(json.loads(mtl_path.read_text(encoding="utf-8")).get("datetime", ""))[:10]
+            except (json.JSONDecodeError, OSError):
+                date = None
+        candidate = None
+        if date:
+            for name in (f"{date.replace('-', '')}_MTD_TL.xml", f"{date}_MTD_TL.xml"):
+                candidate = metadata_dir / name
+                if candidate.is_file():
+                    break
+        paths.append(candidate)
+    return paths
+
+
 def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: float,
                  start: date, end: date, gdd_base_c: float = 10.0,
-                 reflectance_scale: float = 1e-4) -> dict:
+                 reflectance_scale: float = 1e-4,
+                 granule_metadata_dir: Path | None = None) -> dict:
     metadata_path = output.with_suffix(".metadata.json")
     if output.exists() or metadata_path.exists():
         raise FileExistsError(f"Refusing to overwrite existing output or metadata: {output}")
     scene_dirs = sorted(p for p in scene_root.glob("sentinel_*") if p.is_dir())
     if not scene_dirs:
         raise FileNotFoundError(f"No sentinel_* scene directories found in {scene_root}")
-    series = load_scene_series(scene_dirs, resolution_m=20.0,
-                               reflectance_scale=reflectance_scale)
+    factors = [_reflectance_factor(path) for path in scene_dirs]
+    tl_paths = _granule_metadata_paths(scene_dirs, granule_metadata_dir)
+    missing_factors = [path.name for path, factor in zip(scene_dirs, factors) if factor is None]
+    series = load_scene_series(
+        scene_dirs, resolution_m=20.0, reflectance_scale=reflectance_scale,
+        reflectance_conversion_factor=factors, tl_xml_paths=tl_paths,
+    )
     weather = fetch_daily(latitude, longitude, start, end, gdd_base_c=gdd_base_c)
     output.parent.mkdir(parents=True, exist_ok=True)
-    scene_geometry = np.asarray([
-        [scene["sun_zenith_deg"],
-         scene["view_zenith_deg"] if scene["view_zenith_deg"] is not None else np.nan,
-         scene["relative_azimuth_deg"] if scene["relative_azimuth_deg"] is not None else np.nan]
-        for scene in series["metadata"]
-    ], dtype=np.float32)
+    geometry = series["geometry"]
+    geometry_degrees = np.stack([
+        np.dstack([geometry["solar_zenith"][index],
+                   geometry["view_zenith"][index],
+                   geometry["relative_azimuth"][index]])
+        for index in range(len(series["dates"]))
+    ]).astype(np.float32)
     arrays = {
         "reflectance": series["reflectance"],
-        "geometry_degrees": scene_geometry,
+        "geometry_degrees": np.ascontiguousarray(geometry_degrees),
+        "geometry_valid": np.ascontiguousarray(geometry["valid"]),
         "scl": series["scl"],
         "qa_valid": series["qa_valid"],
         "scene_dates": series["dates"],
@@ -61,20 +112,35 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
     }
     np.savez_compressed(output, **arrays)
     metadata = {
-        "schema_version": "biospectra-f5-inputs-1",
+        "schema_version": "biospectra-f5-inputs-2",
         "satellite": {
             "scenes": series["metadata"],
             "grid": series["grid"],
             "bands": series["band_names"].tolist(),
             "valid_pixel_count_by_scene": series["qa_valid"].sum(axis=(1, 2)).astype(int).tolist(),
-            "geometry_complete_by_scene": [bool(s["geometry_complete"]) for s in series["metadata"]],
-            "geometry_note": "Columns are solar zenith, view zenith, relative azimuth. Missing view metadata remains NaN; do not impute nominal angles for physical retrieval.",
+            "geometry_complete_by_scene": [
+                bool(np.isfinite(series["geometry"]["view_zenith"][index]).any())
+                for index in range(len(series["dates"]))
+            ],
+            "geometry_pixel_count_by_scene": [
+                int(np.isfinite(series["geometry"]["view_zenith"][index]).sum())
+                for index in range(len(series["dates"]))
+            ],
+            "reflectance_conversion_factor_by_scene": factors,
+            "reflectance_conversion_factor_missing_scenes": missing_factors,
+            "reflectance_scale_applied": reflectance_scale,
+            "geometry_note": (
+                "Per-pixel solar/view zenith and relative azimuth come from the official "
+                "MTD_TL.xml 5 km angle grids bilinearly interpolated to the 20 m union grid. "
+                "Missing metadata stays NaN and is abstained on; no nominal angles are substituted."
+            ),
         },
         "meteorology": weather["metadata"],
         "roi_representative_coordinate": {"latitude": latitude, "longitude": longitude},
         "date_range": {"start": start.isoformat(), "end": end.isoformat()},
         "output": str(output),
         "reflectance_shape": list(series["reflectance"].shape),
+        "geometry_shape": list(geometry_degrees.shape),
         "weather_days": int(len(weather["dates"])),
         "notes": [
             "Sentinel-2 observations are irregular acquisition dates; no daily reflectance interpolation is performed.",
@@ -84,6 +150,11 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
             "This bundle is an input artifact, not a validated CWC retrieval.",
         ],
     }
+    metadata["output_sha256"] = hashlib.sha256(output.read_bytes()).hexdigest()
+    metadata_path.write_text(
+        json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    return metadata
     metadata["output_sha256"] = hashlib.sha256(output.read_bytes()).hexdigest()
     metadata_path.write_text(
         json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8"
@@ -101,12 +172,15 @@ def main():
     parser.add_argument("--end", type=date.fromisoformat, required=True)
     parser.add_argument("--gdd-base-c", type=float, default=10.0)
     parser.add_argument("--reflectance-scale", type=float, default=1e-4)
+    parser.add_argument("--granule-metadata-dir", type=Path,
+                        help="Directory containing {YYYYMMDD}_MTD_TL.xml angle metadata")
     args = parser.parse_args()
     if args.end < args.start:
         parser.error("--end must be on or after --start")
     print(json.dumps(build_bundle(
         args.scene_root, args.out, args.latitude, args.longitude,
         args.start, args.end, args.gdd_base_c, args.reflectance_scale,
+        args.granule_metadata_dir,
     ), indent=2, allow_nan=False))
 
 

@@ -388,13 +388,14 @@ def execute_f2(
     out_dir = Path(out_dir)
     if out_dir.exists():
         raise OutputExistsError(f"output directory already exists: {out_dir}")
-    # Create the log only after the existence check: RunLog.__init__ mkdirs its
-    # parent, which would otherwise make the `out_dir.exists()` check raise.
-    log = log or RunLog(out_dir / "run.log")
     tmp_dir = out_dir.parent / f"{out_dir.name}.tmp-{os.getpid()}"
     if tmp_dir.exists():
         raise OutputExistsError(f"temporary output directory already exists: {tmp_dir}")
     tmp_dir.mkdir(parents=True)
+    # The log lives inside tmp_dir so the atomic rename below moves it into the
+    # final output directory. RunLog.__init__ mkdirs its parent, so it must point
+    # at tmp_dir, not out_dir: out_dir must stay absent until os.replace.
+    log = log or RunLog(tmp_dir / "run.log")
 
     try:
         log.write(f"run_id={out_dir.name} seed={seed} quick={quick} out={out_dir}")

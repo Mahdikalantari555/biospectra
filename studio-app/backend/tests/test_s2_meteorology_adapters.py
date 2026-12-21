@@ -1,3 +1,4 @@
+import json
 from datetime import date
 import numpy as np
 import pytest
@@ -209,9 +210,13 @@ def test_f5_bundle_persists_geospatial_grid_and_separate_time_axes(tmp_path, mon
         assert bundle["grid_crs"].item() == "EPSG:32639"
         assert bundle["grid_resolution_m"].item() == pytest.approx(20.)
         assert bundle["scene_dates"].tolist() == ["2025-06-01"]
-        assert bundle["geometry_degrees"].shape == (1, 3)
-        assert np.isfinite(bundle["geometry_degrees"][0, 0])
-        assert np.isnan(bundle["geometry_degrees"][0, 1:]).all()
+        assert bundle["geometry_degrees"].shape == (1, 5, 5, 3)
+        # Solar geometry falls back to MTL sun properties; view geometry is
+        # missing without MTD_TL.xml and must remain NaN (no imputation).
+        assert np.isfinite(bundle["geometry_degrees"][:, :, :, 0]).all()
+        assert np.isnan(bundle["geometry_degrees"][:, :, :, 1:]).all()
+        assert bundle["geometry_valid"].shape == (1, 5, 5)
+        assert not bundle["geometry_valid"].any()
         assert bundle["weather_dates"].tolist() == ["2025-06-01", "2025-06-02"]
     sidecar = json.loads(out.with_suffix(".metadata.json").read_text())
     assert sidecar["output_sha256"] == metadata["output_sha256"]
@@ -219,3 +224,66 @@ def test_f5_bundle_persists_geospatial_grid_and_separate_time_axes(tmp_path, mon
     assert sidecar["satellite"]["geometry_complete_by_scene"] == [False]
     with pytest.raises(FileExistsError):
         prepare_inputs.build_bundle(scene_root, out, 30., 50., date(2025, 6, 1), date(2025, 6, 2))
+
+
+def _write_mtl_tl(path, *, sun_zenith=30.0, sun_azimuth=150.0,
+                 view_zenith=5.0, view_azimuth=280.0):
+    """Write a minimal official-style MTD_TL.xml with constant 23x23 angle grids."""
+    n = 23
+
+    def block(values):
+        cells = " ".join(f"{values:.6f}" for _ in range(n))
+        return "<Values_List>" + "".join(f"<VALUES>{cells}</VALUES>" for _ in range(n)) + "</Values_List>"
+
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Level-2A_Tile_ID xmlns="https://psd-14.sentinel2.eo.esa.int/PSD/S2_PDI_Level-2A_Tile_Metadata.xsd">
+  <Geometric_Info>
+    <Tile_Geocoding>
+      <Geoposition resolution="20"><ULX>500000</ULX><ULY>3500020</ULY><XDIM>20</XDIM><YDIM>-20</YDIM></Geoposition>
+    </Tile_Geocoding>
+    <Tile_Angles>
+      <Sun_Angles_Grid><Zenith>{block(sun_zenith)}</Zenith><Azimuth>{block(sun_azimuth)}</Azimuth></Sun_Angles_Grid>
+      <Viewing_Incidence_Angles_Grids bandId="0" detectorId="8">
+        <Zenith>{block(view_zenith)}</Zenith><Azimuth>{block(view_azimuth)}</Azimuth>
+      </Viewing_Incidence_Angles_Grids>
+    </Tile_Angles>
+  </Geometric_Info>
+</Level-2A_Tile_ID>
+"""
+    path.write_text(xml, encoding="utf-8")
+
+
+def test_scene_geometry_uses_official_mtl_tl_angle_grid(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+    import biospectra.satellite.sentinel2 as sentinel2
+    scene = tmp_path / "sentinel_20250601_geom"
+    scene.mkdir()
+    for band in sentinel2.BANDS:
+        resolution = 10 if band in {"blue", "green", "red", "nir08"} else 20
+        size = 100 // resolution
+        with rasterio.open(scene / f"{band}.tif", "w", driver="GTiff", height=size, width=size,
+            count=1, dtype="uint16", crs="EPSG:32639",
+            transform=from_origin(500000, 3500000, resolution, resolution), nodata=0) as ds:
+            ds.write(np.full((size, size), 1000, dtype=np.uint16), 1)
+    with rasterio.open(scene / "scl.tif", "w", driver="GTiff", height=5, width=5,
+        count=1, dtype="uint8", crs="EPSG:32639",
+        transform=from_origin(500000, 3500000, 20, 20), nodata=0) as ds:
+        ds.write(np.full((5, 5), 4, dtype=np.uint8), 1)
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": "scene-geom", "datetime": "2025-06-01", "processing_level": "L2A",
+        "METADATA": {"SUN_PARAMETERS": {"SUN_ELEVATION": 60, "SUN_AZIMUTH": 150}},
+    }), encoding="utf-8")
+    _write_mtl_tl(scene / "MTD_TL.xml")
+    result = sentinel2.harmonize_scene(scene, target_grid=(5, 5, from_origin(500000, 3500000, 20, 20), "EPSG:32639"))
+    geometry = result["geometry"]
+    assert geometry["geometry_source"] == "MTD_TL_official_angle_grid"
+    assert geometry["valid"].all()
+    assert np.isfinite(geometry["solar_zenith"]).all()
+    assert np.isfinite(geometry["view_zenith"]).all()
+    # Constant 23x23 grids -> constant per-pixel angles.
+    assert np.allclose(geometry["solar_zenith"], 30.0)
+    assert np.allclose(geometry["view_zenith"], 5.0)
+    assert np.allclose(geometry["relative_azimuth"], 130.0)
+    assert result["metadata"]["geometry_complete"] is True
+    assert result["metadata"]["geometry_valid_pixel_count"] == 25

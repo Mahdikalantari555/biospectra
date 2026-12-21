@@ -97,7 +97,14 @@ def observe_canopy_state(state:ArrayLike)->FloatArray:
     return _vector(state,3,"state")[:2].copy()
 
 def finite_difference_jacobian(function:Callable[[FloatArray],ArrayLike],point:ArrayLike,*,step:float=1e-5)->FloatArray:
-    """Central finite-difference Jacobian with scale-aware perturbations."""
+    """Central finite-difference Jacobian with scale-aware perturbations.
+
+    Parameters constrained to a closed domain (e.g. ``lai_senescence_per_day >= 0``)
+    cannot always be perturbed symmetrically without leaving the domain.  When a
+    symmetric perturbation raises or returns non-finite values, a one-sided
+    forward difference is used for that column, which is the mathematically
+    correct derivative at a domain boundary.
+    """
     x=np.asarray(point,dtype=np.float64)
     if x.ndim!=1 or not np.all(np.isfinite(x)) or not np.isfinite(step) or step<=0:
         raise ValueError("point must be a finite vector and step must be finite and > 0")
@@ -108,7 +115,24 @@ def finite_difference_jacobian(function:Callable[[FloatArray],ArrayLike],point:A
     for col in range(x.size):
         delta=step*max(1.0,abs(float(x[col])))
         plus,minus=x.copy(),x.copy(); plus[col]+=delta; minus[col]-=delta
-        high,low=np.asarray(function(plus),dtype=np.float64),np.asarray(function(minus),dtype=np.float64)
+        try:
+            high=np.asarray(function(plus),dtype=np.float64)
+        except Exception:
+            high=None
+        try:
+            low=np.asarray(function(minus),dtype=np.float64)
+        except Exception:
+            low=None
+        if high is None or low is None:
+            if high is None and low is None:
+                raise ValueError("function raised for both ± perturbations at column %d" % col)
+            if high is None:
+                # Only the plus side is valid: backward difference at an upper bound.
+                jac[:,col]=(base-low)/delta
+            else:
+                # Only the minus side is valid: forward difference at a lower bound.
+                jac[:,col]=(high-base)/delta
+            continue
         if high.shape!=base.shape or low.shape!=base.shape:
             raise ValueError("function output shape changed during finite differences")
         if not np.all(np.isfinite(high)) or not np.all(np.isfinite(low)):

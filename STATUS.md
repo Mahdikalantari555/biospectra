@@ -71,14 +71,60 @@ Complete all proposal phases F0–F6 in strict order per the runbook, with rigor
 - `studio-app/backend/src/biospectra/temporal/meteorology.py` — Open-Meteo daily
 - `studio-app/backend/tests/test_s2_meteorology_adapters.py` — 10 adapter tests pass
 
-## Pending Tasks (ordered per runbook)
-1. **F2**: Resolve model prediction path (dict vs MLPEnsemble), run full 10-scenario set
-2. **F3**: Run full EKF/RTS synthetic twin execution, verify assimilate_batch pipeline
-3. **F4**: Integrate abstention reason codes with retrieval pipeline
-4. **F5**: Complete farm masking, GeoTIFF/CSV exports, run metadata
-5. **All**: Run all relevant tests, distinguish software tests from real scientific validation
-6. **Update**: documentation/todo/RUNBOOK with final status
-7. **Final**: Review diff, commit, PUSH to main
+## F2 — PROSAIL-rendered Twin ✅ RUNS (quick, 6 scenarios)
+- Fixed `with_injected_pulse` resampling acquisition days with `range(0, days, step)`
+  and then calling `candidate_days.index(d)` -> `ValueError: tuple.index`. What-if
+  now preserves the original acquisition grid (optionally subsamples by index).
+- Fixed `finite_difference_jacobian` (state_space.py) crashing at parameter lower
+  bounds (`lai_senescence_per_day=0.0` perturbed to -1e-5). Now falls back to a
+  one-sided forward difference when a symmetric perturbation raises/non-finite.
+- Fixed output-dir logic: RunLog mkdir'd `out_dir`, tripping the post-run
+  existence check. Log now written inside `tmp_dir`, existence check moved to
+  just before the atomic `os.replace`.
+- Quick set (6 scenarios) runs clean: aggregate `K2_CWC_ONLY_FALLBACK_PARTIAL`,
+  no-growth control correctly falls back to CWC-only. Full 10-scenario run NOT
+  yet re-verified after these fixes.
+
+## F3 — Batched EKF/RTS pipeline.py ⚠ PARTIAL (see "Bugs fixed / remaining")
+Fixed in `experiments/13_kalman_smoother/pipeline.py`:
+- `assimilate_batch` used `observations_array` before assignment (NameError).
+- `_solve_psd` pinv path did `(k,m,m) @ (k,n_rhs,m)` matmul when rhs was not
+  square; now solves per-matrix via a list comprehension.
+- Update/RTS gain used a pre-transposed RHS through a left solver, yielding
+  `S^{-1} P H^T` (invalid m,3) and `F P_f P_p^{-1}` (wrong, F not symmetric).
+  Now pass `H P` / `F P_f` and transpose the result.
+- `r_sub` read from `cov_c` (NaN innovation-covariance output) instead of `r`
+  (observation covariance input).
+- `m = len(pattern)` (always 2) instead of `pattern_array.sum()` (1 for partial
+  obs), so `h_sub`/`r_sub` shapes were inconsistent.
+- Tuple `pattern` used for boolean indexing; numpy treats a tuple as multi-axis
+  index. Now uses boolean `pattern_array`.
+- Missing `dt_days` in the RTS `_batched_transition_jacobian` call (arity error).
+- S pushed slightly out of [0,1] by cross-covariance; added in-loop physical
+  clipping of filtered means (approximate; covariance not transformed).
+
+REMAINING / NOT VERIFIED:
+- `_run_assimilation_batch` RTS clip still references nonexistent `_state_bounds`
+  (line ~1086) -> NameError after the forward loop; must be `state_bounds`.
+- Batched-vs-single-pixel equivalence NOT yet confirmed end-to-end (blocked by
+  the above NameError). The documented equivalence test must pass before F3 is
+  marked complete.
+- `fit_process_parameters`, `h2_evaluation`, `benchmark_chunk_sizes` NOT yet
+  executed.
+
+## Bugs fixed across phases (for next agent reference)
+1. F2 `with_injected_pulse`: invented acquisition days -> tuple.index crash.
+2. F2 `finite_difference_jacobian`: no lower-bound handling (one-sided fallback).
+3. F2 output dir: RunLog mkdir before existence check -> spurious error.
+4. F3 `assimilate_batch`: undefined `observations_array`.
+5. F3 `_solve_psd`: non-square rhs in pinv batch path.
+6. F3 gain orientation: transposed RHS through left solver (wrong math).
+7. F3 `r_sub` from innovation_cov (NaN) instead of observation covariance r.
+8. F3 `m = len(pattern)` instead of valid-channel count.
+9. F3 tuple vs boolean-mask indexing.
+10. F3 RTS jacobian call arity (missing dt_days).
+11. F3 `_state_bounds` NameError (stale symbol) in RTS clip - STILL OPEN.
+12. state_space.py finite_difference_jacobian boundary fallback (see 2).
 
 ## Scientific Safeguards
 - Never invent view geometry / ground truth / results / uncertainty
