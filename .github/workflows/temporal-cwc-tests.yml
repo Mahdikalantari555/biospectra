@@ -7,7 +7,12 @@ on:
       - "studio-app/backend/src/biospectra/retrieval/**"
       - "studio-app/backend/tests/test_temporal_cwc.py"
       - "studio-app/backend/tests/test_retrieval_ensemble.py"
+      - "studio-app/backend/tests/test_synthetic_experiments.py"
       - "studio-app/backend/pyproject.toml"
+      - "experiments/11_retrieval_mlp/**"
+      - "experiments/12_twin_identifiability/**"
+      - "experiments/13_kalman_smoother/**"
+      - "experiments/14_abstention/**"
       - ".github/workflows/temporal-cwc-tests.yml"
   pull_request:
     paths:
@@ -15,7 +20,12 @@ on:
       - "studio-app/backend/src/biospectra/retrieval/**"
       - "studio-app/backend/tests/test_temporal_cwc.py"
       - "studio-app/backend/tests/test_retrieval_ensemble.py"
+      - "studio-app/backend/tests/test_synthetic_experiments.py"
       - "studio-app/backend/pyproject.toml"
+      - "experiments/11_retrieval_mlp/**"
+      - "experiments/12_twin_identifiability/**"
+      - "experiments/13_kalman_smoother/**"
+      - "experiments/14_abstention/**"
       - ".github/workflows/temporal-cwc-tests.yml"
 
 jobs:
@@ -31,5 +41,13 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: studio-app/backend/pyproject.toml
-      - run: python -m pip install -e ".[test,retrieval]"
-      - run: python -m pytest tests/test_temporal_cwc.py tests/test_retrieval_ensemble.py -q
+      - run: python -m pip install -e ".[test,retrieval,prosail-upstream]"
+      - run: python -m pytest tests/test_temporal_cwc.py tests/test_retrieval_ensemble.py tests/test_synthetic_experiments.py -q
+      - name: PROSAIL retrieval integration smoke
+        working-directory: .
+        run: |
+          PYTHONPATH=studio-app/backend/src python experiments/11_retrieval_mlp/train.py \
+            --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
+            --samples 300 --models 3 --max-iter 120 \
+            --out "\${RUNNER_TEMP}/biospectra-mlp-smoke/model.joblib"
+          python -c "import json, os; p=os.path.join(os.environ['RUNNER_TEMP'], 'biospectra-mlp-smoke', 'model.training.json'); d=json.load(open(p)); assert d['synthetic_sample_count']==300 and d['split']['locked_test']>0"
