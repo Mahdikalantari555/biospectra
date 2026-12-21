@@ -1,4 +1,4 @@
-"""Small, dependency-light state-space primitives for temporal CWC retrieval."""
+"""Daily canopy-water process primitives for temporal CWC retrieval."""
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
@@ -48,7 +48,7 @@ class ProcessParameters:
 
 @dataclass(frozen=True, slots=True)
 class CanopyWaterProcess:
-    """Daily process baseline; forcing is [GDD, precipitation_mm, ET0_mm]."""
+    """Daily process; forcing is [GDD, rain_mm, ET0_mm, optional irrigation_mm]."""
     parameters: ProcessParameters = ProcessParameters()
 
     @staticmethod
@@ -58,14 +58,18 @@ class CanopyWaterProcess:
         return float(np.clip((storage-threshold)/(1.0-threshold),0.0,1.0))
 
     def step(self,state:ArrayLike,forcing:ArrayLike,dt_days:float=1.0)->FloatArray:
-        x,u=_vector(state,3,"state"),_vector(forcing,3,"forcing")
+        x=_vector(state,3,"state")
+        u=np.asarray(forcing,dtype=np.float64)
+        if u.shape not in ((3,),(4,)) or not np.all(np.isfinite(u)):
+            raise ValueError("forcing must be finite [GDD, rain_mm, ET0_mm, optional irrigation_mm]")
         if dt_days<=0 or not np.isfinite(dt_days):
             raise ValueError("dt_days must be finite and > 0")
         lai,cw,storage=x; p=self.parameters
         if lai<0 or cw<0 or not 0<=storage<=1:
             raise ValueError("state must satisfy LAI>=0, Cw>=0 and S in [0, 1]")
-        gdd,precipitation,et0=u
-        if min(gdd,precipitation,et0)<0:
+        gdd,precipitation,et0=u[:3]
+        irrigation=float(u[3]) if u.size==4 else 0.0
+        if min(gdd,precipitation,et0,irrigation)<0:
             raise ValueError("forcing values must be non-negative")
         stress=self.water_response(storage,p.water_stress_threshold)
         growth=p.lai_growth_per_gdd*gdd*(1.0-min(lai/p.lai_max,1.0))*stress
@@ -75,13 +79,13 @@ class CanopyWaterProcess:
         relaxation=1.0-np.exp(-dt_days/p.cw_relaxation_days)
         cw_next=max(0.0,cw+relaxation*(cw_target-cw))
         kc=p.kc_min+(p.kc_max-p.kc_min)*min(lai/p.lai_max,1.0)
-        storage_next=np.clip(storage+(precipitation-et0*kc*(0.35+0.65*stress))/p.soil_capacity_mm,0.0,1.0)
+        storage_next=np.clip(storage+(precipitation+irrigation-et0*kc*(0.35+0.65*stress))/p.soil_capacity_mm,0.0,1.0)
         return np.array([lai_next,cw_next,storage_next],dtype=np.float64)
 
     def simulate(self,initial_state:ArrayLike,forcings:ArrayLike)->FloatArray:
         inputs=np.asarray(forcings,dtype=np.float64)
-        if inputs.ndim!=2 or inputs.shape[1]!=3 or not np.all(np.isfinite(inputs)):
-            raise ValueError("forcings must be a finite (time, 3) array")
+        if inputs.ndim!=2 or inputs.shape[1] not in (3,4) or not np.all(np.isfinite(inputs)):
+            raise ValueError("forcings must be a finite (time, 3) or (time, 4) array")
         states=np.empty((inputs.shape[0]+1,3),dtype=np.float64)
         states[0]=_vector(initial_state,3,"initial_state")
         for index,forcing in enumerate(inputs):

@@ -13,6 +13,7 @@ on:
       - "experiments/12_twin_identifiability/**"
       - "experiments/13_kalman_smoother/**"
       - "experiments/14_abstention/**"
+      - "experiments/15_unknown_irrigation/**"
       - ".github/workflows/temporal-cwc-tests.yml"
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - "experiments/12_twin_identifiability/**"
       - "experiments/13_kalman_smoother/**"
       - "experiments/14_abstention/**"
+      - "experiments/15_unknown_irrigation/**"
       - ".github/workflows/temporal-cwc-tests.yml"
 
 jobs:

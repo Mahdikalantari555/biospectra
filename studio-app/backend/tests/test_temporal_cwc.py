@@ -3,7 +3,7 @@ import pytest
 from biospectra.temporal import (
     CanopyWaterProcess, ProcessParameters, apply_abstention, calibrate_abstention,
     cwc_green_kg_m2, coverage_risk_curve, ekf_rts_smoother,
-    finite_difference_jacobian, identifiability_report, observe_canopy_state,
+    finite_difference_jacobian, identifiability_report, observe_canopy_state, simulate_irrigation_pulse,
 )
 
 def test_cwc_conversion_and_validation():
@@ -21,6 +21,21 @@ def test_process_bounds_and_input_contract():
     with pytest.raises(ValueError): model.step([1, .02, .5], [1, -1, 3])
     with pytest.raises(ValueError): ProcessParameters(soil_capacity_mm=0)
     with pytest.raises(ValueError): ProcessParameters(lai_senescence_per_day=float("nan"))
+
+def test_irrigation_pulse_forcing_is_backward_compatible():
+    model = CanopyWaterProcess()
+    forcing = np.column_stack((np.full(5, 10.), np.zeros(5), np.full(5, 4.)))
+    initial = [1., .018, .2]
+    base = model.simulate(initial, forcing)
+    pulse = simulate_irrigation_pulse(model, initial, forcing, 80., 2.25)
+    zero_pulse = simulate_irrigation_pulse(model, initial, forcing, 0., 2.25)
+    np.testing.assert_allclose(zero_pulse, base)
+    assert pulse[3, 2] > base[3, 2]
+    assert pulse[4, 2] > base[4, 2]
+    with pytest.raises(ValueError):
+        simulate_irrigation_pulse(model, initial, forcing, -1., 2.)
+    with pytest.raises(ValueError):
+        simulate_irrigation_pulse(model, initial, forcing, 10., 4.5)
 
 def test_finite_difference_jacobian():
     jac = finite_difference_jacobian(lambda x: np.array([2*x[0] + 3*x[1], x[0] - x[1]]), [2, 4])
