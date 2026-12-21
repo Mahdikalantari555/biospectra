@@ -155,3 +155,12 @@
 - [ ] F5: frozen transfer to the existing 32-farm Khuzestan HLS data; produce weekly maps/time series and H7 plausibility report only (not accuracy claims).
 - [ ] F6: paper/thesis writing after scientific gates pass.
 - **Important:** Existing experiments 11–15 from the earlier v0.1 plan are reusable components, not a completed v0.3 implementation. In particular, the existing unknown-input pulse synthetic experiment is not an EKF unknown-input estimator.
+
+
+## CWC proposal v0.3 — local-agent runbook
+
+- [x] Add the ordered local execution guide: `docs/proposal/LOCAL_AGENT_RUNBOOK_CWC_v0.3.md`. It defines environment setup, F0 source intake and mandatory pixel-level SCL follow-up, F1 retrieval, F2 PROSAIL twin completion, F3 EKF/RTS, F4 validation-only abstention, F5 frozen Khuzestan transfer, F6 evidence packaging, commands, outputs and stop gates.
+- [ ] Local agent: execute the full F0 acquisition on Fedora `micromamba geo`; keep credentials in environment variables only; do not commit raw data.
+- [ ] Local agent: complete missing data-backed components explicitly identified in the Runbook (pixel-level SCL matchup QA, AmeriFlux/ERA5-Land retrieval and metadata, PROSAIL-rendered F2 twins, real-data F1/F3/F4 evaluators, and F5 deployment runner) with tests before running the relevant stage.
+- [ ] Follow the Runbook strictly: F1 only after F0 PASS; F2 after H1 review; F3 after F2 identifiability decision; F4 after F3; F5 only after F4 and frozen artifacts.
+- [ ] Do not label existing F2–F4 synthetic smoke scripts as completed scientific phases. Existing `15_unknown_irrigation` is a legacy synthetic pulse experiment, not the F5 Khuzestan deployment and not an EKF unknown-input estimator.
