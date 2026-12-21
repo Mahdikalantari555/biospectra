@@ -150,9 +150,11 @@ REMAINING / NOT VERIFIED:
 
 ## CI verification — 2026-12-21
 
-- **F0:** workflow passed after adding NumPy, but one rasterio-dependent SCL QA test was skipped because rasterio was absent. The workflow now installs rasterio too; the complete 18-test result is pending.
+- **F0:** all 18 tests passed in CI after adding both NumPy and rasterio; the categorical SCL pixel-QA test ran (not skipped).
 - **Experiments 07–09 + shared fixture:** CI passed; 26 tests passed and the Experiment 07/08 CPU smoke pilots completed with expected artifacts.
-- **F2/F3 temporal workflow:** CI passed. 16 integration/unit tests passed, 2 new F3 batch-regression tests passed, and the 300-sample PROSAIL retrieval smoke completed. F2 quick six-scenario run completed successfully with the expected partial K2 fallback. This does not establish full-run or field accuracy.
+- **F2/F3 temporal workflow:** CI passed. 16 integration/unit tests passed, 3 F3 batch-regression tests passed (including batched-vs-single-pixel EKF/RTS equivalence with a partial observation), and the 300-sample PROSAIL retrieval smoke completed. F2 quick six-scenario run completed successfully with the expected partial K2 fallback. This does not establish full-run or field accuracy.
 - **F5:** CI passed: 10 existing adapter tests plus 4 new bundle-builder tests. F5 now validates coordinates/date/scale and treats absent angle metadata as missing rather than passing a nonexistent path.
-- **F3 remains not fully closed:** batch-vs-single-pixel equivalence, parameter fitting, H2 evaluation and chunk benchmark still need dedicated validation.
+- **F3 remains not fully closed:** chunk-size invariance, parameter fitting, H2 evaluation and chunk benchmark still need dedicated validation.
 - **F5 remains partial:** farm-boundary masking and geospatial/CSV exports are still pending; the NPZ + metadata bundle is tested.
+
+- Root `AGENTS.md` and `todo.md` now permit an isolated Python 3.11 test environment when `micromamba geo` is unavailable; the current CI runner used Python 3.11.18 with project test dependencies.
