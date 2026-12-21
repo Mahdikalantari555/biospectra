@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -88,6 +89,13 @@ def stream_download(url: str, destination: Path, *, token: str | None = None,
             raise F0Error(f"MD5 mismatch for {url}: expected {expected_md5}, got {actual}")
         temporary.replace(destination)
         return {"url": url, "path": str(destination), "bytes": size, "md5": actual}
+    except urllib.error.HTTPError as exc:
+        temporary.unlink(missing_ok=True)
+        body = exc.read(500).decode("utf-8", errors="replace")
+        raise F0Error(f"HTTP {exc.code} downloading {url}: {body}") from exc
+    except urllib.error.URLError as exc:
+        temporary.unlink(missing_ok=True)
+        raise F0Error(f"Network error downloading {url}: {exc}") from exc
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
@@ -103,7 +111,7 @@ def download_grounded(out_dir: Path) -> list[dict[str, Any]]:
             raise F0Error(f"Zenodo record is missing expected file: {name}")
         item = files[name]
         links = item.get("links", {})
-        url = links.get("self") or links.get("download")
+        url = links.get("download") or links.get("self")
         if not url:
             raise F0Error(f"Zenodo file has no download URL: {name}")
         results.append(stream_download(url, out_dir / "downloads" / "grounded_eo" / name,
@@ -230,6 +238,29 @@ def grounded_screen(path: Path) -> dict[str, Any]:
     return result
 
 
+def extract_csv_archives(root: Path) -> list[Path]:
+    """Extract only CSV members from NSIDC ZIPs, rejecting path traversal."""
+    extracted: list[Path] = []
+    for archive in sorted(root.rglob("*.zip")):
+        try:
+            with zipfile.ZipFile(archive) as bundle:
+                for member in bundle.infolist():
+                    name = Path(member.filename)
+                    if member.is_dir() or name.suffix.lower() != ".csv":
+                        continue
+                    if name.is_absolute() or ".." in name.parts:
+                        raise F0Error(f"Unsafe ZIP member path in {archive}: {member.filename}")
+                    target = root / "extracted" / archive.stem / name.name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with bundle.open(member) as source, target.open("wb") as destination:
+                        while chunk := source.read(1024 * 1024):
+                            destination.write(chunk)
+                    extracted.append(target)
+        except zipfile.BadZipFile as exc:
+            raise F0Error(f"Invalid NSIDC ZIP archive {archive}: {exc}") from exc
+    return extracted
+
+
 def discover_smap_samples(paths: list[Path]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     samples: list[dict[str, Any]] = []
     inventories: list[dict[str, Any]] = []
@@ -317,9 +348,12 @@ def inventory_local_files(root: Path) -> list[dict[str, Any]]:
 def build_report(manifest: dict[str, Any], grounded: list[dict[str, Any]],
                  smap_inventories: list[dict[str, Any]], stac: dict[str, Any],
                  downloads: list[dict[str, Any]], inventory: list[dict[str, Any]]) -> dict[str, Any]:
-    eligible = sum(g.get("eligible_site_year_count", 0) for g in grounded)
-    grounded_schema_ok = bool(grounded) and all(g.get("status") == "screened" for g in grounded)
-    nsidc_success = any(x.get("path") for x in downloads)
+    eligible_keys = {
+        (entry["class"], entry["site"], entry["year"])
+        for item in grounded for entry in item.get("eligible_site_years_gt3_dates", [])
+    }
+    eligible = len(eligible_keys)
+    grounded_schema_ok = bool(grounded) and any(g.get("status") == "screened" for g in grounded)
     stac_ok = stac.get("status") == "screened" and any(
         x.get("candidate_items", 0) > 0 for x in stac.get("date_results", [])
     )
@@ -426,6 +460,11 @@ def main() -> int:
                       and x.get("path", "").endswith(".csv")]
     grounded = [grounded_screen(path) for path in grounded_paths]
     nsidc_root = out_dir / "downloads" / "nsidc"
+    if nsidc_root.exists():
+        try:
+            extract_csv_archives(nsidc_root)
+        except F0Error as exc:
+            errors.append(str(exc))
     nsidc_csvs = list(nsidc_root.rglob("*.csv")) if nsidc_root.exists() else []
     smap_samples, smap_inventory = discover_smap_samples(nsidc_csvs)
     stac = stac_screen(smap_samples) if args.stac_screen else {

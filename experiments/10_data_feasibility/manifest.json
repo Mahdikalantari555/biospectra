@@ -9,8 +9,14 @@
       "doi": "10.5281/zenodo.14293472",
       "record_url": "https://zenodo.org/records/14293472",
       "files": [
-        {"name": "all_fiducial_reference_measurements.csv", "md5": "f103d80ab11761e0411ab9d8dfd4bbac"},
-        {"name": "s2_l2a_matchups.csv", "md5": "b206bfd4e70580bf9e7204ddfa22ba9e"}
+        {
+          "name": "all_fiducial_reference_measurements.csv",
+          "md5": "f103d80ab11761e0411ab9d8dfd4bbac"
+        },
+        {
+          "name": "s2_l2a_matchups.csv",
+          "md5": "b206bfd4e70580bf9e7204ddfa22ba9e"
+        }
       ],
       "access": "open",
       "notes": "Zenodo record reports >16,000 measurements at 81 sites (2013-2022); matchup CSV contains contemporaneous S2 L2A observations within one day. F0 must independently filter CRO/GRA and >3 unique dates per site-year; calendar year is only a screening proxy until season boundaries are verified."
