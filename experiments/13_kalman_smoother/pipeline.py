@@ -1246,6 +1246,7 @@ def assimilate_batch(
             chunk_pixels=chunk_pixels,
             reset_mask=None,
             reset_lai_variance=reset_variance,
+            state_bounds=bounds_array,
             finite_difference_step=finite_difference_step,
         )
         reset_mask = harvest_reset_mask(
