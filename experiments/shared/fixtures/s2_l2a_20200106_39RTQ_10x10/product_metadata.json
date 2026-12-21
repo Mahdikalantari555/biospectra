@@ -1,0 +1,38 @@
+{
+  "fixture_window": {
+    "col_10m": 56,
+    "col_20m": 28,
+    "native_grids_preserved": true,
+    "note": "MTL.json is scene-level metadata; window bounds are in manifest.json.",
+    "row_10m": 1116,
+    "row_20m": 558,
+    "size_10m": 20,
+    "size_20m": 10,
+    "source_scene": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20200106_39RTQ_2T234503"
+  },
+  "limitations": [
+    "One 200 m x 200 m window on one date/tile; not a scene or regional sample.",
+    "No ground truth; not for accuracy, crop-specific or geographic claims.",
+    "SCL is limited to clear classes 4/5 in this window; no cloud/shadow/water/nodata is exercised."
+  ],
+  "offset_policy": "baseline 02.12 is below 04.00, so BOA_ADD_OFFSET is zero by product specification",
+  "offsets": {
+    "B11": 0.0,
+    "B12": 0.0,
+    "B2": 0.0,
+    "B3": 0.0,
+    "B4": 0.0,
+    "B5": 0.0,
+    "B6": 0.0,
+    "B7": 0.0,
+    "B8": 0.0,
+    "B8A": 0.0
+  },
+  "platform": "S2B",
+  "processing_baseline": "02.12",
+  "product_id": "S2B_MSIL2A_20200106T073209_R049_T39RTQ_20201002T234503",
+  "quantification_value": 10000.0,
+  "scaling": "BOA reflectance=(DN+0.0)/10000",
+  "sensing_time": "2020-01-06T07:32:09.024000Z",
+  "tile": "39RTQ"
+}

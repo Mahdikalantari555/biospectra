@@ -47,6 +47,36 @@
 - [x] Cancelled and documented; no further execution tasks are active.
 
 
+## Shared fixture — real Sentinel-2 L2A 10x10 window (implemented and tested)
+
+- [x] **Implemented:** a committed 10x10 (200 m x 200 m) cloud-free window from
+  real Sentinel-2B L2A, 2020-01-06, tile 39RTQ, baseline 02.12, item
+  `S2B_MSIL2A_20200106T073209_R049_T39RTQ_20201002T234503`. Native 10 m/20 m
+  DN grids are preserved (20x20 for B02/B03/B04/B08; 10x10 for B05/B06/B07/
+  B8A/B11/B12/SCL); SCL classes are 4/5 only, no DN=0. Includes a generator
+  (`experiments/shared/fixtures/build_s2_l2a_fixture.py`), a loader
+  (`experiments/shared/s2_l2a_fixture.py`), contract/smoke tests
+  (`experiments/shared/tests/test_s2_l2a_fixture.py`), `manifest.json`,
+  `product_metadata.json`, `bands.json`, and a README.
+- [x] **Tested:** `micromamba run -n geo python -m pytest experiments/shared/tests -q`
+  -> 9 passed in 0.82 s. Covers manifest hashes/size, native grids/DN bounds,
+  `/10000` scaling, Experiment 09 band/metadata contracts, loader
+  harmonization, backend `harmonize_scene` equivalence, generator `--check`,
+  and the <100 KiB size budget.
+- **Artifact:** `experiments/shared/fixtures/s2_l2a_20200106_39RTQ_10x10/`
+  (indexed payload 17.4 KiB; directory ~72 KiB including manifest/README).
+- **Provenance/limitations:** one window on one date/tile; no ground truth; not
+  for accuracy/crop/geographic claims; the window does not exercise
+  cloud/shadow/water masking. Regeneration requires the local source scene
+  `/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20200106_39RTQ_2T234503` (not
+  committed); the committed fixture is standalone. The optional
+  `s2:reflectance_conversion_factor` is recorded but not applied by the
+  Experiment 09 `/10000` protocol.
+- **Commands:** regenerate/check with
+  `micromamba run -n geo python experiments/shared/fixtures/build_s2_l2a_fixture.py --source ... --out ... --row 558 --col 28 --size 10 --force`
+  and add `--check` (with `--out`) to verify. See the fixture README and
+  `todo.md` experiment rules: this is a fixture, not an executed experiment run.
+
 ## Experiment 04 — completed local run (2026-12-19; verify artifacts remain local)
 
 - [x] Trained CWC MLP ensemble on 80,460 synthetic PROSAIL-D samples; 12-member ensemble, seed 42.

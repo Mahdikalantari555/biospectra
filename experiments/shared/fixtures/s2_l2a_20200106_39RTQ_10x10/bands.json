@@ -1,0 +1,12 @@
+{
+  "B11": "scene/swir16.tif",
+  "B12": "scene/swir22.tif",
+  "B2": "scene/blue.tif",
+  "B3": "scene/green.tif",
+  "B4": "scene/red.tif",
+  "B5": "scene/rededge05.tif",
+  "B6": "scene/rededge06.tif",
+  "B7": "scene/rededge07.tif",
+  "B8": "scene/nir08.tif",
+  "B8A": "scene/nir08a.tif"
+}

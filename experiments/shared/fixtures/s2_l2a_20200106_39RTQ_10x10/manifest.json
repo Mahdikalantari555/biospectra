@@ -1,0 +1,263 @@
+{
+  "bands": {
+    "B11": {
+      "dtype": "uint16",
+      "file": "scene/swir16.tif",
+      "max_dn": 3276,
+      "min_dn": 1164,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "B12": {
+      "dtype": "uint16",
+      "file": "scene/swir22.tif",
+      "max_dn": 2982,
+      "min_dn": 577,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "B2": {
+      "dtype": "uint16",
+      "file": "scene/blue.tif",
+      "max_dn": 1284,
+      "min_dn": 90,
+      "native_resolution_m": 10.0,
+      "shape": [
+        20,
+        20
+      ]
+    },
+    "B3": {
+      "dtype": "uint16",
+      "file": "scene/green.tif",
+      "max_dn": 1880,
+      "min_dn": 335,
+      "native_resolution_m": 10.0,
+      "shape": [
+        20,
+        20
+      ]
+    },
+    "B4": {
+      "dtype": "uint16",
+      "file": "scene/red.tif",
+      "max_dn": 2392,
+      "min_dn": 203,
+      "native_resolution_m": 10.0,
+      "shape": [
+        20,
+        20
+      ]
+    },
+    "B5": {
+      "dtype": "uint16",
+      "file": "scene/rededge05.tif",
+      "max_dn": 2317,
+      "min_dn": 879,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "B6": {
+      "dtype": "uint16",
+      "file": "scene/rededge06.tif",
+      "max_dn": 4552,
+      "min_dn": 1225,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "B7": {
+      "dtype": "uint16",
+      "file": "scene/rededge07.tif",
+      "max_dn": 5248,
+      "min_dn": 1338,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "B8": {
+      "dtype": "uint16",
+      "file": "scene/nir08.tif",
+      "max_dn": 6196,
+      "min_dn": 1390,
+      "native_resolution_m": 10.0,
+      "shape": [
+        20,
+        20
+      ]
+    },
+    "B8A": {
+      "dtype": "uint16",
+      "file": "scene/nir08a.tif",
+      "max_dn": 5451,
+      "min_dn": 1423,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    },
+    "SCL": {
+      "dtype": "uint8",
+      "file": "scene/scl.tif",
+      "max_dn": 5,
+      "min_dn": 4,
+      "native_resolution_m": 20.0,
+      "shape": [
+        10,
+        10
+      ]
+    }
+  },
+  "created_utc": "2026-12-21T13:18:16+00:00",
+  "files": {
+    "bands.json": {
+      "bytes": 288,
+      "sha256": "99cc612a98df173eecbc73690f775b2f56fb6836c1a34f3aa0e6551295c3b9b7"
+    },
+    "product_metadata.json": {
+      "bytes": 1199,
+      "sha256": "453d1d2c3a81a6ef9d1d9cd1461efc5f5848f4fd40026f0f2616f2caf9f3060f"
+    },
+    "scene/MTL.json": {
+      "bytes": 3810,
+      "sha256": "bf7381ae11c391fea17336d25834275ccbbb612cb15e7971706cbb35c96b4334"
+    },
+    "scene/blue.tif": {
+      "bytes": 1366,
+      "sha256": "b3f52731facf0230d44a5f80d26ab521193771adbb87f90a8582f54ad5628adb"
+    },
+    "scene/green.tif": {
+      "bytes": 1376,
+      "sha256": "8f41f67531d79b0b0f592c2cd1ab56f53b11041af7426fa20310d28ff0e711e7"
+    },
+    "scene/nir08.tif": {
+      "bytes": 1400,
+      "sha256": "71bfe9fc7415947a7c3958934d9970dc5d4c92bfbd93c529d946cb79b16f024d"
+    },
+    "scene/nir08a.tif": {
+      "bytes": 966,
+      "sha256": "006d5d3db959fbba3fa957f3b87411cc94b352daa8d647d8e472a821f61822ce"
+    },
+    "scene/red.tif": {
+      "bytes": 1388,
+      "sha256": "57d73ef061b10408a18cb1dae44f9d24b3eb7b3bed3a4ae053dac3a87f350d91"
+    },
+    "scene/rededge05.tif": {
+      "bytes": 952,
+      "sha256": "1c23ae6ea73ccdeeeb2d80b9b39996b6b482cfc2ac5ffee2b7b67869d8e30a0c"
+    },
+    "scene/rededge06.tif": {
+      "bytes": 964,
+      "sha256": "13003863e2d6b7cf6e39b951c282097e500e91c1ace217bcc96b78a41c5e8c8e"
+    },
+    "scene/rededge07.tif": {
+      "bytes": 966,
+      "sha256": "c5989941d125b68299ee115a6b760106520b6d78ee0590aacaa7a14e700ec5ca"
+    },
+    "scene/scl.tif": {
+      "bytes": 780,
+      "sha256": "fbd9b348868ac04ee8e0ba3496d8ec6a3ea1d07735bf8230bd873f115522e707"
+    },
+    "scene/swir16.tif": {
+      "bytes": 952,
+      "sha256": "a644bc58f85dcff3f821cc9b8b9b9724f476c8ed8eb9ae9c32fc1389b54004b3"
+    },
+    "scene/swir22.tif": {
+      "bytes": 954,
+      "sha256": "52c74899143b59a61e8b23b1e4209d226e0a5769e944b0e3d9165a186aa335cb"
+    }
+  },
+  "fixture": true,
+  "fixture_id": "s2_l2a_20200106_39RTQ_10x10",
+  "generator": {
+    "boa_add_offset": 0.0,
+    "quantification_value": 10000.0,
+    "script": "experiments/shared/fixtures/build_s2_l2a_fixture.py",
+    "source_col_20m": 28,
+    "source_row_20m": 558,
+    "source_size_20m": 10
+  },
+  "license": {
+    "data": "ESA/Copernicus Sentinel-2 L2A, openly available; local Planetary Computer copy",
+    "fixture_code": "repository license"
+  },
+  "limitations": [
+    "One 200 m x 200 m window on one date/tile; not a scene or regional sample.",
+    "No ground truth; not for accuracy, crop-specific or geographic claims.",
+    "SCL is limited to clear classes 4/5 in this window; no cloud/shadow/water/nodata is exercised.",
+    "Native 10 m and 20 m grids are preserved; consumers must resample explicitly."
+  ],
+  "not_a_data_source": true,
+  "purpose": "real-S2-L2A smoke/regression fixture; not a dataset, training or validation sample",
+  "scaling": {
+    "formula": "BOA reflectance=(DN+0.0)/10000",
+    "note": "Experiment 09 protocol for baseline 02.12; the optional s2:reflectance_conversion_factor is recorded but not applied here.",
+    "offsets": {
+      "B11": 0.0,
+      "B12": 0.0,
+      "B2": 0.0,
+      "B3": 0.0,
+      "B4": 0.0,
+      "B5": 0.0,
+      "B6": 0.0,
+      "B7": 0.0,
+      "B8": 0.0,
+      "B8A": 0.0
+    },
+    "quantification_value": 10000.0
+  },
+  "scl": {
+    "classes_present": [
+      4,
+      5
+    ],
+    "clear_classes": [
+      4,
+      5
+    ],
+    "file": "scene/scl.tif",
+    "nodata_dn0_is_no_data": true
+  },
+  "size_budget_bytes": 2097152,
+  "size_bytes": 17361,
+  "source": {
+    "boa_add_offset": 0.0,
+    "cloud_cover_scene": 0.15666,
+    "datetime": "2020-01-06",
+    "granule_id": "S2B_OPER_MSI_L2A_TL_ESRI_20201002T234505_A014804_T39RTQ_N02.12",
+    "item_id": "S2B_MSIL2A_20200106T073209_R049_T39RTQ_20201002T234503",
+    "kind": "Sentinel-2 L2A GeoTIFF window (GeoDataEngine layout)",
+    "platform": "Sentinel-2B",
+    "processing_baseline": "02.12",
+    "quantification_value": 10000.0,
+    "reflectance_conversion_factor": 1.03431015876652,
+    "source_scene": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20200106_39RTQ_2T234503",
+    "tile": "39RTQ"
+  },
+  "version": 1,
+  "window": {
+    "col_10m": 56,
+    "col_20m": 28,
+    "extent_m_10m": 200,
+    "extent_m_20m": 200,
+    "native_grids_preserved": true,
+    "row_10m": 1116,
+    "row_20m": 558,
+    "size_10m": 20,
+    "size_20m": 10
+  }
+}

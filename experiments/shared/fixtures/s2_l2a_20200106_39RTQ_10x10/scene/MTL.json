@@ -1,0 +1,151 @@
+{
+  "METADATA": {
+    "PRODUCT_METADATA": {
+      "ACQUISITION_DATE": "2020-01-06",
+      "CLOUD_COVER": 0.15666,
+      "PLATFORM": "Sentinel-2B",
+      "PROCESSING_LEVEL": "L2A",
+      "PRODUCT_ID": "S2B_MSIL2A_20200106T073209_R049_T39RTQ_20201002T234503",
+      "SENSOR": "msi"
+    },
+    "SUN_PARAMETERS": {
+      "SUN_AZIMUTH": null,
+      "SUN_ELEVATION": null
+    }
+  },
+  "assets": [
+    "AOT",
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B09",
+    "B11",
+    "B12",
+    "B8A",
+    "SCL",
+    "WVP",
+    "visual",
+    "preview",
+    "tilejson",
+    "safe-manifest",
+    "granule-metadata",
+    "inspire-metadata",
+    "product-metadata",
+    "rendered_preview",
+    "datastrip-metadata"
+  ],
+  "bbox": [
+    47.838188440724835,
+    30.607154337277855,
+    49.005580402104115,
+    31.619796171169355
+  ],
+  "cloud_cover": 0.15666,
+  "collection": "sentinel-2-l2a",
+  "datetime": "2020-01-06",
+  "fixture": true,
+  "fixture_window": {
+    "col_10m": 56,
+    "col_20m": 28,
+    "native_grids_preserved": true,
+    "note": "MTL.json is scene-level metadata; window bounds are in manifest.json.",
+    "row_10m": 1116,
+    "row_20m": 558,
+    "size_10m": 20,
+    "size_20m": 10,
+    "source_scene": "/home/mahdi/RS/Thesis/Data/s2_l2a/sentinel_20200106_39RTQ_2T234503"
+  },
+  "geometry": {
+    "coordinates": [
+      [
+        [
+          49.0055804,
+          31.0931114
+        ],
+        [
+          48.96610543,
+          30.9586698
+        ],
+        [
+          48.92299476,
+          30.81131149
+        ],
+        [
+          48.8800494,
+          30.66393533
+        ],
+        [
+          48.86927562,
+          30.62679581
+        ],
+        [
+          47.87082448,
+          30.60715434
+        ],
+        [
+          47.83818844,
+          31.5963908
+        ],
+        [
+          48.99455611,
+          31.61979617
+        ],
+        [
+          49.0055804,
+          31.0931114
+        ]
+      ]
+    ],
+    "type": "Polygon"
+  },
+  "ggop:mgrs_grid": null,
+  "item_id": "S2B_MSIL2A_20200106T073209_R049_T39RTQ_20201002T234503",
+  "platform": "Sentinel-2B",
+  "processing_level": "L2A",
+  "properties": {
+    "constellation": "Sentinel 2",
+    "datetime": "2020-01-06T07:32:09.024000Z",
+    "eo:cloud_cover": 0.15666,
+    "instruments": [
+      "msi"
+    ],
+    "platform": "Sentinel-2B",
+    "proj:code": "EPSG:32639",
+    "s2:cloud_shadow_percentage": 0.637667,
+    "s2:dark_features_percentage": 2.206083,
+    "s2:datastrip_id": "S2B_OPER_MSI_L2A_DS_ESRI_20201002T234505_S20200106T073209_N02.12",
+    "s2:datatake_id": "GS2B_20200106T073209_014804_N02.12",
+    "s2:datatake_type": "INS-NOBS",
+    "s2:degraded_msi_data_percentage": 0.0,
+    "s2:generation_time": "2020-10-02T23:45:03.366Z",
+    "s2:granule_id": "S2B_OPER_MSI_L2A_TL_ESRI_20201002T234505_A014804_T39RTQ_N02.12",
+    "s2:high_proba_clouds_percentage": 0.022759,
+    "s2:mean_solar_azimuth": 160.277594693127,
+    "s2:mean_solar_zenith": 56.2761897921886,
+    "s2:medium_proba_clouds_percentage": 0.129911,
+    "s2:mgrs_tile": "39RTQ",
+    "s2:nodata_pixel_percentage": 2.981059,
+    "s2:not_vegetated_percentage": 76.68047,
+    "s2:processing_baseline": "02.12",
+    "s2:product_type": "S2MSI2A",
+    "s2:product_uri": "S2B_MSIL2A_20200106T073209_N0212_R049_T39RTQ_20201002T234503.SAFE",
+    "s2:reflectance_conversion_factor": 1.03431015876652,
+    "s2:saturated_defective_pixel_percentage": 0.0,
+    "s2:snow_ice_percentage": 0.0,
+    "s2:thin_cirrus_percentage": 0.003991,
+    "s2:unclassified_percentage": 3.569082,
+    "s2:vegetation_percentage": 8.823366,
+    "s2:water_percentage": 7.926678,
+    "sat:orbit_state": "descending",
+    "sat:relative_orbit": 49
+  },
+  "sensor": "msi",
+  "spacecraft": "Sentinel 2",
+  "view:sun_azimuth": null,
+  "view:sun_elevation": null
+}
