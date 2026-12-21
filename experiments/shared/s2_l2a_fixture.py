@@ -77,7 +77,9 @@ class S2L2AFixture:
         dn = self.read_dn(name).astype(np.float32)
         offset = float(self.metadata["offsets"][name])
         quantification = float(self.metadata["quantification_value"])
-        return (dn + offset) / quantification
+        reflectance = (dn + offset) / quantification
+        reflectance[dn == 0] = np.nan  # Sentinel-2 L2A DN=0 is NO_DATA.
+        return reflectance
 
     def harmonize_20m(self, *, apply_conversion_factor: bool = False) -> tuple[np.ndarray, np.ndarray]:
         """Return (reflectance (H,W,10) float32, SCL (H,W) uint8) on the 20 m grid.
@@ -110,7 +112,8 @@ class S2L2AFixture:
             with rasterio.open(self.band_path(name)) as src:
                 dn = src.read(1).astype(np.float32)
                 if src.res[0] > 10.001:
-                    destination = dn
+                    destination = dn.copy()
+                    destination[dn == 0] = np.nan
                 else:
                     destination = np.full((height, width), np.nan, dtype=np.float32)
                     reproject(
