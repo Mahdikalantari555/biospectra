@@ -403,13 +403,26 @@ def execute_f2(
     try:
         log.write(f"run_id={out_dir.name} seed={seed} quick={quick} out={out_dir}")
         srf = load_srf(srf_path)
+        # If the stand-in artifact belongs inside the final run directory,
+        # write it under tmp_dir and let the final atomic rename publish it.
+        requested_stand_in = Path(stand_in_out)
+        try:
+            stand_in_relative = requested_stand_in.relative_to(out_dir)
+        except ValueError:
+            effective_stand_in = requested_stand_in
+            published_stand_in = requested_stand_in
+        else:
+            effective_stand_in = tmp_dir / stand_in_relative
+            published_stand_in = out_dir / stand_in_relative
         model, model_metadata = load_retrieval_model(
             Path(retrieval_model),
             srf=srf,
-            stand_in_out=Path(stand_in_out),
+            stand_in_out=effective_stand_in,
             seed=seed,
             allow_stand_in=allow_stand_in,
         )
+        if model_metadata.get("role") == "twin_retrieval_stand_in":
+            model_metadata["path"] = str(published_stand_in)
         log.write(
             f"retrieval_model role={model_metadata['role']} path={model_metadata['path']} "
             f"sha256={model_metadata['sha256'][:16]}..."
