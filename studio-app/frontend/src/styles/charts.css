@@ -1,0 +1,311 @@
+/* ===== Enhanced Dependency-Free SVG Charts ===== */
+
+.chart-wrap.interactive {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.chart-wrap.interactive:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+
+.chart-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+/* Override absolute positioning when toolbar lives inside .chart-head */
+.chart-head .chart-tools {
+  position: static;
+  margin-right: auto;
+}
+
+.chart-tool-sep {
+  width: 1px;
+  height: 18px;
+  background: #244634;
+  margin: 0 2px;
+  align-self: center;
+}
+
+.chart-tool {
+  font-size: 11.5px;
+  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.chart-tool svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.chart-tool:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.chart-tool.active {
+  background: #123526;
+  border-color: var(--green);
+  color: var(--green-soft);
+}
+
+.chart-wrap.brush-mode .chart-plot svg {
+  cursor: crosshair;
+}
+
+.chart-wrap.dragging .chart-plot svg {
+  cursor: grabbing;
+}
+
+.chart-note {
+  font-size: 10.5px;
+  color: #f0cf8e;
+  background: rgba(112, 86, 42, 0.16);
+  border: 1px solid rgba(112, 86, 42, 0.5);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+}
+
+.chart-note[hidden] {
+  display: none;
+}
+
+.chart-hint {
+  font-size: 10px;
+  color: #6b8879;
+  line-height: 1.5;
+  text-align: right;
+  padding: 0 2px;
+}
+
+/* SVG Elements */
+.axis-line {
+  stroke: #2c4f3d;
+  stroke-width: 1.1;
+}
+
+.axis-label-y2 {
+  fill: #7cc4ff;
+  font: 10.5px system-ui;
+}
+
+.axis-title-y2 {
+  fill: #7cc4ff;
+  font: 10.5px system-ui;
+}
+
+.vertical-marker-line {
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
+}
+
+.vertical-marker-label {
+  font: 10px Vazirmatn, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.brush-rect {
+  fill: rgba(57, 217, 138, 0.16);
+  stroke: #39d98a;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.scatter-dot {
+  transition: r 0.12s, opacity 0.12s;
+  cursor: pointer;
+}
+
+.scatter-dot:hover {
+  stroke: #eff8f2;
+  stroke-width: 1.6;
+}
+
+.hist-bar {
+  transition: opacity 0.12s;
+  cursor: pointer;
+}
+
+.hist-bar:hover {
+  opacity: 1;
+  stroke: #e5f1eb;
+  stroke-width: 1;
+}
+
+.bar-rect {
+  transition: filter 0.12s, opacity 0.12s;
+  cursor: pointer;
+}
+
+.bar-rect:hover {
+  filter: brightness(1.14);
+}
+
+.bar-zero-line {
+  stroke: #567d68;
+  stroke-width: 1.2;
+}
+
+.hm-cell {
+  cursor: pointer;
+  transition: stroke 0.12s;
+}
+
+.hm-cell:hover,
+.hm-cell.hm-active {
+  stroke: #eff8f2;
+  stroke-width: 1.8;
+}
+
+.cell-label.dark-ink {
+  fill: #071912;
+  font-weight: 600;
+}
+
+.cell-label.light-ink {
+  fill: #edf7f1;
+  font-weight: 600;
+}
+
+/* Interactive Tooltip */
+.chart-tooltip {
+  min-width: 140px;
+  max-width: 280px;
+  z-index: 6;
+}
+
+.tip-meta {
+  color: #9dc0ad;
+  font-size: 10px;
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid #1d3b2c;
+}
+
+.tip-row b {
+  margin-right: auto;
+  padding-right: 6px;
+}
+
+.tip-label {
+  color: #cfe6d8;
+  font-family: Vazirmatn, system-ui, sans-serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+/* Accessible Table View */
+.chart-table-wrap {
+  width: 100%;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #1c3829;
+  border-radius: var(--radius-sm);
+  background: #08140e;
+}
+
+.chart-table-wrap[hidden] {
+  display: none;
+}
+
+.chart-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid #1c3829;
+  font-size: 11px;
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  background: #0a1912;
+  z-index: 2;
+}
+
+.chart-table-wrap table {
+  font-size: 11px;
+}
+
+.chart-table-wrap thead th {
+  position: sticky;
+  top: 31px;
+  background: #0d1f17;
+  z-index: 1;
+}
+
+/* Legend bar for static/interactive charts */
+.chart-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 2px 6px 0;
+  font-size: 10.5px;
+  color: var(--text-soft);
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.chart-legend-swatch.dashed {
+  height: 0;
+  border-top: 2px dashed currentColor;
+  background: transparent;
+}
+
+.chart-legend-swatch.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.chart-legend-swatch.band {
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0.45;
+}
+
+/* Interactive wrapper for heatmap / barChart tooltips */
+.interactive-svg-box {
+  position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.interactive-svg-box .chart-tooltip {
+  position: absolute;
+}

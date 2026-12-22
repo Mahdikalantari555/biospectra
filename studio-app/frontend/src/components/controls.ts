@@ -1,11 +1,13 @@
-/** Registry-driven parameter controls with constraint modes. */
+/** Registry-driven parameter controls with constraint modes, free-param tag chips, and lab state sync. */
 
 import type {
   ParameterDefinition,
   ParameterMode,
   ParameterSetting,
 } from "../api/types";
+import { getLabState, setLabState, type SettingsMap } from "../app/state";
 import { fa } from "../i18n/fa";
+import "../styles/labs.css";
 import { escapeHtml } from "./ui";
 
 export interface ParamState extends ParameterDefinition {
@@ -48,6 +50,135 @@ export function toSettings(params: ParamState[]): SettingsPayload {
   return payload;
 }
 
+/** Apply a saved/rerun ParameterSetting preset onto `params` in place (clamped safely to bounds). */
+export function applySettingsPreset(
+  params: ParamState[],
+  preset: SettingsMap | null | undefined,
+): boolean {
+  if (!preset || typeof preset !== "object") return false;
+  let applied = false;
+  for (const item of params) {
+    const raw = preset[item.id];
+    if (!raw || typeof raw !== "object") continue;
+    if (typeof raw.value === "number" && Number.isFinite(raw.value)) {
+      item.value = Math.min(item.maximum, Math.max(item.minimum, raw.value));
+      applied = true;
+    }
+    if (
+      raw.mode === "fixed" ||
+      raw.mode === "free" ||
+      raw.mode === "bounded" ||
+      raw.mode === "prior"
+    ) {
+      item.mode = raw.mode;
+      applied = true;
+    }
+    if (typeof raw.lower === "number" && Number.isFinite(raw.lower)) {
+      item.lower = Math.min(item.maximum, Math.max(item.minimum, raw.lower));
+    }
+    if (typeof raw.upper === "number" && Number.isFinite(raw.upper)) {
+      item.upper = Math.min(item.maximum, Math.max(item.minimum, raw.upper));
+    }
+    if (item.lower > item.upper) {
+      item.lower = item.minimum;
+      item.upper = item.maximum;
+    }
+    if (typeof raw.prior_mean === "number" && Number.isFinite(raw.prior_mean)) {
+      item.prior_mean = Math.min(item.maximum, Math.max(item.minimum, raw.prior_mean));
+    }
+    if (typeof raw.prior_std === "number" && Number.isFinite(raw.prior_std) && raw.prior_std > 0) {
+      item.prior_std = raw.prior_std;
+    }
+  }
+  return applied;
+}
+
+/** Copy current parameter settings into shared app state for cross-view continuity. */
+export function syncSettingsToLab(params: ParamState[]): void {
+  setLabState({ settings: toSettings(params) });
+}
+
+/** Restore saved settings from shared app state when present. */
+export function restoreSettingsFromLab(params: ParamState[]): boolean {
+  return applySettingsPreset(params, getLabState().settings);
+}
+
+/** Reset every parameter back to its registry default and fixed mode. */
+export function resetParams(params: ParamState[], freeIds: string[] = []): void {
+  const freeSet = new Set(freeIds);
+  for (const item of params) {
+    item.value = item.default;
+    item.mode = freeSet.has(item.id) ? "free" : "fixed";
+    item.lower = item.minimum;
+    item.upper = item.maximum;
+    item.prior_mean = item.default;
+    item.prior_std = Math.max((item.maximum - item.minimum) / 10, 1e-6);
+  }
+}
+
+/** Return IDs of all non-fixed parameters (free, bounded, prior). */
+export function getFreeParamIds(params: ParamState[]): string[] {
+  return params.filter((item) => item.mode !== "fixed").map((item) => item.id);
+}
+
+export interface FreeChipBarOptions {
+  label?: string;
+  onChange: () => void;
+  showCount?: boolean;
+  syncLab?: boolean;
+}
+
+/** Render quick toggle tag chips for switching parameters between free and fixed. */
+export function renderFreeParamChips(
+  container: HTMLElement,
+  params: ParamState[],
+  options: FreeChipBarOptions,
+): void {
+  const freeCount = getFreeParamIds(params).length;
+  const label = options.label ?? fa.controls.freeCount;
+  const showCount = options.showCount !== false;
+
+  container.classList.add("free-chip-bar");
+  container.innerHTML = `
+    <div class="free-chip-bar-head">
+      <span>${escapeHtml(label)}</span>
+      ${
+        showCount
+          ? `<span class="free-chip-meta"><span class="num">${freeCount}</span> ${escapeHtml(fa.controls.freeCount)}</span>`
+          : ""
+      }
+    </div>
+    <div class="chip-group" role="group" aria-label="${escapeHtml(label)}">
+      ${params
+        .map((item) => {
+          const isFree = item.mode === "free";
+          const isConstrained = item.mode === "bounded" || item.mode === "prior";
+          const cls = isFree
+            ? "chip active"
+            : isConstrained
+              ? "chip chip-constrained"
+              : "chip";
+          const badge = isConstrained
+            ? `<span class="chip-badge">${escapeHtml(fa.modes[item.mode])}</span>`
+            : "";
+          return `<button type="button" class="${cls}" data-free-chip="${escapeHtml(item.id)}" aria-pressed="${item.mode !== "fixed"}" title="${escapeHtml(item.label_fa)} (${escapeHtml(item.unit)})">${escapeHtml(item.symbol)}${badge}</button>`;
+        })
+        .join("")}
+    </div>`;
+
+  container.querySelectorAll<HTMLButtonElement>("[data-free-chip]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.freeChip;
+      const item = params.find((p) => p.id === id);
+      if (!item) return;
+      item.mode = item.mode === "fixed" ? "free" : "fixed";
+      if (options.syncLab) syncSettingsToLab(params);
+      renderFreeParamChips(container, params, options);
+      options.onChange();
+    });
+  });
+}
+
 function stepFor(item: ParameterDefinition): number {
   const span = item.maximum - item.minimum;
   if (span <= 0.1) return 0.0001;
@@ -76,6 +207,10 @@ export const ADVANCED_IDS: ReadonlySet<string> = new Set([
 export interface ControlsOptions {
   /** Show only these groups (default: all). */
   groups?: string[];
+  /** Include the quick free-parameter tag chips bar above groups (default: false). */
+  showFreeChips?: boolean;
+  /** Sync edits back into shared app state (`lab.settings`) automatically (default: false). */
+  syncLab?: boolean;
   on_change: () => void;
 }
 
@@ -99,7 +234,10 @@ export function renderControls(
   );
 
   const showAdvanced = container.dataset.showAdvanced === "true";
+  const visibleParams = ordered.flatMap(([, items]) => items);
+
   container.innerHTML = `
+    ${options.showFreeChips ? `<div data-controls-chips></div>` : ""}
     <button type="button" class="text-button advanced-toggle" data-advanced-toggle
             aria-expanded="${showAdvanced}">${
       showAdvanced ? fa.controls.hideAdvanced : fa.controls.showAdvanced
@@ -114,6 +252,38 @@ export function renderControls(
       )
       .join("")}`;
 
+  const chipsBox = container.querySelector<HTMLElement>("[data-controls-chips]");
+
+  const notifyChange = (): void => {
+    if (options.syncLab) syncSettingsToLab(params);
+    options.on_change();
+  };
+
+  const sync = (item: ParamState): void => {
+    const slider = container.querySelector<HTMLInputElement>(`#r-${item.id}`);
+    const number = container.querySelector<HTMLInputElement>(`#n-${item.id}`);
+    const modeSelect = container.querySelector<HTMLSelectElement>(`#mode-${item.id}-select`);
+    const paramBox = container.querySelector<HTMLElement>(`#param-${item.id}`);
+    if (slider) slider.value = String(item.value);
+    if (number) number.value = String(item.value);
+    if (modeSelect) modeSelect.value = item.mode;
+    if (paramBox) paramBox.dataset.active = item.mode !== "fixed" ? "1" : "0";
+    refreshExtraFields(container, item);
+  };
+
+  const renderEmbeddedChips = (): void => {
+    if (!chipsBox) return;
+    renderFreeParamChips(chipsBox, visibleParams, {
+      label: fa.controls.freeCount,
+      syncLab: options.syncLab,
+      onChange: () => {
+        for (const item of visibleParams) sync(item);
+        options.on_change();
+      },
+    });
+  };
+  renderEmbeddedChips();
+
   container
     .querySelector<HTMLButtonElement>("[data-advanced-toggle]")
     ?.addEventListener("click", (event) => {
@@ -124,16 +294,7 @@ export function renderControls(
       button.textContent = next ? fa.controls.hideAdvanced : fa.controls.showAdvanced;
     });
 
-  const sync = (item: ParamState): void => {
-    const slider = container.querySelector<HTMLInputElement>(`#r-${item.id}`);
-    const number = container.querySelector<HTMLInputElement>(`#n-${item.id}`);
-    if (slider) slider.value = String(item.value);
-    if (number) number.value = String(item.value);
-    const modeBox = container.querySelector<HTMLElement>(`#mode-${item.id}`);
-    if (modeBox) modeBox.dataset.mode = item.mode;
-  };
-
-  for (const item of params) {
+  for (const item of visibleParams) {
     const slider = container.querySelector<HTMLInputElement>(`#r-${item.id}`);
     const number = container.querySelector<HTMLInputElement>(`#n-${item.id}`);
     const mode = container.querySelector<HTMLSelectElement>(`#mode-${item.id}-select`);
@@ -153,7 +314,7 @@ export function renderControls(
     slider?.addEventListener("input", () => {
       item.value = Number(slider.value);
       if (number) number.value = String(item.value);
-      options.on_change();
+      notifyChange();
     });
     number?.addEventListener("change", () => {
       const raw = Number(number.value);
@@ -161,7 +322,7 @@ export function renderControls(
         ? Math.min(item.maximum, Math.max(item.minimum, raw))
         : item.value;
       sync(item);
-      options.on_change();
+      notifyChange();
     });
     mode?.addEventListener("change", () => {
       item.mode = mode.value as ParameterMode;
@@ -176,29 +337,30 @@ export function renderControls(
       const paramBox = container.querySelector<HTMLElement>(`#param-${item.id}`);
       if (paramBox) paramBox.dataset.active = item.mode !== "fixed" ? "1" : "0";
       refreshExtraFields(container, item);
-      options.on_change();
+      renderEmbeddedChips();
+      notifyChange();
     });
     lower?.addEventListener("change", () => {
       const raw = Number(lower.value);
-      if (Number.isFinite(raw)) item.lower = raw;
+      if (Number.isFinite(raw)) item.lower = Math.min(item.maximum, Math.max(item.minimum, raw));
       refreshExtraFields(container, item);
-      options.on_change();
+      notifyChange();
     });
     upper?.addEventListener("change", () => {
       const raw = Number(upper.value);
-      if (Number.isFinite(raw)) item.upper = raw;
+      if (Number.isFinite(raw)) item.upper = Math.min(item.maximum, Math.max(item.minimum, raw));
       refreshExtraFields(container, item);
-      options.on_change();
+      notifyChange();
     });
     pmean?.addEventListener("change", () => {
       const raw = Number(pmean.value);
-      if (Number.isFinite(raw)) item.prior_mean = raw;
-      options.on_change();
+      if (Number.isFinite(raw)) item.prior_mean = Math.min(item.maximum, Math.max(item.minimum, raw));
+      notifyChange();
     });
     pstd?.addEventListener("change", () => {
       const raw = Number(pstd.value);
       if (Number.isFinite(raw) && raw > 0) item.prior_std = raw;
-      options.on_change();
+      notifyChange();
     });
   }
 }
@@ -234,8 +396,8 @@ function controlHtml(item: ParamState): string {
       <input id="r-${item.id}" type="range" min="${item.minimum}" max="${item.maximum}"
              step="${step}" value="${item.value}">
       <div class="parameter-meta">
-        <span>${item.minimum} – ${item.maximum}</span>
-        <span>${escapeHtml(item.unit)}</span>
+        <span class="ltr num">${item.minimum} – ${item.maximum}</span>
+        <span class="ltr">${escapeHtml(item.unit)}</span>
       </div>
       <div class="parameter-constraints" id="mode-${item.id}" data-mode="${item.mode}">
         <select id="mode-${item.id}-select" class="mode-select" aria-label="${fa.common.mode}">
@@ -257,5 +419,3 @@ function controlHtml(item: ParamState): string {
       </div>
     </div>`;
 }
-
-

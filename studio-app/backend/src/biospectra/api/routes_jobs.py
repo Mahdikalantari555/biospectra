@@ -8,7 +8,8 @@ from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, StreamingResponse
 
 from biospectra.api.deps import JOBS, STORE
-from biospectra.core.errors import BioSpectraError, NotFoundError
+from biospectra.api.schemas import RunCompareRequest, RunUpdateRequest
+from biospectra.core.errors import BioSpectraError, ConflictError, NotFoundError
 from biospectra.storage.runs import validate_run_id
 
 router = APIRouter(tags=["jobs"])
@@ -39,8 +40,11 @@ def job_events(job_id: str) -> StreamingResponse:
         raise
 
     def generator():
-        for record in JOBS.subscribe(job_id):
-            yield f"data: {json.dumps(record, ensure_ascii=False, default=str)}\n\n"
+        for event_name, payload in JOBS.subscribe_events(job_id, heartbeat_seconds=15.0):
+            if event_name == "keepalive":
+                yield ": keepalive\n\n"
+            else:
+                yield f"event: {event_name}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
 
     return StreamingResponse(
         generator(),
@@ -62,12 +66,77 @@ def list_runs() -> dict:
     return {"runs": STORE.list()}
 
 
+@router.post("/runs/compare")
+def compare_runs(payload: RunCompareRequest) -> dict:
+    runs_out = []
+    metric_keys_set: set[str] = set()
+    param_keys_set: set[str] = set()
+    for run_id in payload.run_ids:
+        record = STORE.load(run_id)
+        result = record.get("result") or {}
+        metrics = result.get("metrics") if isinstance(result, dict) else {}
+        if not isinstance(metrics, dict):
+            metrics = {}
+        estimates = result.get("estimates") if isinstance(result, dict) else {}
+        if not isinstance(estimates, dict):
+            estimates = {}
+        obj_comp = result.get("objective_components") if isinstance(result, dict) else {}
+        if not isinstance(obj_comp, dict):
+            obj_comp = {}
+        metric_keys_set.update(str(k) for k in metrics.keys())
+        param_keys_set.update(str(k) for k in estimates.keys())
+        meta = record.get("metadata") or {}
+        runs_out.append(
+            {
+                "run_id": record.get("run_id", run_id),
+                "kind": record.get("kind"),
+                "state": record.get("state"),
+                "title": meta.get("title", ""),
+                "created_at": record.get("created_at"),
+                "algorithm": result.get("algorithm") if isinstance(result, dict) else None,
+                "seed": result.get("seed") if isinstance(result, dict) else None,
+                "metrics": metrics,
+                "estimates": estimates,
+                "objective_components": obj_comp,
+                "warnings": list(result.get("warnings") or []) if isinstance(result, dict) else [],
+            }
+        )
+    return {
+        "runs": runs_out,
+        "metric_keys": sorted(metric_keys_set),
+        "parameter_keys": sorted(param_keys_set),
+    }
+
+
 @router.get("/runs/{run_id}")
 def get_run(run_id: str) -> dict:
     try:
         return STORE.load(run_id)
     except BioSpectraError as exc:
         raise
+
+
+@router.patch("/runs/{run_id}")
+def update_run(run_id: str, payload: RunUpdateRequest) -> dict:
+    updated = STORE.update_metadata(
+        run_id, title=payload.title, notes=payload.notes, tags=payload.tags
+    )
+    if STORE.exists(run_id):
+        record = STORE.load(run_id)
+        JOBS.sync_metadata(run_id, record.get("metadata") or {})
+    return updated
+
+
+@router.delete("/runs/{run_id}")
+def delete_run(run_id: str) -> dict:
+    validate_run_id(run_id)
+    if JOBS.is_active(run_id):
+        raise ConflictError(f"امکان حذف اجرای در حال انجام وجود ندارد: {run_id}")
+    if not STORE.exists(run_id):
+        raise NotFoundError(f"Run not found: {run_id}")
+    JOBS.evict(run_id)
+    STORE.delete(run_id)
+    return {"deleted": True, "run_id": run_id}
 
 
 @router.get("/runs/{run_id}/exports")
@@ -98,6 +167,9 @@ def download_export(
         ".txt": "text/plain; charset=utf-8",
         ".tif": "image/tiff",
         ".tiff": "image/tiff",
+        ".png": "image/png",
+        ".svg": "image/svg+xml",
+        ".npz": "application/octet-stream",
     }
     return FileResponse(
         path,

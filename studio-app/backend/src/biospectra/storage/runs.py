@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -78,6 +79,7 @@ class RunStore:
                 continue
             if not isinstance(record, dict):
                 continue
+            meta = record.get("metadata") or {}
             summaries.append(
                 {
                     "run_id": record.get("run_id", path.stem),
@@ -87,11 +89,59 @@ class RunStore:
                     "finished_at": record.get("finished_at"),
                     "message": record.get("message", ""),
                     "error": record.get("error"),
-                    "title": record.get("metadata", {}).get("title", ""),
+                    "title": meta.get("title", ""),
+                    "notes": meta.get("notes", ""),
+                    "tags": list(meta.get("tags") or []),
                 }
             )
         summaries.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
         return summaries
+
+    def summary(self, run_id: str) -> dict[str, Any]:
+        record = self.load(run_id)
+        meta = record.get("metadata") or {}
+        return {
+            "run_id": record.get("run_id", run_id),
+            "kind": record.get("kind"),
+            "state": record.get("state"),
+            "created_at": record.get("created_at"),
+            "finished_at": record.get("finished_at"),
+            "message": record.get("message", ""),
+            "error": record.get("error"),
+            "title": meta.get("title", ""),
+            "notes": meta.get("notes", ""),
+            "tags": list(meta.get("tags") or []),
+        }
+
+    def update_metadata(
+        self,
+        run_id: str,
+        *,
+        title: str | None = None,
+        notes: str | None = None,
+        tags: list[str] | None = None,
+    ) -> dict[str, Any]:
+        record = self.load(run_id)
+        meta = dict(record.get("metadata") or {})
+        if title is not None:
+            meta["title"] = str(title)
+        if notes is not None:
+            meta["notes"] = str(notes)
+        if tags is not None:
+            meta["tags"] = [str(tag).strip() for tag in tags if str(tag).strip()]
+        record["metadata"] = meta
+        self.save(record)
+        return self.summary(run_id)
+
+    def delete(self, run_id: str) -> bool:
+        path = self._record_path(run_id)
+        if not path.is_file():
+            raise NotFoundError(f"Run not found: {run_id}")
+        path.unlink()
+        artifacts_dir = self.root / validate_run_id(run_id)
+        if artifacts_dir.is_dir():
+            shutil.rmtree(artifacts_dir)
+        return True
 
     def write_artifact_text(self, run_id: str, name: str, content: str) -> str:
         path = self._artifact_path(run_id, name)

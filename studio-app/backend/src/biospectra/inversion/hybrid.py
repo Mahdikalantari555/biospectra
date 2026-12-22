@@ -18,6 +18,7 @@ from biospectra.core.provenance import base_provenance, utc_now_iso
 from biospectra.inversion.local import (
     OptimizeOutcome,
     OptimizerConfig,
+    downsample_history,
     run_algorithm,
     run_lut,
     run_local,
@@ -104,13 +105,14 @@ def invert(
     *,
     run_id: str = "",
     compute_diagnostics: bool = True,
+    ctx: Any = None,
 ) -> InversionResult:
     config = config or OptimizerConfig()
     if config.algorithm not in {"hybrid", "lut", "local", "de", "anneal"}:
         raise ValidationError(f"Unknown algorithm: {config.algorithm}")
     if problem.free.size == 0:
         raise ValidationError(
-            "هیچ پارامتر آزادی وجود نارد؛ حداقل یک پارامتر را در حالت free/bounded/prior قرار دهید."
+            "هیچ پارامتر آزادی وجود ندارد؛ حداقل یک پارامتر را در حالت free/bounded/prior قرار دهید."
         )
 
     started = time.perf_counter()
@@ -118,24 +120,76 @@ def invert(
 
     # --- staged optimization ---------------------------------------------
     if config.algorithm == "hybrid":
+        if ctx is not None:
+            ctx.check_cancelled()
+            ctx.progress(0.1, "اجرای جستجوی اولیه LUT")
         lut_outcome = run_lut(problem, config)
-        # Refine each of the top-k LUT candidates; keep the best objective.
         outcomes: list[OptimizeOutcome] = [lut_outcome]
         candidates = lut_outcome.extra.get("candidates", [])
-        # run_lut refined nothing; take best LUT vector as the primary seed and
-        # additionally try the plain initial point for robustness.
-        seeds = [lut_outcome.vector, problem.free.initial]
-        for seed_vector in seeds:
-            outcomes.append(run_local(problem, seed_vector, config))
+        # Refine the best LUT candidate as the primary seed and additionally
+        # try the plain initial point for robustness; keep the best objective.
+        seeds = [("lut-best", lut_outcome.vector), ("initial", problem.free.initial)]
+        best_local: OptimizeOutcome | None = None
+        for idx, (label, seed_vector) in enumerate(seeds, start=1):
+            if ctx is not None:
+                ctx.check_cancelled()
+                ctx.progress(0.35 + 0.25 * idx, f"پالایش محلی ({label})")
+            local_out = run_local(problem, seed_vector, config)
+            outcomes.append(local_out)
+            if best_local is None or local_out.objective < best_local.objective:
+                best_local = local_out
         best = min(outcomes, key=lambda item: item.objective)
+        # Merge LUT + winning local trace so history is monotonically numbered.
+        merged_history: list[dict[str, Any]] = []
+        best_so_far = float("inf")
+        lut_hist = list(lut_outcome.extra.get("history", []))
+        for item in lut_hist:
+            obj = float(item["objective"])
+            if obj < best_so_far:
+                best_so_far = obj
+            merged_history.append(
+                {
+                    "eval": int(item["eval"]),
+                    "objective": obj,
+                    "spectral": float(item["spectral"]),
+                    "prior": float(item["prior"]),
+                    "stage": str(item.get("stage", "lut")),
+                    "best": best_so_far,
+                }
+            )
+        offset = int(lut_outcome.nfev)
+        if best_local is not None:
+            for item in best_local.extra.get("history", []):
+                obj = float(item["objective"])
+                if obj < best_so_far:
+                    best_so_far = obj
+                merged_history.append(
+                    {
+                        "eval": offset + int(item["eval"]),
+                        "objective": obj,
+                        "spectral": float(item["spectral"]),
+                        "prior": float(item["prior"]),
+                        "stage": str(item.get("stage", "local")),
+                        "best": best_so_far,
+                    }
+                )
+        history = downsample_history(merged_history)
         stages = {
             "lut_evaluations": lut_outcome.nfev,
             "lut_candidates_objective": candidates,
             "stages_run": ["lut", "local"],
         }
     else:
+        if ctx is not None:
+            ctx.check_cancelled()
+            ctx.progress(0.15, f"اجرای بهینه‌ساز {config.algorithm}")
         best = run_algorithm(problem, config)
+        history = downsample_history(list(best.extra.get("history", [])))
         stages = {"stages_run": [config.algorithm]}
+
+    if ctx is not None:
+        ctx.check_cancelled()
+        ctx.progress(0.85, "محاسبه معیارها و تشخیص‌های پس‌برازش")
 
     elapsed = time.perf_counter() - started
 
@@ -158,6 +212,7 @@ def invert(
         "message": best.message,
         "nfev": int(best.nfev),
         "active_bounds": active,
+        "history": history,
         **stages,
     }
     metrics = {

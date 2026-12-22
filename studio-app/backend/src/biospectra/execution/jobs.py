@@ -72,16 +72,28 @@ class _Job:
     record: dict[str, Any]
     cancel: threading.Event = field(default_factory=threading.Event)
     done: threading.Event = field(default_factory=threading.Event)
+    version: int = 0
+
+
+MAX_FINISHED_JOBS_IN_MEMORY = 200
 
 
 class JobManager:
     """Thread-pooled local job manager with persisted run records."""
 
-    def __init__(self, store: RunStore, *, max_workers: int = 4) -> None:
+    def __init__(
+        self,
+        store: RunStore,
+        *,
+        max_workers: int = 4,
+        max_finished_jobs: int = MAX_FINISHED_JOBS_IN_MEMORY,
+    ) -> None:
         self.store = store
         self.max_workers = max_workers
+        self.max_finished_jobs = max(1, int(max_finished_jobs))
         self._jobs: dict[str, _Job] = {}
         self._lock = threading.RLock()
+        self._cond = threading.Condition(self._lock)
         self._exclusive: dict[str, str] = {}  # exclusive_key -> job_id
         self._threads: list[threading.Thread] = []
         self._reap_stale_records()
@@ -146,6 +158,7 @@ class JobManager:
             job.record["message"] = "در حال اجرا"
             self._append_log(job_id, "info", "شروع اجرا")
             self.store.save(job.record)
+            self._notify(job)
         context = JobContext(manager=self, job_id=job_id, _cancel=job.cancel)
         try:
             result = fn(context)
@@ -172,6 +185,26 @@ class JobManager:
         finally:
             job.done.set()
 
+    def _notify(self, job: _Job) -> None:
+        """Increment version counter and wake all SSE subscribers (caller holds lock)."""
+        job.version += 1
+        self._cond.notify_all()
+
+    def _prune_finished(self) -> None:
+        """Bound in-memory finished jobs and threads (caller holds lock)."""
+        self._threads = [thread for thread in self._threads if thread.is_alive()]
+        finished = [
+            (job_id, str(job.record.get("finished_at") or job.record.get("created_at") or ""))
+            for job_id, job in self._jobs.items()
+            if JobState(job.record["state"]).terminal
+        ]
+        if len(finished) <= self.max_finished_jobs:
+            return
+        finished.sort(key=lambda item: item[1])
+        excess = len(finished) - self.max_finished_jobs
+        for job_id, _ in finished[:excess]:
+            self._jobs.pop(job_id, None)
+
     def _finalize(
         self,
         job: _Job,
@@ -197,6 +230,8 @@ class JobManager:
             if exclusive_key and self._exclusive.get(exclusive_key) == job.record["run_id"]:
                 del self._exclusive[exclusive_key]
             self.store.save(job.record)
+            self._notify(job)
+            self._prune_finished()
 
     # --- observation ------------------------------------------------------
     def get(self, job_id: str) -> dict[str, Any]:
@@ -237,10 +272,36 @@ class JobManager:
                 # Not started yet: the worker will finalize it as cancelled.
                 job.record["message"] = "لغو درخواست شد"
                 self.store.save(job.record)
+                self._notify(job)
             else:
                 job.record["message"] = "در حال لغو در نقطه امن بعدی…"
                 self._append_log(job_id, "warning", "درخواست لغو ثبت شد")
             return _deepcopy_record(job.record)
+
+    def is_active(self, job_id: str) -> bool:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return False
+            return not JobState(job.record["state"]).terminal
+
+    def evict(self, job_id: str) -> None:
+        """Remove a terminal job from memory (raises ConflictError if active)."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return
+            if not JobState(job.record["state"]).terminal:
+                raise ConflictError(f"امکان حذف کار فعال وجود ندارد: {job_id}")
+            self._jobs.pop(job_id, None)
+
+    def sync_metadata(self, job_id: str, metadata: dict[str, Any]) -> None:
+        """Keep in-memory job metadata aligned after PATCH /runs/{run_id}."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is not None:
+                job.record["metadata"] = dict(metadata)
+                self._notify(job)
 
     def wait(self, job_id: str, timeout: float | None = None) -> dict[str, Any]:
         with self._lock:
@@ -251,18 +312,38 @@ class JobManager:
         return self.get(job_id)
 
     def subscribe(self, job_id: str, *, interval: float = 0.25) -> Iterator[dict[str, Any]]:
-        """Yield job records until a terminal state (for SSE streams)."""
-        last: str | None = None
-        while True:
-            record = self.get(job_id)
-            payload = _deepcopy_record(record)
-            serialized = repr(payload)
-            if serialized != last:
-                last = serialized
+        """Yield job records until a terminal state (using condition wakeup)."""
+        for event, payload in self.subscribe_events(job_id, heartbeat_seconds=interval):
+            if event in ("update", "done") and payload is not None:
                 yield payload
-            if JobState(record["state"]).terminal:
-                return
-            time.sleep(interval)
+
+    def subscribe_events(
+        self, job_id: str, *, heartbeat_seconds: float = 15.0
+    ) -> Iterator[tuple[str, dict[str, Any] | None]]:
+        """Yield ``(event, payload)`` pairs: ``update``, ``done`` or ``keepalive``."""
+        last_version = -1
+        while True:
+            with self._cond:
+                job = self._jobs.get(job_id)
+                if job is None:
+                    # Persisted/evicted job: emit final snapshot outside the lock.
+                    break
+                if job.version == last_version and not JobState(job.record["state"]).terminal:
+                    notified = self._cond.wait(timeout=heartbeat_seconds)
+                    if not notified and job.version == last_version:
+                        yield ("keepalive", None)
+                        continue
+                if job.version != last_version or JobState(job.record["state"]).terminal:
+                    last_version = job.version
+                    payload = _deepcopy_record(job.record)
+                    is_terminal = JobState(payload["state"]).terminal
+                    yield ("done" if is_terminal else "update", payload)
+                    if is_terminal:
+                        return
+        # Fallback for jobs persisted before restart or pruned from memory.
+        record = self.store.load(job_id)
+        event = "done" if JobState(record["state"]).terminal else "update"
+        yield (event, record)
 
     # --- internal updates -------------------------------------------------
     def _update_progress(self, job_id: str, fraction: float, message: str) -> None:
@@ -274,6 +355,7 @@ class JobManager:
             if message:
                 job.record["message"] = message
             self.store.save(job.record)
+            self._notify(job)
 
     def _append_log(self, job_id: str, level: str, message: str) -> None:
         with self._lock:
@@ -284,6 +366,7 @@ class JobManager:
             if len(job.record["logs"]) > 2000:
                 del job.record["logs"][:500]
             self.store.save(job.record)
+            self._notify(job)
 
     def _add_artifact(self, job_id: str, name: str) -> None:
         with self._lock:
@@ -293,6 +376,7 @@ class JobManager:
             if name not in job.record["artifacts"]:
                 job.record["artifacts"].append(name)
             self.store.save(job.record)
+            self._notify(job)
 
     def _state(self, job_id: str) -> JobState:
         job = self._jobs.get(job_id)

@@ -47,6 +47,8 @@ def build_lut_candidates(
     n_samples: int,
     seed: int,
     top_k: int,
+    *,
+    history: list[dict[str, float | int | str]] | None = None,
 ) -> tuple[list[LUTCandidate], int]:
     """Evaluate a seeded LUT design and return the best ``top_k`` candidates.
 
@@ -56,11 +58,37 @@ def build_lut_candidates(
     if free.size == 0:
         vector = np.zeros(0, dtype=np.float64)
         total, spectral, prior = problem.objective_parts(vector)
+        if history is not None:
+            history.append(
+                {
+                    "eval": 1,
+                    "objective": float(total),
+                    "spectral": float(spectral),
+                    "prior": float(prior),
+                    "stage": "lut",
+                    "best": float(total),
+                }
+            )
         return [LUTCandidate(vector, total, spectral, prior)], 1
     samples = latin_hypercube(free.lower, free.upper, n_samples, seed)
     scored: list[LUTCandidate] = []
-    for row in samples:
+    best_so_far = float("inf")
+    for idx, row in enumerate(samples, start=1):
         total, spectral, prior = problem.objective_parts(row)
+        total_f = float(total)
+        if total_f < best_so_far:
+            best_so_far = total_f
+        if history is not None:
+            history.append(
+                {
+                    "eval": idx,
+                    "objective": total_f,
+                    "spectral": float(spectral),
+                    "prior": float(prior),
+                    "stage": "lut",
+                    "best": best_so_far,
+                }
+            )
         scored.append(LUTCandidate(row.copy(), total, spectral, prior))
     scored.sort(key=lambda item: item.objective)
     return scored[: max(1, top_k)], len(scored)

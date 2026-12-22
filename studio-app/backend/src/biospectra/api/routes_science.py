@@ -63,7 +63,10 @@ def _new_run_id(kind: str) -> str:
 # --- inversion -------------------------------------------------------------
 
 
-def _execute_inversion(payload: InversionRequest, run_id: str) -> dict[str, Any]:
+def _execute_inversion(payload: InversionRequest, run_id: str, ctx: Any = None) -> dict[str, Any]:
+    if ctx is not None:
+        ctx.check_cancelled()
+        ctx.progress(0.05, "ساخت مسئله وارون‌سازی")
     problem = build_problem(
         payload.observation.model_dump(),
         {key: item.model_dump() for key, item in payload.settings.items()},
@@ -72,9 +75,19 @@ def _execute_inversion(payload: InversionRequest, run_id: str) -> dict[str, Any]
     )
     config = build_optimizer(payload.optimizer.to_config_dict() if payload.optimizer else {})
     result = invert(
-        problem, config, run_id=run_id, compute_diagnostics=payload.compute_diagnostics
+        problem,
+        config,
+        run_id=run_id,
+        compute_diagnostics=payload.compute_diagnostics,
+        ctx=ctx,
     )
+    if ctx is not None:
+        ctx.check_cancelled()
+        ctx.progress(0.95, "ذخیره خروجی‌های علمی")
     artifacts = export_inversion(STORE, result)
+    if ctx is not None:
+        for name in artifacts:
+            ctx.add_artifact(name)
     return {"result": result.to_dict(), "artifacts": artifacts}
 
 
@@ -93,7 +106,7 @@ def create_inversion(payload: InversionRequest) -> dict:
     try:
         return JOBS.submit(
             "inversion",
-            lambda ctx: _execute_inversion(payload, run_id),
+            lambda ctx: _execute_inversion(payload, run_id, ctx),
             metadata=metadata,
             run_id=run_id,
         )
@@ -132,7 +145,10 @@ def diagnostics(payload: DiagnosticsRequest) -> dict:
 # --- uncertainty -----------------------------------------------------------
 
 
-def _execute_uncertainty(payload: UncertaintyRequest, run_id: str) -> dict[str, Any]:
+def _execute_uncertainty(payload: UncertaintyRequest, run_id: str, ctx: Any = None) -> dict[str, Any]:
+    if ctx is not None:
+        ctx.check_cancelled()
+        ctx.progress(0.05, "آماده‌سازی تحلیل عدم‌قطعیت")
     problem = build_problem(
         payload.observation.model_dump(),
         {key: item.model_dump() for key, item in payload.settings.items()},
@@ -155,22 +171,35 @@ def _execute_uncertainty(payload: UncertaintyRequest, run_id: str) -> dict[str, 
     outcome: dict[str, Any] = {"run_id": run_id, "kind": "uncertainty", "estimates": estimates}
     artifacts: list[str] = []
 
-    if "multistart" in payload.analyses:
+    has_ms = "multistart" in payload.analyses
+    has_prof = "profile" in payload.analyses
+
+    if has_ms:
+        ms_range = (0.05, 0.45) if has_prof else (0.05, 0.95)
         payload_ms = multistart(
             problem,
             config,
             n_starts=payload.multistart.n_starts,
             seed=payload.multistart.seed,
+            ctx=ctx,
+            progress_range=ms_range,
         )
         outcome["multistart"] = payload_ms
-        artifacts.append(
-            write_json_artifact(STORE, run_id, "multistart.json", payload_ms)
-        )
+        ms_art = write_json_artifact(STORE, run_id, "multistart.json", payload_ms)
+        artifacts.append(ms_art)
+        if ctx is not None:
+            ctx.add_artifact(ms_art)
 
-    if "profile" in payload.analyses:
+    if has_prof:
         requested = payload.profile.parameter_ids or list(problem.free.ids)
         profiles: dict[str, Any] = {}
-        for param_id in requested:
+        start_frac = 0.45 if has_ms else 0.05
+        span = (0.95 - start_frac) / max(len(requested), 1)
+        for idx, param_id in enumerate(requested):
+            if ctx is not None:
+                ctx.check_cancelled()
+            p0 = start_frac + idx * span
+            p1 = start_frac + (idx + 1) * span
             profile_result = profile_likelihood(
                 problem,
                 param_id,
@@ -179,11 +208,16 @@ def _execute_uncertainty(payload: UncertaintyRequest, run_id: str) -> dict[str, 
                 threshold=payload.profile.threshold,
                 config=config,
                 run_id=run_id,
+                ctx=ctx,
+                progress_range=(p0, p1),
             )
             profiles[param_id] = profile_result
-            artifacts.append(
-                write_json_artifact(STORE, run_id, f"profile_{param_id}.json", profile_result)
+            prof_art = write_json_artifact(
+                STORE, run_id, f"profile_{param_id}.json", profile_result
             )
+            artifacts.append(prof_art)
+            if ctx is not None:
+                ctx.add_artifact(prof_art)
         outcome["profiles"] = profiles
 
     outcome["labels"] = {
@@ -207,7 +241,7 @@ def uncertainty(payload: UncertaintyRequest) -> dict:
     try:
         return JOBS.submit(
             "uncertainty",
-            lambda ctx: _execute_uncertainty(payload, run_id),
+            lambda ctx: _execute_uncertainty(payload, run_id, ctx),
             metadata=metadata,
             run_id=run_id,
         )

@@ -17,6 +17,7 @@ from biospectra.api.routes_core import router as core_router
 from biospectra.api.routes_jobs import router as jobs_router
 from biospectra.api.routes_satellite import router as satellite_router
 from biospectra.api.routes_science import router as science_router
+from biospectra.api.routes_temporal import router as temporal_router
 from biospectra.core.errors import BioSpectraError
 
 app = FastAPI(
@@ -33,7 +34,7 @@ app.add_middleware(
         "http://127.0.0.1:4173",
         "http://localhost:4173",
     ],
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
@@ -104,3 +105,4 @@ app.include_router(core_router, prefix=API_PREFIX)
 app.include_router(jobs_router, prefix=API_PREFIX)
 app.include_router(science_router, prefix=API_PREFIX)
 app.include_router(satellite_router, prefix=API_PREFIX)
+app.include_router(temporal_router, prefix=API_PREFIX)
