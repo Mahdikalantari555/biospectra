@@ -82,6 +82,8 @@ def profile_likelihood(
     threshold: float = 1.0,
     config: OptimizerConfig | None = None,
     run_id: str = "",
+    ctx: Any = None,
+    progress_range: tuple[float, float] = (0.0, 1.0),
 ) -> dict[str, Any]:
     """Profile the objective over one free parameter.
 
@@ -133,7 +135,12 @@ def profile_likelihood(
     best_objective = float("inf")
     best_index = 0
     any_success = False
+    p0, p1 = progress_range
     for step, value in enumerate(grid):
+        if ctx is not None:
+            ctx.check_cancelled()
+            frac = p0 + (p1 - p0) * (step / max(len(grid), 1))
+            ctx.progress(frac, f"پروفایل {parameter_id}: گام {step + 1}/{len(grid)}")
         total, spectral, prior, vector, success, nfev = _profile_objective(
             problem, index, float(value), base, config
         )

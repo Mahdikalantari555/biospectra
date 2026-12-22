@@ -11,10 +11,14 @@ from typing import Any
 from fastapi import APIRouter, File, UploadFile
 
 from biospectra.api.deps import CONFIG, JOBS, MODEL, STORE, srf_lookup
-from biospectra.api.schemas import RasterInspectRequest, RasterProcessRequest
+from biospectra.api.schemas import (
+    RasterInspectRequest,
+    RasterPreviewRequest,
+    RasterProcessRequest,
+)
 from biospectra.core.errors import BioSpectraError, ValidationError
-from biospectra.satellite.process import process_raster
-from biospectra.satellite.raster import inspect_raster
+from biospectra.satellite.process import STATUS_CODES, STATUS_LEGEND, process_raster
+from biospectra.satellite.raster import inspect_raster, preview_raster
 
 router = APIRouter(tags=["satellite"])
 
@@ -49,6 +53,43 @@ async def raster_upload(file: UploadFile = File(...)) -> dict:
     return {"path": str(target), "metadata": metadata}
 
 
+@router.get("/satellite/status-legend")
+def status_legend() -> dict:
+    return {
+        "codes": STATUS_CODES,
+        "legend": STATUS_LEGEND,
+    }
+
+
+@router.post("/raster/preview")
+def raster_preview(payload: RasterPreviewRequest) -> dict:
+    if payload.run_id and payload.export_name:
+        path = STORE.artifact_path(payload.run_id, payload.export_name)
+    elif payload.raster_id:
+        candidate = Path(payload.raster_id)
+        if not candidate.is_absolute():
+            # Allow passing either bare filename in uploads_dir or relative sandbox path.
+            upload_candidate = CONFIG.uploads_dir / candidate
+            if upload_candidate.is_file():
+                path = CONFIG.check_read_path(upload_candidate)
+            else:
+                path = CONFIG.check_read_path(candidate)
+        else:
+            path = CONFIG.check_read_path(candidate)
+    else:
+        raise ValidationError(
+            "باید raster_id یا جفت run_id و export_name مشخص شود."
+        )
+    bbox = payload.bbox.model_dump() if hasattr(payload.bbox, "model_dump") else payload.bbox
+    return preview_raster(
+        path,
+        band=payload.band,
+        max_size=payload.max_size,
+        bbox=bbox,
+        status_legend=STATUS_LEGEND,
+    )
+
+
 def _process_body(payload: RasterProcessRequest) -> dict[str, Any]:
     return {
         "raster_path": payload.raster_path,
@@ -57,6 +98,7 @@ def _process_body(payload: RasterProcessRequest) -> dict[str, Any]:
         "settings": {key: item.model_dump() for key, item in payload.settings.items()},
         "optimizer": payload.optimizer.to_config_dict() if payload.optimizer else {},
         "mask": payload.mask,
+        "roi": payload.roi.model_dump() if payload.roi is not None else None,
         "tile_size": payload.tile_size,
         "preview": payload.preview,
         "outputs": payload.outputs,

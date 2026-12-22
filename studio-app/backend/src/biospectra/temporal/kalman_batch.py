@@ -44,18 +44,20 @@ def _stabilize(matrix: FloatArray) -> FloatArray:
 
 
 def _solve_batched(matrix: FloatArray, rhs: FloatArray) -> FloatArray:
-    """Solve SPD/singular batched systems via Cholesky when possible, else pinv."""
-    identity = np.eye(matrix.shape[-1])
+    """Solve SPD/singular batched systems ``matrix @ x = rhs``.
+
+    ``matrix`` has shape ``(N, m, m)`` and ``rhs`` has shape ``(N, m, k)``.
+    """
     try:
         chol = np.linalg.cholesky(matrix)
-        solved = np.linalg.solve(chol, rhs[..., None])[..., 0]
-        solved = np.linalg.solve(chol.swapaxes(-1, -2), solved[..., None])[..., 0]
+        solved = np.linalg.solve(chol, rhs)
+        solved = np.linalg.solve(chol.swapaxes(-1, -2), solved)
         if np.all(np.isfinite(solved)):
             return solved
     except np.linalg.LinAlgError:
         pass
     flattened = matrix.reshape(-1, matrix.shape[-1], matrix.shape[-1])
-    rhs_flat = rhs.reshape(-1, *rhs.shape[1:])
+    rhs_flat = rhs.reshape(-1, matrix.shape[-1], rhs.shape[-1])
     solved = np.stack([np.linalg.pinv(m, hermitian=True) @ r for m, r in zip(flattened, rhs_flat)])
     return solved.reshape(rhs.shape)
 
@@ -165,7 +167,7 @@ def batch_ekf_rts_smoother(
     observed = np.zeros((n_steps, n_pixels, n_obs), dtype=bool)
     xf[0], pf[0], xp[0], pp[0] = x0, p0, x0, p0
 
-valid = np.isfinite(y)
+    valid = np.isfinite(y)
 
     for k in range(n_steps):
         forcing = u[k]
@@ -173,6 +175,8 @@ valid = np.isfinite(y)
         fj = _transition_jacobian(xf[k], forcing, params, dt_days)
         xp[k + 1] = fk(xf[k])
         pp[k + 1] = _stabilize(np.einsum("nij,njk,nlk->nil", fj, pf[k], fj) + q)
+        xf[k + 1] = xp[k + 1].copy()
+        pf[k + 1] = pp[k + 1].copy()
         valid_k = valid[k]
         observed[k] = valid_k
         groups = {
@@ -197,15 +201,15 @@ valid = np.isfinite(y)
             sph = np.einsum("ij,njk,lk->nil", h, pp_k, h)
             s = _stabilize(sph + rk)
             pht = np.einsum("nij,jk->nik", pp_k, h.T)
-            gain = _solve_batched(s, pht)  # (N_g, 3, m)
-            xf[k + 1][indices] = xp_k + gain @ residual[..., None]
+            gain = _solve_batched(s, pht.swapaxes(-1, -2)).swapaxes(-1, -2)  # (N_g, 3, m)
+            xf[k + 1][indices] = xp_k + (gain @ residual[..., None])[..., 0]
             ik = np.eye(3)[None, :, :].repeat(indices.size, axis=0)
             temp = ik - gain @ h[None, :, :]
             pf[k + 1][indices] = _stabilize(
                 np.einsum("nij,njk,nlk->nil", temp, pp_k, temp)
-                + np.einsum("nij,njk,nlk->nil", gain, rk, gain.swapaxes(-1, -2))
+                + np.einsum("nij,njk,nlk->nil", gain, rk, gain)
             )
-            innovations[k, indices, rows] = residual
+            innovations[k][np.ix_(indices, rows)] = residual
             innovation_cov[k][np.ix_(indices, rows, rows)] = s
         # Pixels with no observation keep the prediction (already assigned).
     # RTS smoother (vectorised over pixels).

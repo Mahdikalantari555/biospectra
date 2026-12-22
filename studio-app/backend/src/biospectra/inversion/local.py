@@ -71,6 +71,51 @@ class OptimizeOutcome:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+MAX_CONVERGENCE_POINTS = 300
+
+
+def downsample_history(
+    history: list[dict[str, Any]],
+    max_points: int = MAX_CONVERGENCE_POINTS,
+) -> list[dict[str, Any]]:
+    """Keep a bounded convergence trace preserving first, last and key samples."""
+    if len(history) <= max_points:
+        return history
+    if max_points <= 2:
+        return [history[0], history[-1]][:max_points]
+    indices = np.linspace(0, len(history) - 1, num=max_points, dtype=int)
+    seen: set[int] = set()
+    selected: list[dict[str, Any]] = []
+    for idx in indices.tolist():
+        if idx not in seen:
+            seen.add(idx)
+            selected.append(history[idx])
+    return selected
+
+
+def _record_point(
+    history: list[dict[str, Any]],
+    eval_index: int,
+    total: float,
+    spectral: float,
+    prior: float,
+    stage: str,
+    best_so_far: float,
+) -> float:
+    best = total if total < best_so_far else best_so_far
+    history.append(
+        {
+            "eval": int(eval_index),
+            "objective": float(total),
+            "spectral": float(spectral),
+            "prior": float(prior),
+            "stage": stage,
+            "best": float(best),
+        }
+    )
+    return best
+
+
 def run_local(
     problem: RetrievalProblem,
     x0: NDArray[np.float64],
@@ -82,12 +127,44 @@ def run_local(
     free = problem.free
     if free.size == 0:
         total, spectral, prior = problem.objective_parts(x0)
-        return OptimizeOutcome(x0, total, spectral, prior, 1, True, "trivial",
-                              "no free parameters", "local")
+        return OptimizeOutcome(
+            x0,
+            total,
+            spectral,
+            prior,
+            1,
+            True,
+            "trivial",
+            "no free parameters",
+            "local",
+            extra={
+                "history": [
+                    {
+                        "eval": 1,
+                        "objective": float(total),
+                        "spectral": float(spectral),
+                        "prior": float(prior),
+                        "stage": "local",
+                        "best": float(total),
+                    }
+                ]
+            },
+        )
     spans = np.where(free.spans > 0, free.spans, 1.0)
+    history: list[dict[str, Any]] = []
+    state = {"n": 0, "best": float("inf")}
 
     def fun(vector: NDArray[np.float64]) -> NDArray[np.float64]:
-        return problem.residuals(vector)
+        state["n"] += 1
+        spectral_res = problem._safe_spectral_residuals(vector)
+        prior_res = problem.prior_residuals(vector)
+        spectral = float(np.sum(spectral_res ** 2))
+        prior = float(np.sum(prior_res ** 2))
+        total = spectral + prior
+        state["best"] = _record_point(
+            history, state["n"], total, spectral, prior, "local", state["best"]
+        )
+        return np.concatenate([spectral_res, prior_res])
 
     result = least_squares(
         fun,
@@ -110,15 +187,19 @@ def run_local(
         status=str(result.status),
         message=str(result.message),
         method="local",
-        extra={"optimality": float(result.optimality)},
+        extra={
+            "optimality": float(result.optimality),
+            "history": downsample_history(history),
+        },
     )
 
 
 def run_lut(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOutcome:
     from biospectra.inversion.lut import build_lut_candidates
 
+    raw_history: list[dict[str, Any]] = []
     candidates, n_eval = build_lut_candidates(
-        problem, config.lut_samples, config.seed, config.top_k
+        problem, config.lut_samples, config.seed, config.top_k, history=raw_history
     )
     best = candidates[0]
     return OptimizeOutcome(
@@ -131,7 +212,10 @@ def run_lut(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOutco
         status="lut",
         message=f"best of {n_eval} LUT samples",
         method="lut",
-        extra={"candidates": [float(item.objective) for item in candidates]},
+        extra={
+            "candidates": [float(item.objective) for item in candidates],
+            "history": downsample_history(raw_history),
+        },
     )
 
 
@@ -142,11 +226,16 @@ def run_de(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOutcom
     if free.size == 0:
         return run_local(problem, free.initial, config)
     bounds = list(zip(free.lower.tolist(), free.upper.tolist()))
-    counter = {"n": 0}
+    raw_history: list[dict[str, Any]] = []
+    state = {"n": 0, "best": float("inf")}
 
     def scalar(vector: NDArray[np.float64]) -> float:
-        counter["n"] += 1
-        return problem.objective(vector)
+        state["n"] += 1
+        total, spectral, prior = problem.objective_parts(vector)
+        state["best"] = _record_point(
+            raw_history, state["n"], total, spectral, prior, "de", state["best"]
+        )
+        return total
 
     result = differential_evolution(
         scalar,
@@ -160,6 +249,18 @@ def run_de(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOutcom
         workers=1,
     )
     polished = run_local(problem, np.asarray(result.x, dtype=np.float64), config)
+    offset = state["n"]
+    best_so_far = state["best"]
+    for item in polished.extra.get("history", []):
+        best_so_far = _record_point(
+            raw_history,
+            offset + int(item["eval"]),
+            float(item["objective"]),
+            float(item["spectral"]),
+            float(item["prior"]),
+            "local",
+            best_so_far,
+        )
     return OptimizeOutcome(
         vector=polished.vector,
         objective=min(polished.objective, float(result.fun)),
@@ -170,7 +271,11 @@ def run_de(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOutcom
         status="de" if result.success else "de-maxiter",
         message=str(result.message),
         method="de",
-        extra={"global_objective": float(result.fun), "polished": polished.success},
+        extra={
+            "global_objective": float(result.fun),
+            "polished": polished.success,
+            "history": downsample_history(raw_history),
+        },
     )
 
 
@@ -181,11 +286,16 @@ def run_anneal(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOu
     if free.size == 0:
         return run_local(problem, free.initial, config)
     bounds = list(zip(free.lower.tolist(), free.upper.tolist()))
-    counter = {"n": 0}
+    raw_history: list[dict[str, Any]] = []
+    state = {"n": 0, "best": float("inf")}
 
     def scalar(vector: NDArray[np.float64]) -> float:
-        counter["n"] += 1
-        return problem.objective(vector)
+        state["n"] += 1
+        total, spectral, prior = problem.objective_parts(vector)
+        state["best"] = _record_point(
+            raw_history, state["n"], total, spectral, prior, "anneal", state["best"]
+        )
+        return total
 
     result = dual_annealing(
         scalar,
@@ -195,6 +305,18 @@ def run_anneal(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOu
         x0=np.clip(free.initial, free.lower, free.upper),
     )
     polished = run_local(problem, np.asarray(result.x, dtype=np.float64), config)
+    offset = state["n"]
+    best_so_far = state["best"]
+    for item in polished.extra.get("history", []):
+        best_so_far = _record_point(
+            raw_history,
+            offset + int(item["eval"]),
+            float(item["objective"]),
+            float(item["spectral"]),
+            float(item["prior"]),
+            "local",
+            best_so_far,
+        )
     return OptimizeOutcome(
         vector=polished.vector,
         objective=min(polished.objective, float(result.fun)),
@@ -205,7 +327,11 @@ def run_anneal(problem: RetrievalProblem, config: OptimizerConfig) -> OptimizeOu
         status="anneal" if result.success else "anneal-maxiter",
         message=str(result.message),
         method="anneal",
-        extra={"global_objective": float(result.fun), "polished": polished.success},
+        extra={
+            "global_objective": float(result.fun),
+            "polished": polished.success,
+            "history": downsample_history(raw_history),
+        },
     )
 
 

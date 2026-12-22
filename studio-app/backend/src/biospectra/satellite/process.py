@@ -51,6 +51,14 @@ STATUS_CODES = {
     STATUS_SKIPPED: "skipped_by_preview_stride",
 }
 
+STATUS_LEGEND = [
+    {"code": STATUS_NODATA, "key": "unset", "label": "پردازش‌نشده / بدون داده", "color": "#475569"},
+    {"code": STATUS_MASKED, "key": "masked_or_not_processed", "label": "ماسک‌شده", "color": "#94a3b8"},
+    {"code": STATUS_OK, "key": "retrieved", "label": "بازیابی موفق", "color": "#10b981"},
+    {"code": STATUS_FAILED, "key": "pixel_failed", "label": "خطای پیکسل", "color": "#ef4444"},
+    {"code": STATUS_SKIPPED, "key": "skipped_by_preview_stride", "label": "ردشده (گام پیش‌نمایش)", "color": "#f59e0b"},
+]
+
 
 def _settings_from_payload(payload: dict[str, Any]) -> dict[str, ParameterSetting]:
     raw = payload.get("settings") or {}
@@ -133,7 +141,30 @@ def process_raster(
         if total_valid_estimate > max_pixels:
             stride = int(np.ceil(np.sqrt(total_valid_estimate / max_pixels)))
 
-    mask_config = MaskConfig.from_mapping(payload.get("mask"))
+    mask_payload = dict(payload.get("mask") or {})
+    roi_bbox = payload.get("roi")
+    if roi_bbox is not None:
+        if isinstance(roi_bbox, dict):
+            try:
+                col_min = int(roi_bbox["col_min"])
+                row_min = int(roi_bbox["row_min"])
+                col_max = int(roi_bbox["col_max"])
+                row_max = int(roi_bbox["row_max"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValidationError(
+                    "roi باید شامل col_min, row_min, col_max, row_max باشد"
+                ) from exc
+        else:
+            raise ValidationError("roi باید یک شیء bbox شامل col_min, row_min, col_max, row_max باشد")
+        width = int(metadata["width"])
+        height = int(metadata["height"])
+        if not (0 <= col_min < col_max <= width and 0 <= row_min < row_max <= height):
+            raise ValidationError(
+                f"مختصات ROI خارج از ابعاد رستر ({width}×{height}) است"
+            )
+        mask_payload["roi"] = [col_min, row_min, col_max - col_min, row_max - row_min]
+
+    mask_config = MaskConfig.from_mapping(mask_payload)
     output_params = list(payload.get("outputs") or free_vector.ids)
     if not output_params:
         output_params = list(free_vector.ids)
@@ -202,6 +233,7 @@ def process_raster(
             tile_index = 0
             counts = {"processed": 0, "masked": 0, "failed": 0, "skipped": 0}
             pixel_failures: list[str] = []
+            logged_failures = 0
 
             with MaskBuilder(source, mask_config, srf_band_order=srf_band_order) as masks:
                 for row_off, col_off, nrows, ncols in iter_windows(
@@ -309,9 +341,10 @@ def process_raster(
                             f"کاشی {tile_index}/{total_tiles} — "
                             f"پردازش‌شده {counts['processed']}",
                         )
-                        if pixel_failures and tile_index == 1:
-                            for message in pixel_failures:
+                        if len(pixel_failures) > logged_failures:
+                            for message in pixel_failures[logged_failures:]:
                                 ctx.log("warning", f"خطای پیکسل: {message}")
+                            logged_failures = len(pixel_failures)
 
             if ctx is not None:
                 ctx.log(

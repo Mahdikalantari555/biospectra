@@ -21,6 +21,8 @@ def multistart(
     *,
     n_starts: int = 20,
     seed: int = 0,
+    ctx: Any = None,
+    progress_range: tuple[float, float] = (0.0, 1.0),
 ) -> dict[str, Any]:
     """Run bounded local optimization from ``n_starts`` seeded starting points.
 
@@ -38,10 +40,15 @@ def multistart(
     starts = latin_hypercube(problem.free.lower, problem.free.upper, n_starts - 1, seed + 1)
     starts = np.vstack([problem.free.initial[None, :], starts])
 
+    p0, p1 = progress_range
     runs: list[dict[str, Any]] = []
     vectors: list[np.ndarray] = []
     objectives: list[float] = []
     for index, start in enumerate(starts):
+        if ctx is not None:
+            ctx.check_cancelled()
+            frac = p0 + (p1 - p0) * (index / max(len(starts), 1))
+            ctx.progress(frac, f"تحلیل چندشروع {index + 1}/{len(starts)}")
         outcome = run_local(problem, start, local_config)
         runs.append(
             {

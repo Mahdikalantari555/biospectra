@@ -12,7 +12,9 @@ Two authority levels exist:
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Literal
@@ -57,6 +59,36 @@ class SpectralResponse:
     @property
     def integral(self) -> float:
         return _integrate(self.response, self.wavelength_nm)
+
+    def stats(self) -> dict[str, float]:
+        """Return centroid, peak wavelength and FWHM (nm) for plotting/QA."""
+        wl = self.wavelength_nm
+        resp = self.response
+        peak_idx = int(np.argmax(resp))
+        peak_nm = float(wl[peak_idx])
+        denom = _integrate(resp, wl)
+        centroid_nm = float(_integrate(wl * resp, wl) / denom) if denom > 0 else peak_nm
+        half_max = 0.5 * float(resp[peak_idx])
+        above = np.flatnonzero(resp >= half_max)
+        if above.size >= 2:
+            left_i = int(above[0])
+            right_i = int(above[-1])
+            left_nm = float(wl[left_i])
+            if left_i > 0 and resp[left_i] != resp[left_i - 1]:
+                frac = (half_max - resp[left_i - 1]) / (resp[left_i] - resp[left_i - 1])
+                left_nm = float(wl[left_i - 1] + frac * (wl[left_i] - wl[left_i - 1]))
+            right_nm = float(wl[right_i])
+            if right_i + 1 < wl.size and resp[right_i + 1] != resp[right_i]:
+                frac = (half_max - resp[right_i]) / (resp[right_i + 1] - resp[right_i])
+                right_nm = float(wl[right_i] + frac * (wl[right_i + 1] - wl[right_i]))
+            fwhm_nm = max(0.0, right_nm - left_nm)
+        else:
+            fwhm_nm = 0.0
+        return {
+            "centroid_nm": centroid_nm,
+            "peak_nm": peak_nm,
+            "fwhm_nm": fwhm_nm,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,7 +310,88 @@ def require_authoritative(srf_set: SRFSet, *, allow_exploratory: bool) -> list[s
     ]
 
 
-def build_default_catalog() -> SRFCatalog:
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _find_default_srf_v5_dir() -> Path | None:
+    env_dir = os.environ.get("BIOSPECTRA_SRF_V5_DIR")
+    if env_dir:
+        candidate = Path(env_dir).expanduser()
+        return candidate if candidate.is_dir() else None
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        candidate = parent / "experiments" / "shared" / "sentinel2_srf_v5"
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
+def discover_sentinel2_srf_v5(base_dir: Path | None = None) -> list[tuple[str, SRFSet]]:
+    """Optionally auto-load official ESA Sentinel-2 SRF v5 CSVs if present.
+
+    Returns an empty list gracefully when the shared directory is absent.
+    """
+    folder = base_dir if base_dir is not None else _find_default_srf_v5_dir()
+    if folder is None or not folder.is_dir():
+        return []
+    meta_path = folder / "metadata.json"
+    meta: dict = {}
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            meta = {}
+    source_info = (meta.get("source") or {}).get("average_srf") or {}
+    document = str(source_info.get("document") or "COPE-GSEG-EOPG-TN-15-0007 [S2-SRF]")
+    version = str(source_info.get("version") or "5.0")
+    file_entries = meta.get("files") or {}
+
+    discovered: list[tuple[str, SRFSet]] = []
+    for unit in ("a", "b", "c"):
+        filename = f"srf_v5_s2{unit}_msi.csv"
+        csv_path = folder / filename
+        if not csv_path.is_file():
+            continue
+        actual_sha = _sha256_file(csv_path)
+        expected_sha = (file_entries.get(filename) or {}).get("sha256")
+        if expected_sha and actual_sha != expected_sha:
+            continue
+        sensor = f"S2{unit.upper()}"
+        srf_id = f"sentinel2{unit}-srf-v5"
+        provenance = {
+            "sensor": sensor,
+            "document": document,
+            "document_version": version,
+            "sha256": actual_sha,
+            "expected_sha256": expected_sha,
+            "checksum_verified": bool(expected_sha and actual_sha == expected_sha),
+            "source_file": str(csv_path),
+            "workbook_file": source_info.get("file"),
+            "workbook_sha256": source_info.get("sha256"),
+        }
+        try:
+            srf_set = SRFSet.from_csv(
+                csv_path,
+                source=f"ESA Sentinel-2 {sensor} MSI ({document} v{version})",
+                version=f"s2{unit}-v{version}",
+                authority="authoritative",
+                provenance=provenance,
+            )
+        except (OSError, SRFError, ValidationError):
+            continue
+        discovered.append((srf_id, srf_set))
+    return discovered
+
+
+def build_default_catalog(*, auto_discover_v5: bool = True) -> SRFCatalog:
     catalog = SRFCatalog()
     catalog.register("sentinel2-gaussian-exploratory", build_exploratory_sentinel2())
+    if auto_discover_v5:
+        for srf_id, srf_set in discover_sentinel2_srf_v5():
+            catalog.register(srf_id, srf_set)
     return catalog

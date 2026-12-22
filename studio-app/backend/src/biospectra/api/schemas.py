@@ -125,6 +125,13 @@ class RasterInspectRequest(StrictModel):
     path: str
 
 
+class RoiBBox(StrictModel):
+    col_min: int = Field(ge=0)
+    row_min: int = Field(ge=0)
+    col_max: int = Field(gt=0)
+    row_max: int = Field(gt=0)
+
+
 class RasterProcessRequest(StrictModel):
     raster_path: str
     srf_id: str
@@ -132,6 +139,7 @@ class RasterProcessRequest(StrictModel):
     settings: dict[str, ParameterInput] = Field(default_factory=dict)
     optimizer: OptimizerInput | None = None
     mask: dict[str, Any] = Field(default_factory=dict)
+    roi: RoiBBox | None = None
     tile_size: int = 256
     preview: dict[str, Any] = Field(default_factory=dict)
     outputs: list[str] | None = None
@@ -139,6 +147,41 @@ class RasterProcessRequest(StrictModel):
     allow_exploratory: bool = False
     wait: bool = False
     title: str = ""
+
+
+class RasterPreviewRequest(StrictModel):
+    raster_id: str | None = None
+    run_id: str | None = None
+    export_name: str | None = None
+    band: int = Field(default=1, ge=1)
+    max_size: int = Field(default=256, ge=1, le=256)
+    bbox: RoiBBox | list[int] | None = None
+
+
+class RunUpdateRequest(StrictModel):
+    title: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class RunCompareRequest(StrictModel):
+    run_ids: list[str] = Field(min_length=2, max_length=4)
+
+
+class SpectralIndicesRequest(StrictModel):
+    wavelengths_nm: list[float] | None = None
+    reflectance: list[float] | None = None
+    bands: dict[str, float] | None = None
+    srf_id: str | None = None
+
+
+class TemporalDemoRequest(StrictModel):
+    days: int = Field(default=90, ge=10, le=365)
+    seed: int = Field(default=42, ge=0)
+    obs_interval_days: int = Field(default=5, ge=1, le=30)
+    noise_std: float = Field(default=0.04, ge=0.0, le=0.5)
+    irrigation_day: int = Field(default=35, ge=1)
+    irrigation_mm: float = Field(default=60.0, ge=0.0, le=300.0)
 
 
 class SRFImportRequest(StrictModel):
