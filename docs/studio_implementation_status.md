@@ -54,4 +54,4 @@
   validation is claimed anywhere.
 - The six historical snapshots previously under `studio/` were removed from
   `HEAD` after `studio-app/` superseded them (recoverable from Git history at
-  `1cddd39`; see `studio/README.md`).
+  `1cddd39`).

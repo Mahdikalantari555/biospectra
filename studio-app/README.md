@@ -4,9 +4,9 @@ Local, auditable PROSPECT-D + 4SAIL radiative-transfer workspace: forward
 simulation, synthetic inversion, uncertainty/experiment labs, and tiled
 satellite raster processing — with a Persian RTL green/dark web UI.
 
-The six historical snapshots previously kept in `../studio/` have been removed
-from `HEAD` (recoverable from Git history; see [`../studio/README.md`](../studio/README.md)).
-All product code lives here.
+The historical snapshots previously in `../studio/` have been removed from
+`HEAD` (recoverable from Git history at `1cddd39`). All product code lives
+here.
 
 ## Quick start (fresh clone)
 

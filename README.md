@@ -5,8 +5,6 @@ Sentinel-2 raster processing for local, auditable research.
 
 - **`studio-app/`** — the current application: FastAPI science backend,
   Persian RTL web UI, tests and docs. Start here: [`studio-app/README.md`](studio-app/README.md).
-- **`studio/`** — removed historical UI snapshots (still recoverable from Git
-  history; see [`studio/README.md`](studio/README.md)).
 - **`openspec/`** — active change proposals and capability specs.
 - **`docs/`** — development plan, implementation status, engine decision,
   and [water retrieval / relative water-status methods review](docs/water_retrieval_and_relative_status_methods.md).
