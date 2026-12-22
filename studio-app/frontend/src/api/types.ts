@@ -3,6 +3,7 @@
 export type ParameterMode = "free" | "fixed" | "bounded" | "prior";
 export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type Algorithm = "hybrid" | "lut" | "local" | "de" | "anneal";
+export type SrfAuthority = "authoritative" | "exploratory";
 
 export interface ParameterDefinition {
   id: string;
@@ -41,11 +42,26 @@ export interface Health {
   registry_version: string;
   data_dir: string;
   dependencies: Record<string, string | null>;
+  srf_count?: number;
+  authoritative_srf_count?: number;
 }
 
 export interface Spectrum {
   wavelength_nm: number[];
   reflectance: number[];
+  bands?: Record<string, number>;
+  srf_id?: string;
+  srf_authority?: SrfAuthority;
+  warnings?: string[];
+}
+
+export interface ForwardInput {
+  settings: Record<string, ParameterSetting>;
+  srf_id?: string;
+}
+
+export interface ForwardResponse extends Spectrum {
+  model_version: string;
 }
 
 export interface ObservationInput {
@@ -70,6 +86,19 @@ export interface OptimizerSettings {
   tolerance?: number;
 }
 
+export interface ConvergencePoint {
+  eval: number;
+  objective: number;
+  spectral: number;
+  prior: number;
+  stage: string;
+  best: number;
+}
+
+export interface InversionConvergence extends Record<string, unknown> {
+  history?: ConvergencePoint[];
+}
+
 export interface InversionResult {
   run_id: string;
   algorithm: string;
@@ -79,7 +108,7 @@ export interface InversionResult {
   free: string[];
   metrics: Record<string, number>;
   objective_components: Record<string, number>;
-  convergence: Record<string, unknown>;
+  convergence: InversionConvergence;
   optimizer_settings: OptimizerSettings;
   warnings: string[];
   provenance: Record<string, unknown>;
@@ -180,7 +209,7 @@ export interface JobRecord {
   error: { type: string; message: string; code: string } | null;
   result: Record<string, unknown> | null;
   artifacts: string[];
-  metadata: { title?: string; [key: string]: unknown };
+  metadata: { title?: string; notes?: string; tags?: string[]; [key: string]: unknown };
 }
 
 export interface RunSummary {
@@ -191,7 +220,36 @@ export interface RunSummary {
   finished_at: string | null;
   message: string;
   error: { message: string } | null;
-  title: string;
+  title?: string;
+  notes?: string;
+  tags?: string[];
+}
+
+export interface RunPatchInput {
+  title?: string;
+  notes?: string;
+  tags?: string[];
+}
+
+export interface RunCompareItem {
+  run_id: string;
+  kind: string | null;
+  state: string | null;
+  title?: string;
+  created_at?: string | null;
+  finished_at?: string | null;
+  metrics: Record<string, number | null>;
+  estimates: Record<string, number | null>;
+  algorithm?: string | null;
+  seed?: number | null;
+  warnings?: string[];
+  [key: string]: unknown;
+}
+
+export interface RunCompareResult {
+  runs: RunCompareItem[];
+  metric_keys: string[];
+  parameter_keys: string[];
 }
 
 export interface SrfSetInfo {
@@ -199,10 +257,58 @@ export interface SrfSetInfo {
   bands: string[];
   source: string;
   version: string;
-  authority: "authoritative" | "exploratory";
+  authority: SrfAuthority;
   n_bands: number;
   provenance: Record<string, unknown>;
   curve_hashes: Record<string, string>;
+}
+
+export interface SrfBandCurve {
+  name: string;
+  wavelength_nm: number[];
+  response: number[];
+  centroid_nm: number;
+  peak_nm: number;
+  fwhm_nm: number;
+}
+
+export interface SrfDetail {
+  id: string;
+  name?: string;
+  sensor?: string;
+  version: string;
+  authority: SrfAuthority;
+  provenance: Record<string, unknown>;
+  bands: SrfBandCurve[];
+}
+
+export interface SpectralIndexResult {
+  id: string;
+  label: string;
+  value: number | null;
+  formula: string;
+  bands_used: string[];
+  note?: string;
+}
+
+export interface SpectralIndicesRequest {
+  wavelengths_nm?: number[];
+  reflectance?: number[];
+  bands?: Record<string, number>;
+  srf_id?: string;
+}
+
+export interface SpectralIndicesResponse {
+  indices: SpectralIndexResult[];
+  srf_id?: string | null;
+  srf_authority?: SrfAuthority | null;
+  warnings: string[];
+}
+
+export interface ParsedCsvObservation {
+  observation: ObservationInput;
+  row_count: number;
+  warnings: string[];
 }
 
 export interface RasterMetadata {
@@ -221,9 +327,91 @@ export interface RasterMetadata {
   warnings: string[];
 }
 
+export interface RasterRoi {
+  col_min: number;
+  row_min: number;
+  col_max: number;
+  row_max: number;
+}
+
+export interface StatusLegendItem {
+  code: number;
+  key: string;
+  label: string;
+  label_fa?: string;
+  color: string;
+  description?: string;
+}
+
+export interface RasterPreviewRequest {
+  raster_id?: string;
+  path?: string;
+  run_id?: string;
+  export_name?: string;
+  band?: number | string;
+  max_size?: number;
+  bbox?: RasterRoi;
+}
+
+export interface RasterPreviewResponse {
+  width: number;
+  height: number;
+  full_width: number;
+  full_height: number;
+  band_label: string;
+  nodata: number | null;
+  p2: number | null;
+  p98: number | null;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  data: (number | null)[][];
+  histogram: { edges: number[]; counts: number[] };
+  status_legend?: StatusLegendItem[];
+}
+
+export interface RasterProcessInput extends Record<string, unknown> {
+  path?: string;
+  raster_id?: string;
+  srf_id?: string;
+  band_map?: Record<string, number>;
+  tile_size?: number;
+  preview_max_pixels?: number | null;
+  roi?: RasterRoi;
+}
+
 export interface RasterProcessOutcome {
   counts: { processed: number; masked: number; failed: number; skipped: number };
   outputs: { params: Record<string, string>; rmse: string | null; status: string; manifest: string };
   warnings: string[];
   stride: number;
+}
+
+export interface TemporalDemoRequest {
+  days?: number;
+  seed?: number;
+  obs_interval_days?: number;
+  noise_std?: number;
+  irrigation_day?: number;
+  irrigation_mm?: number;
+}
+
+export interface TemporalDemoResponse {
+  evidence_level: "synthetic_demo";
+  target_note: string;
+  caveats: string[];
+  dates_day: number[];
+  truth_cwc: number[];
+  truth_lai: number[];
+  observed_days: number[];
+  observed_cwc: number[];
+  smoothed_cwc: number[];
+  smoothed_std: number[];
+  smoothed_lai: number[];
+  irrigation_days: number[];
+  metrics: {
+    rmse_obs: number;
+    rmse_smoothed: number;
+    mean_std: number;
+  };
 }
