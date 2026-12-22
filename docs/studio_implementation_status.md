@@ -52,4 +52,6 @@
   (`claim_level: synthetic-recovery-software-test`); uncertainty outputs are
   method-specific local diagnostics, never a posterior. No synthetic-to-real
   validation is claimed anywhere.
-- The six historical snapshots under `studio/` remain untouched.
+- The six historical snapshots previously under `studio/` were removed from
+  `HEAD` after `studio-app/` superseded them (recoverable from Git history at
+  `1cddd39`; see `studio/README.md`).
