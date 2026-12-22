@@ -1498,11 +1498,21 @@ def fit_process_parameters(
         initial_states = np.broadcast_to(initial_states, (n_pixels, 3)).copy()
     elif initial_states.shape != (n_pixels, 3):
         raise ValueError("initial_state must have shape (P, 3) or (3,)")
-    p0 = _broadcast_covariance(
+    fit_initial_states = initial_states[pixel_indices]
+    p0_full = _broadcast_covariance(
         initial_covariance, n_pixels=n_pixels, n_times=1, n_dim=3, name="initial_covariances", time_dependent=False
     )
-    q = _broadcast_covariance(
+    q_full = _broadcast_covariance(
         process_covariance, n_pixels=n_pixels, n_times=1, n_dim=3, name="process_covariance", time_dependent=False
+    )
+    p0 = p0_full[pixel_indices]
+    q = q_full[pixel_indices]
+    lower = np.array([bounds_map[name][0] for name in names], dtype=np.float64)
+    upper = np.array([bounds_map[name][1] for name in names], dtype=np.float64)
+    initial = np.clip(
+        np.array([float(getattr(base_parameters, name)) for name in names], dtype=np.float64),
+        lower,
+        upper,
     )
 
     def objective(vector: np.ndarray) -> float:
@@ -1510,7 +1520,7 @@ def fit_process_parameters(
         value, _, _ = _innovation_nll(
             fit_obs,
             fit_forc,
-            initial_states,
+            fit_initial_states,
             p0,
             q,
             r_fit,
@@ -1534,7 +1544,7 @@ def fit_process_parameters(
     fitted_nll, count, n_jittered = _innovation_nll(
         fit_obs,
         fit_forc,
-        initial_states,
+        fit_initial_states,
         p0,
         q,
         r_fit,
@@ -1549,7 +1559,7 @@ def fit_process_parameters(
         run = assimilate_batch(
             fit_obs,
             fit_forc,
-            initial_states,
+            fit_initial_states,
             p0,
             q,
             r_fit,
@@ -1559,7 +1569,7 @@ def fit_process_parameters(
             reset_rule=None,
             finite_difference_step=finite_difference_step,
         )
-        return run.smoothed_state[: fit_obs.shape[1], :2].reshape(-1)
+        return run.smoothed_state[:, : fit_obs.shape[1], :2].reshape(-1)
 
     sensitivity = np.empty((trajectory(fitted_params).size, len(names)), dtype=np.float64)
     for index in range(len(names)):
@@ -1767,7 +1777,7 @@ def two_way_block_bootstrap_delta_rmse(
         chosen = rng.choice(len(site_list), size=len(site_list), replace=True)
         index_parts = []
         for chosen_index in chosen:
-            indices = site_list[int(chosen_index)]
+            indices = per_site[site_list[int(chosen_index)]]
             take = min(int(block_length), int(indices.size))
             start = int(rng.integers(0, indices.size - take + 1))
             index_parts.append(indices[start:start + take])
@@ -1831,7 +1841,7 @@ def h2_evaluation(
     if start < 0 or stop > n_times or start >= stop:
         raise ValueError("eval_slice is invalid")
     if site_ids is None:
-        site_ids = np.repeat(np.arange(n_pixels), n_times)
+        site_ids = np.repeat(np.arange(n_pixels)[:, None], n_times, axis=1)
     site_array = np.asarray(site_ids)
     if site_array.ndim == 1:
         site_array = np.broadcast_to(site_array, (n_pixels, n_times))
@@ -1873,9 +1883,10 @@ def h2_evaluation(
         seed=seed,
     )
     ci_lower, ci_upper = bootstrap["ci95_lower"], bootstrap["ci95_upper"]
-    if ci_upper < 0:
+    # delta = RMSE(single) - RMSE(smoothed), so positive values favour the smoother.
+    if ci_lower > 0:
         status = "supported_synthetic_twin"
-    elif ci_lower > 0:
+    elif ci_upper < 0:
         status = "rejected_synthetic_twin"
     else:
         status = "inconclusive_synthetic_twin"
@@ -1907,8 +1918,8 @@ def h2_evaluation(
         "gap_only_smoothed_lai_rmse": gap_rmse,
         "gap_only_note": "days without a valid LAI observation; excluded from the delta RMSE",
         "interpretation": (
-            "Negative delta with a 95% interval below zero supports smoother benefit on this synthetic twin. "
-            "A positive delta or an interval spanning zero is a negative/inconclusive result and must be reported as such."
+            "Positive delta (single minus smoothed) with a 95% interval above zero supports smoother benefit on this synthetic twin. "
+            "A negative delta or an interval spanning zero is a negative/inconclusive result and must be reported as such."
         ),
     }
 

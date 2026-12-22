@@ -40,8 +40,11 @@ def sample_scl_scene(scene_dir: Path, points: Iterable[dict[str, Any]],
     records: list[dict[str, Any]] = []
     with rasterio.open(scl_path) as src:
         scl = src.read(1)
-        if resolution_m is not None and not math.isclose(src.res[0], resolution_m, abs_tol=1e-6):
-            raise ValueError(f"SCL resolution {src.res[0]} does not match {resolution_m} m")
+        if resolution_m is not None and not (
+            math.isclose(src.res[0], resolution_m, abs_tol=1e-6)
+            and math.isclose(src.res[1], resolution_m, abs_tol=1e-6)
+        ):
+            raise ValueError(f"SCL resolution {src.res} does not match {resolution_m} m")
         points = list(points)
         xs = np.array([float(p["longitude"]) for p in points], dtype=float)
         ys = np.array([float(p["latitude"]) for p in points], dtype=float)
@@ -54,7 +57,7 @@ def sample_scl_scene(scene_dir: Path, points: Iterable[dict[str, Any]],
         rows, cols = rasterio.transform.rowcol(src.transform, xs, ys, op=float)
         for index, point in enumerate(points):
             reasons: list[str] = []
-            col, row = int(cols[index]), int(rows[index])
+            col, row = math.floor(cols[index]), math.floor(rows[index])
             if not (0 <= row < scl.shape[0] and 0 <= col < scl.shape[1]):
                 records.append({**point, "scene_id": scene_dir.name,
                                 "scene_date": _scene_date(scene_dir), "row": None,

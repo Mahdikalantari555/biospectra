@@ -10,6 +10,7 @@
 experiments/01_parameter_identifiability/data/
 experiments/01_parameter_identifiability/outputs/
 experiments/02_constrained_inversion/outputs/
+experiments/03_robustness_benchmark/outputs/
 experiments/04_real_sentinel2/models/
 experiments/04_real_sentinel2/outputs/
 __pycache__/
@@ -40,11 +41,12 @@ experiments/07_stability/outputs/
 experiments/08_applicability_domain/outputs/
 experiments/09_real_sentinel2/outputs/
 
-# Temporal CWC experiments 11–14: regenerable models and synthetic run artifacts
+# Temporal CWC experiments 11–15: regenerable models and synthetic run artifacts
 experiments/11_retrieval_mlp/outputs/
 experiments/12_twin_identifiability/outputs/
 experiments/13_kalman_smoother/outputs/
 experiments/14_abstention/outputs/
+experiments/15_unknown_irrigation/outputs/
 
 # Proposal v0.3 — F0 raw data and immutable run outputs
 experiments/10_data_feasibility/data/

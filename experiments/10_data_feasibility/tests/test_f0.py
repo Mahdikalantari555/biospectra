@@ -305,6 +305,44 @@ class F0HelpersTest(unittest.TestCase):
             valid = [r for r in result["records"] if r["qa_valid"]][0]
             self.assertEqual(valid["scl_class"], 4)
 
+    def test_scl_pixel_qa_floors_negative_edge_index(self):
+        try:
+            import rasterio
+            from rasterio.transform import from_origin
+        except ImportError:
+            self.skipTest("rasterio not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            scene = Path(tmp) / "sentinel_edge"
+            scene.mkdir()
+            scl = np.array([[4, 4], [4, 4]], dtype=np.uint8)
+            with rasterio.open(
+                scene / "scl.tif", "w", driver="GTiff", height=2, width=2, count=1,
+                dtype="uint8", crs="EPSG:32639", transform=from_origin(500000, 4000000, 10, 10),
+            ) as dst:
+                dst.write(scl, 1)
+            from rasterio.warp import transform as warp_transform
+            lon, lat = warp_transform("EPSG:32639", "EPSG:4326", [499997], [3999995])
+            (scene / "MTL.json").write_text(json.dumps({"datetime": "2020-01-06"}), encoding="utf-8")
+            result = f0_scl_sample_points_from_scenes(tmp, [
+                {"name": "just_west", "latitude": lat[0], "longitude": lon[0]},
+            ], max_points=5)
+            self.assertEqual(result["qa_valid_rows"], 0)
+            self.assertEqual(result["reason_counts"].get("outside_scene"), 1)
+
+    def test_matchup_coord_join_handles_missing_plot_without_keyerror(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            matchups = tmp_path / "matchups.csv"
+            matchups.write_text(
+                "Network,Plot,NLCD,Date,LAI,FAPAR,FCOVER,B1,B2,B3,B4,B5,B6,B7,B8,B8A,B9,B11,B12,SCL,SZA,VZA,SAA,VAA\n"
+                "NEON,P1,cultivatedCrops,26/07/2016 00:00,2.0,0.5,0.6,0.05,0.1,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,4,30,5,100,200\n",
+                encoding="utf-8",
+            )
+            coords = tmp_path / "coords.csv"
+            coords.write_text("Network,Plot,Site,Latitude,Longitude\nNEON,,P1,44.0,-71.0\n", encoding="utf-8")
+            result = f0.grounded_matchup_screen(matchups, coordinates_path=coords)
+            self.assertEqual(result["coordinate_join"]["matched_rows"], 1)
+
 
 class _FakeResponse:
     def __init__(self, payload):

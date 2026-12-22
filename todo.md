@@ -6,8 +6,10 @@
 
 ### Experiment 03 — robustness benchmark
 
-- [ ] Pull branch `research/prepare-experiments-03-05` (or its merged commit) and verify `micromamba run -n geo python --version`; use no other Python environment.
-- [ ] Review `experiments/03_robustness_benchmark/FINDING.md` and audit/fix scientific and performance issues before the main run.
+- [x] Pull branch `research/prepare-experiments-03-05` (or its merged commit) and verify `micromamba run -n geo python --version`; use no other Python environment.
+  -> Merged at `619beb5` (PR #6, 2026-12-19); verified `micromamba run -n geo python` = Python `3.11.18` (`/home/mahdi/micromamba/envs/geo/bin/python`).
+- [x] Review `experiments/03_robustness_benchmark/FINDING.md` and audit/fix scientific and performance issues before the main run.
+  -> Full post-run scientific & CPU audit completed 2026-12-22 in `src/audit.py`, `tests/test_audit.py`, and `outputs/audit_20261222/` (untracked; do not commit). Pytest: **9 passed in 28 s**. See `FINDING.md` and §"2026-12-22" below.
 - [x] Run focused tests:
   `micromamba run -n geo python -m pytest experiments/03_robustness_benchmark/tests -q`
   -> 3 passed after fixing two test-only issues: exact float comparison for
@@ -35,8 +37,7 @@
   and covariance calibration are NOT done. See FINDING.md.
 - [x] Record execution date, exact command, environment, seed, runtime, attempted/converged/failed/boundary-hit counts and artifact paths in FINDING.md and this TODO.
   -> Recorded in `experiments/03_robustness_benchmark/FINDING.md` (Results) and above.
-- [ ] **Only after execution and scientific review:** change this experiment's status to completed/reviewed and summarize the finding. Synthetic evidence is not field validation.
-  -> BLOCKED on the remaining audit items above (prior/noise sensitivity, profile likelihood, Jacobian diagnostics, detector run, arm-configuration test); status stays "executed, review partial".
+- [x] **2026-12-22 scientific audit reviewed (synthetic only):** executed `src/audit.py` (`outputs/audit_20261222/`, untracked — do NOT commit) covering scenario/unit contracts, CPU profiling, prior-scale sensitivity (`DEFAULTS` vs `BOUNDS_MIDPOINTS`), white + correlated AR(1) noise arms, unscaled vs reduced-χ² covariance calibration, `max_nfev=400` reruns of the 2 failed r3 fits, scaled Jacobian rank/condition/correlation, Cw profile likelihood, and per-detector S2A ISRF mismatch. Status: **executed and audited (synthetic PROSAIL evidence only; not field validation)**.
 
 ### Experiment 05 — CANCELLED (2026-12-19)
 
@@ -82,7 +83,8 @@
 - [x] Trained CWC MLP ensemble on 80,460 synthetic PROSAIL-D samples; 12-member ensemble, seed 42.
 - [x] Ran LUT vs MLP benchmark on 5,000 synthetic holdout cases. Results: MLP MAE 0.304 vs LUT 0.424 kg/m²; RMSE 0.440 vs 0.629; R² 0.752 vs 0.492; throughput ~399,548 vs ~106,627 px/s.
 - [x] Ran vectorized full-scene retrieval; `cwc_retrieval.tif`, quicklooks and `run_metadata.json` in `experiments/04_real_sentinel2/outputs/scene_full/`.
-- [x] Corrected the angle-encoding test expectation and CLI entrypoint; 10/10 focused tests passed.
+- [ ] **REGRESSION (2026-12-22):** `todo.md`'s earlier "10/10 focused tests passed" note is stale. Current `micromamba geo` run hits **1 collection error** at `experiments/04_real_sentinel2/tests/test_surrogate.py:9` (`ImportError: cannot import name 'valid_mask' from 'experiment'`), caused by merge `1c04023` reverting `src/experiment.py`/`README.md`/`tests/test_cwc.py` to pixel-wise PROSAIL retrieval while leaving surrogate modules/tests/outputs intact. Subset `test_cwc.py` + `test_lut_benchmark.py`: **7 passed**.
+- [x] Created `experiments/04_real_sentinel2/FINDING.md` with read-only provenance audit (2026-12-22): verified **SCL contradiction** (`508,030` valid px include **526 SCL 6 WATER** pixels; `30,725` SCL 7/8/9 excluded, contradicting "no SCL exclusion" metadata), **missing SRF provenance** on S2B scene `20200724`, and **absent view geometry** (`tto`/`psi` missing in `MTL.json`; nominal `(0,0)` substituted).
 - [ ] Scientific limitation remains: synthetic holdout is not field validation; nominal near-nadir viewing geometry was used because product metadata did not provide view angles. Do not make a quantitative accuracy claim.
 
 ## Experiment 04 — remaining workstation / validation actions
@@ -139,9 +141,10 @@
 - [x] GitHub Actions on latest code commit `15bbd97` (run 43): 16 tests passed, 8 warnings in 5.62 s; Exp07 synthetic smoke 9.20 s / 365,732 KB peak RSS; Exp08 synthetic smoke 2.01 s. The additional warning is non-blocking and the CI job passed. This does not constitute a full scientific run.
 - [x] Static review found and fixed an Exp09 resampling defect: L2A DN=0 was only rejected after warping, allowing bilinear interpolation to blend no-data values into valid reflectance when source nodata metadata was absent. DN=0 is now configured as source nodata before interpolation; unsupported nonzero nodata metadata is rejected. Regression fixture now includes 10 m B2 warped to the 20 m B11 grid.
 - [x] Verify the DN=0 resampling regression and full suite on GitHub Actions: run 41 passed after commits `56ad2a4` / `01c5869`; latest run 43 passed after the latent-oracle correction.
-- [ ] Run mandatory Fedora `micromamba geo` tests and CPU pilots; record actual local runtime/RSS. This agent session has no access to the workstation.
-- [ ] Run the full pre-registered Experiment 07 design (20 replicates each for Panels A and B) and full Experiment 08 challenge design (n=512); review results before making stability or applicability claims.
-- [ ] Inventory local Sentinel-2 SAFE products, then run a small real-scene pilot and multi-date diagnostics. No real-scene inventory or real-scene processing has occurred in this session.
+- [x] Local Fedora `micromamba geo` full/real runs already exist on disk (2026-12-20; see `experiments/07_09_execution_report.md`):
+  - Exp 07 full (`outputs/main_20261220_full/`, 20 replicates/panel, wall `478.70 s`, peak RSS `369,404 KB`, `failed_replicates: 0`). **2026-12-22 read-only audit:** Panel B reps 3 (`seed=210034`, RMSE `4.393`) and 19 (`seed=226178`, RMSE `1.371`) are **converged-but-overfit fits** at `alpha=0.0003` (not optimizer failures; `failed_replicates.csv` is empty). Exp 07 `FINDING.md` wording should be corrected separately.
+  - Exp 08 full (`outputs/main_20261220_full/`, `n=512`, wall `21.56 s`, `detector_bundle.npz`; honest negative result: kNN AUROC `0.540`).
+  - Exp 09 real S2B transfer (`outputs/scene_{20200106,20200724,20211226}_39RTQ_*/`, `comparison_pngs/`; exploratory S2B transfer, no ground truth, scene 3 missing `BOA_ADD_OFFSET`).
 - [ ] No independent measured CWC reference data are available here. Experiment 09 can support technical transfer/plausibility only, not absolute accuracy, crop-specific calibration or physiological stress claims.
 
 **Execution-state rule:** Experiments 07–09 are implemented; synthetic CI smoke/integration checks are executed; full scientific experiments, local workstation runs and real satellite transfer remain pending. See each experiment's `FINDING.md` and README for exact commands and limitations.
@@ -159,7 +162,7 @@
 
 - [x] Add reusable backend modules for multi-output LAI/Cw MLP retrieval, CWC unit conversion, three-state process baseline, EKF/RTS smoothing, local sensitivity-rank diagnostics, validation-only abstention, and unknown-irrigation pulse injection.
 - [x] Add focused unit tests for physical units, feature/artifact contracts, process bounds, missing/partial observations, singular/PSD covariance handling, rank-deficient negative controls, pulse-forcing compatibility, and coverage-risk calibration.
-- [x] Add Experiment 11 PROSAIL-D training runner (80,460 samples, 12 five-neuron MLPs by default; 70/15/15 train/validation/locked-test split). Execution pending: requires PROSAIL and local geo.
+- [x] Add Experiment 11 PROSAIL-D training runner (80,460 samples, 12 five-neuron MLPs by default; 70/15/15 train/validation/locked-test split). Note: an existing **20,000-sample** artifact (`experiments/11_retrieval_mlp/outputs/frozen_s2a_20261221/`, 14k/3k/3k, `93.28 s`, locked-test LAI R² `0.643`, Cw R² `0.718`) is on disk as an underpowered synthetic stand-in only; the full **80,460-sample** run remains gated behind F0.
 - [x] Add synthetic runners and findings for Experiments 12–15. Outputs remain gitignored and are generated in fresh run folders.
 - [x] GitHub Actions run 50736128663 passed on commit 577301c: 16 focused tests passed in 2.28 s, including F2–F4 and F15 report generation, pulse observability rank, singular covariance and backward compatibility. PROSAIL integration smoke passed with 300 samples / 3 members / 120 iterations. This is a pipeline smoke only: LAI locked-test R² 0.159, Cw R² 0.644 and two members reached max iterations; do not treat these metrics as model acceptance. Earlier matched-twin synthetic checks remain documented in each FINDING.md.
 - [ ] Re-run focused tests and F2–F4/F15 scripts in the required Fedora micromamba geo Python 3.11 environment; GitHub Actions used Python 3.11.18, but no local workstation run has occurred in this session.
@@ -173,7 +176,8 @@
 
 - [x] Read and pin `docs/proposal/PROPOSAL_CWC_v0.3.md` as the controlling scientific design. v0.3 supersedes the v0.1 execution sequence: single-date 12-member five-neuron retrieval + three-state EKF/UKF and RTS; symbolic index is secondary; 4D-Var/RADIANT/CPGNet are deferred.
 - [x] Implement the initial F0 data-feasibility package in `experiments/10_data_feasibility/`: dataset manifest, Zenodo downloader with MD5 verification, NSIDC CMR/Earthdata downloader, GROUNDED CRO/GRA repeated-date screen, CDSE STAC +/-2-day point-in-scene-footprint candidate table (including platform, processing baseline, cloud metadata and SCL asset presence), schema inventory, report generator and offline tests. Pixel-level SCL QA remains pending.
-- [x] GitHub Actions run 50738012255 on commit `ee1d2c6`: 12/12 offline tests passed in 0.03 s; manifest JSON validation passed. No dataset downloads or external authenticated API calls were executed.
+- [x] Local `micromamba geo` F0 audit (2026-12-22): **18/18 tests passed** (1 rasterio `PendingDeprecationWarning`, `4.95 s`, Python `3.11.18`, NumPy `2.4.6`, rasterio `1.4.4`). No external network calls made. Prior `todo.md:176` cited the earlier 12/12 CI run (`ee1d2c6`).
+- [ ] **F0 remains NOT PASSED / BLOCKED:** zero local F0 data/report artifacts exist anywhere under `/home/mahdi/RS/Thesis/`; `EARTHDATA_TOKEN`/`AMERIFLUX_TOKEN` unset; `~/.cdsapirc`/`~/.netrc` absent. Earlier `STATUS.md` (`90dad7b`) claims (296 plot groups, 4167/4167 valid matchups, Open-Meteo 5/20, Meeus check) are unbacked and internally contradictory — see `experiments/10_data_feasibility/FINDING.md`.
 - [ ] Execute F0 on Fedora using `micromamba geo`; obtain Earthdata/AmeriFlux/CDS access as needed; inspect all real columns, units, season definitions, spatial supports and product licenses.
 - [ ] Produce the definitive SMAPVEX16 sample-to-S2 matchup table with actual pixel-level SCL QA, scene/platform/processing-baseline metadata and exclusion reasons. STAC item counts alone are not sufficient.
 - [ ] Confirm AmeriFlux US-Ne1/Ne2/Ne3 data products overlap the S2 period and retrieve versioned BASE/FLUXNET data; retrieve ERA5-Land forcing for those sites.
@@ -212,7 +216,7 @@
 - [x] F2/F3 integration workflow: 16 existing tests + 2 F3 regression tests passed; F2 quick six-scenario integration and 300-sample PROSAIL smoke completed.
 - [x] Experiment 07–09 + shared fixture workflow: 26 tests passed and CPU smoke pilots completed.
 - [x] F0 CI: NumPy + rasterio installed; all 18 tests passed and the SCL QA test ran.
-- [ ] F5: farm-boundary masking and GeoTIFF/CSV exports remain unimplemented.
+- [x] F5: synthetic farm-boundary masking and GeoTIFF/CSV export utilities implemented (see lines 230–232 and 238 below); real KSC farm polygons and frozen retrieval/assimilation wiring remain pending.
 
 - [x] F3 batched-vs-single-pixel EKF/RTS equivalence regression: passed in CI with partial-channel observations.
 - [x] `AGENTS.md` environment policy updated: prefer `geo`, otherwise create an isolated Python 3.11 environment and install declared dependencies; do not stop because `geo` is unavailable.
@@ -226,7 +230,7 @@
 
 - [x] F3: fix Gaussian innovation likelihood normalization for partial observation patterns (use observed channel count, not fixed two-channel count).
 - [x] F3: validate finite positive dt/finite-difference step, positive integer chunk size, and finite ordered state bounds; reject initial states outside supplied bounds.
-- [x] F3: add regression tests for partial-channel likelihood normalization and invalid numerical configuration; CI verification pending.
+- [x] F3: add regression tests for partial-channel likelihood normalization and invalid numerical configuration; CI verified in run `50828784444` (line 237).
 - [x] F5: optional GeoJSON farm selection/reprojection and pixel-center rasterization on the exact analysis grid; mask reflectance, SCL, QA and per-pixel geometry before bundle serialization.
 - [x] F5: add atomic GIS export API: date-tagged multi-band GeoTIFFs, farm-mask GeoTIFF, pixel/date CSV with projected and WGS84 pixel-center coordinates, checksummed metadata.
 - [x] Inspect synthetic tests and CI logs: F5 adapter 10/10 and F5 deployment/GIS 11/11 passed in CI. Real farm boundaries, real-scene integration and F5 retrieval/assimilation remain pending.
@@ -239,3 +243,29 @@
 - [x] Corrected the spatial transform contract: Sentinel-2 stores the six Affine coefficients (a,b,c,d,e,f), not GDAL geotransform order. Rasterization, GeoTIFF writing and pixel-center coordinate extraction now consistently use `Affine(*transform)`.
 - [x] Synthetic tests cover projected and reprojected polygons, feature selection, boundary masking of reflectance/SCL/QA/angles, CRS/transform/NoData/date/unit GeoTIFF metadata, and CSV coordinates.
 - [ ] Real KSC farm polygons and actual Sentinel-2 scenes remain untested. F5 retrieval/assimilation and weekly CWC/uncertainty products are not yet wired to this GIS exporter.
+
+## 2026-12-22 — Verified local audit & synthetic-run reconciliation
+
+All checks below ran in `/home/mahdi/micromamba/envs/geo/bin/python` (Python `3.11.18`, numpy `2.4.6`, scipy `1.17.1`, pandas `2.3.3`, sklearn `1.9.1`, prosail `2.0.5`, rasterio `1.4.4`, joblib `1.6.0`) at HEAD `6c04423` with no external network calls, no commits, and all F0/F1/F5 gates preserved:
+
+- [x] **Exp 01 / 02 focused tests (separate runs due to `experiment` module collision):** Exp 01 **5 passed** (`10 s`); Exp 02 **18 passed** (`1m24s`).
+- [x] **Exp 03 audit (`outputs/audit_20261222/`, untracked — do NOT commit):** `src/audit.py` + `tests/test_audit.py` (**9 passed in 28 s**); `DEFAULTS` prior off-center explains negative Cw bias (`BOUNDS_MIDPOINTS` cuts bias 67× to `+0.00004 cm`); AR(1) `ρ=0.6` noise drops reduced-χ² Cov95 to `0.708`; both r3 failed fits converge at `max_nfev=400`; Jacobian cond `2.14e6/5.49e4/9.83e5` (spectral) vs `1346/408/493` (prior-aug); profile likelihood 1/100 failed & 65/100 bound hits; S2A detector-vs-average mismatch ~24× spread over matched-detector. Synthetic only.
+- [x] **Exp 04 audit (`FINDING.md`):** `test_surrogate.py` fails collection due to merge regression `1c04023` (subset 7/7 pass); `526` SCL 6 WATER px retained & `30,725` SCL 7/8/9 excluded (contradicts "no SCL exclusion" metadata); missing SRF provenance on S2B scene; nominal `tto=0, psi=0` substituted for absent view geometry.
+- [x] **Exp 10 (F0) audit (`FINDING.md`):** **18/18 passed** offline; zero local F0 artifacts under `/home/mahdi/RS/Thesis/`; credentials unset; `STATUS.md` (`90dad7b`) claims unbacked/contradictory; 7 static code caveats documented (`KeyError: 'site'`, `woodyswetlands` typo/mapping, metadata-only AmeriFlux `"pass"`, `h1_testable` alias check, `MM/DD` default, `scl_pixel_qa.py` `res[0]`/`int()`, `era5_land`/`US-Tw3` manifest mismatch).
+- [x] **Exp 12 (F2 full 10 scenarios, synthetic PROSAIL-D twin):** `outputs/f2_full_20261222/` (`121.90 s`, `112.90 MB` RSS, seed `42`). Aggregate `K2_CWC_ONLY_FALLBACK_PARTIAL` (`no_growth_negative_control` fallback); irrigation `irr_rank=0` (`days f_W>0 = 0/151`). Uses underpowered 20k stand-in model — NOT accepted F1.
+- [x] **Exp 13 (F3 synthetic audit, `synthetic_process_model_only`):** **12/12 pytest passed** (`2.29 s`); `outputs/f3_audit_20261222/` (`37.96 s`, `63.48 MB` RSS). `benchmark_chunk_sizes` SHA-256 identical across all 8 runs (`None=0.894s`). **3 unexecuted `pipeline.py` defects found (unmodified):** (1) `fit_process_parameters` crashes on valid train/val (`NameError: 'initial'`, axis-0 slice L1562, `n_pixels` broadcast L1501–1506); (2) `two_way_block_bootstrap_delta_rmse` crashes (L1765 iterates keys instead of arrays); (3) `h2_evaluation` inverted sign test (L1865, L1876–1881).
+- [x] **Exp 14 (F4 synthetic):** `outputs/synthetic/summary.json` (`0.0686 s`, `33.10 MB` RSS, seed `42`); threshold `0.587124`, val cov `0.584` / risk `0.0797`, test cov `0.600` / risk `0.0837` (+0.0037 over 0.08 cap). Empirical validation threshold only — NOT conformal prediction.
+- [x] **Exp 15 legacy (`15_unknown_irrigation`, synthetic):** `outputs/synthetic/summary.json` (**untracked — do NOT commit**; `0.0225 s`, `26.42 MB` RSS, seed `42`); rank 2/2, cond `38.05`.
+- [x] **Exp 15 Khuzestan (`15_khuzestan_deploy`) read-only blocker audit (`FINDING.md`):** PB `04.00` scene `2021-12-26` has unsubtracted `+1000` offset (no `BOA_ADD_OFFSET` tag; medians `+437..+1349` DN vs `2020-01-06` → `+0.10` reflectance bias if run as-is); zero `MTD_TL.xml`, no `tto`/`psi`, `geometry.py` ignores `s2:mean_solar_*`; all 3 scenes S2B vs S2A stand-in model; `Farms.geojson` (490 polygons, `crs=None`) / `Farms_subset.geojson` (32 polygons, `EPSG::4979`, block `R11`). Hard gate: do NOT run real F5 deployment.
+- [ ] **Open audit items (`docs/scientific_audit/findings.csv`):** A03 is fixed in code (`srf.py:30-34`, `np.trapezoid` guard; NumPy 1.26 not tested here); A07 now has JS `package-lock.json` files but no Python lockfiles. A01, A02, A05, A06, B01, C01, C02, C03, D01–D03, E01, F01 remain open.
+
+## 2026-12-22 — Bug fixes, Exp 04 recovery & real F0 data intake
+
+- [x] **`.gitignore` hardened:** ignored `experiments/03_robustness_benchmark/outputs/` and `experiments/15_unknown_irrigation/outputs/`.
+- [x] **Exp 13 `pipeline.py` fixed (4 defects) + regression tests:** `fit_process_parameters` (`initial`/`lower`/`upper` + `pixel_indices` slicing + `smoothed_state` axis), `two_way_block_bootstrap_delta_rmse` (`per_site[site_list[idx]]`), `h2_evaluation` (sign convention + `interpretation` + 2-D default `site_ids`). `pytest`: **14 passed in 2.78 s**.
+- [x] **Exp 04 merge regression (`1c04023`) resolved:** restored surrogate `src/experiment.py` & `tests/test_cwc.py` from `f7f284f` and `README.md` from `36a9bfc`; added `srf_path`/`srf_sha256` provenance in `train_surrogate.py` & `lut_benchmark.py`; kept `NODATA` unscaled in `prepare_stack.py`. `pytest`: **10 passed in 11.03 s**.
+- [x] **Exp 07 `FINDING.md` wording corrected:** Panel B reps 3 & 19 accurately labeled converged-but-overfit fits (`failed_replicates=0`, empty `failed_replicates.csv`).
+- [x] **Backend / F5 adapters fixed + tests:** `geometry.py` reads `s2:mean_solar_zenith/azimuth` (solar only; view angles stay `NaN`) and uses `all()` for `geometry_complete`; `sentinel2.py` adds explicit `boa_add_offset` and fails closed on PB `>= 04.00` without an explicit offset, plus `all()` for `geometry_complete`. Full backend + F5 + shared `pytest`: **161 passed in 92.20 s**.
+- [x] **Exp 10 F0 code fixes + real data acquisition (`data/f0_20261222/`, gitignored, NO secrets saved):** fixed CMR `rel.endswith("/data#")` filter (deleted 20 spurious metadata files incl. 4 `s3credentials`), `KeyError: 'site'`, `woodyswetlands` typo, Open-Meteo `TimeoutError` handling, and `scl_pixel_qa.py` `res[1]` + `math.floor()`. `unittest`: **20 passed in 2.02 s**. Verified **2/2 GROUNDED EO MD5** (`16,086` rows, `116` site-years, `296` plot groups, `4,160` valid / `7` duplicate matchups → **H2 feasible**) and **32/32 NSIDC XML MD5** (`SV16M_V_CropBiomass_Vers4.csv` has **150 separate `Leaves` rows**, `148` joined to `FieldSites.kmz`, `137` w/ same-day LAI; `12` MB + `12` IA PALS `.txt`; redundant `SMAPVEX16_MB_v4.gdb.zip` absent). CDSE STAC ±2d: **`113/148` leaf-only samples matched to `15` S2A PB `05.00` scenes** (`168` rows, all w/ SCL asset). AmeriFlux `US-Ne1/Ne2/Ne3` DataCite DOIs verified (`account_required`).
+- [ ] **Remaining F0 blockers before F1 80,460-sample run:** pixel-level SCL QA + PB `05.00` `-1000` DN offset on the 15 S2A scenes, `SV16M_V` user-guide unit/canola-flowering confirmation, Open-Meteo live rerun (timed out), and AmeriFlux raw downloads.
+- [ ] **Remaining F5 real-data blockers:** missing `MTD_TL.xml` / `tto` / `psi`, S2B vs S2A model SRF, `Farms.geojson` `crs=None`, and upstream F1–F4 gates.

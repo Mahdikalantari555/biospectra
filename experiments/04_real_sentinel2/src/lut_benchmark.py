@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -106,6 +107,8 @@ def run(args) -> dict:
     report = {
         "experiment": "04_lut_vs_surrogate",
         "method": "standardized 1-nearest-neighbour in seven-dimensional feature space",
+        "srf_path": str(args.srf),
+        "srf_sha256": hashlib.sha256(Path(args.srf).read_bytes()).hexdigest(),
         "lut_entries": int(len(lut_y)),
         "test_samples": int(len(test_y)),
         "features": ["B4", "B8A", "B11", "NDII", "cos_solar_zenith",

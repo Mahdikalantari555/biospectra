@@ -294,11 +294,16 @@ def scene_geometry(scene_dir: str | Path, target_grid: tuple[int, int, Any, Any]
         sun_angles = mtl.get("METADATA", {}).get("SUN_PARAMETERS", {})
         sun_elevation = sun_angles.get("SUN_ELEVATION", mtl.get("view:sun_elevation"))
         sun_azimuth = sun_angles.get("SUN_AZIMUTH", mtl.get("view:sun_azimuth"))
+        solar_zenith_prop = properties.get("s2:mean_solar_zenith")
+        solar_azimuth_prop = properties.get("s2:mean_solar_azimuth")
         view_zenith = properties.get("view:off_nadir", properties.get("view:incidence_angle"))
         view_azimuth = properties.get("view:azimuth", properties.get("view:azimuth_angle"))
         if sun_elevation is not None and sun_azimuth is not None:
             sun_zen = np.full((height, width), 90.0 - float(sun_elevation))
             sun_az = np.full((height, width), float(sun_azimuth))
+        elif solar_zenith_prop is not None and solar_azimuth_prop is not None:
+            sun_zen = np.full((height, width), float(solar_zenith_prop))
+            sun_az = np.full((height, width), float(solar_azimuth_prop))
         if view_zenith is not None and view_azimuth is not None:
             view_zen = np.full((height, width), float(view_zenith))
             view_az = np.full((height, width), float(view_azimuth) % 360.0)
@@ -323,6 +328,11 @@ def scene_geometry(scene_dir: str | Path, target_grid: tuple[int, int, Any, Any]
         & np.isfinite(sun_zen) & np.isfinite(sun_az),
         "source": "MTL_json_properties_constant",
         "geometry_source": "MTL_json_properties",
-        "geometry_complete": bool(np.isfinite(view_zen).any() and np.isfinite(view_az).any()),
+        "geometry_complete": bool(
+            np.isfinite(sun_zen).all()
+            and np.isfinite(sun_az).all()
+            and np.isfinite(view_zen).all()
+            and np.isfinite(view_az).all()
+        ),
         "mtl_tl_path": None,
     }

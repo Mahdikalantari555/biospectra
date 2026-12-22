@@ -49,7 +49,7 @@ ALIASES = {
 NLCD_CRO_CLASSES = frozenset({"cultivatedcrops"})
 NLCD_GRA_CLASSES = frozenset({
     "grasslandherbaceous", "pasturehay", "sedgeherbaceous",
-    "emergentherbaceouswetlands", "woodyswetlands", "dwarfscrub",
+    "emergentherbaceouswetlands", "dwarfscrub",
 })
 NLCD_OTHER_CLASSES = frozenset({
     "evergreenforest", "deciduousforest", "mixedforest", "shrubscrub", "woodywetlands",
@@ -179,8 +179,13 @@ def download_nsidc(manifest: dict[str, Any], out_dir: Path, token: str,
                 break
             for entry in entries:
                 links = entry.get("links", [])
-                data_links = [link for link in links
-                              if "data#" in link.get("rel", "") and link.get("href")]
+                data_links = [
+                    link for link in links
+                    if link.get("rel", "").endswith("/data#")
+                    and not link.get("inherited")
+                    and str(link.get("href", "")).startswith(("https://", "http://"))
+                    and not str(link.get("href", "")).rstrip("/").endswith("s3credentials")
+                ]
                 for link in data_links:
                     url = link["href"]
                     name = Path(urllib.parse.urlparse(url).path).name
@@ -443,7 +448,7 @@ def grounded_matchup_screen(path: Path, *, coordinates_path: Path | None = None,
     if coordinates_path is not None and coordinates_path.is_file():
         coord_headers, coord_rows = read_csv(coordinates_path)
         coord_mapping = {key: resolve_column(coord_headers, key)
-                        for key in ("network", "plot", "lat", "lon")}
+                        for key in ("network", "plot", "site", "lat", "lon")}
         lookup: dict[tuple[str, str], tuple[float, float]] = {}
         for row in coord_rows:
             network = _nonempty(row, coord_mapping["network"]) or "unknown"
@@ -752,7 +757,7 @@ def fetch_open_meteo_daily(latitude: float, longitude: float, start: date, end: 
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = response.read()
-    except urllib.error.URLError as exc:
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise F0Error(f"Open-Meteo network error: {exc}") from exc
     try:
         body = json.loads(payload.decode("utf-8"))

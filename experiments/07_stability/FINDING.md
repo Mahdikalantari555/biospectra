@@ -36,12 +36,12 @@ micromamba run -n geo python -X utf8 experiments/07_stability/src/experiment.py 
 - Prediction agreement across replicates is high but not perfect: pairwise prediction RMSE on the common reference design ranges ~0.025–0.28, median pairwise correlation ~0.98–0.99.
 - Prediction spread on the reference design: mean per-sample SD ~0.07–0.12 kg m⁻² across CWC/LAI strata.
 
-**Panel B (independent triplets): 18/20 success, 2 catastrophic failures.**
-- Candidate locked-test RMSE: median 0.389 (IQR 0.364–0.433), BUT two replicates failed structurally:
-  - replicate 19 (seed 226178): candidate RMSE 1.37 vs NDMI 0.55 (delta +0.82, candidate much worse)
-  - replicate 3 (seed 210034): candidate RMSE 4.39 vs NDMI 0.54 (delta +3.85)
-- Candidate beats NDMI in 18/20 (win frequency 0.90); paired-bootstrap CI excludes zero in 75% of successful replicates.
-- These two failures are **overfit / unstable sparse-selection events** (53–56 active terms, alpha 0.0003) on independent draws. They demonstrate that the candidate is not structurally stable across independent designs.
+**Panel B (independent triplets): 20/20 optimizer-converged (`failed_replicates=0`, empty `failed_replicates.csv`), 2 converged-but-overfit tail explosions.**
+- Candidate locked-test RMSE: median 0.389 (IQR 0.364–0.433, all 20; excluding reps 3 & 19: n=18, median 0.378, IQR 0.363–0.422, win freq 1.0), BUT two converged `alpha=0.0003` fits overfit catastrophically on locked test:
+  - replicate 19 (seed 226178): candidate RMSE 1.37 vs NDMI 0.55 (delta +0.82, 56 terms, Spearman 0.945, MAE 0.342 — tail extrapolation)
+  - replicate 3 (seed 210034): candidate RMSE 4.39 vs NDMI 0.54 (delta +3.85, 53 terms, Spearman 0.941, MAE 0.448 — tail extrapolation)
+- Candidate beats NDMI in 18/20 (win frequency 0.90); paired-bootstrap CI excludes zero in 75% of replicates.
+- These two outliers are **converged-but-overfit / unstable sparse-selection events** (53–56 active terms, alpha 0.0003, `dual_gap ~7.5e-5`; `alpha=0.0001` non-converged sweeps were excluded before selection) — NOT optimizer exceptions. They demonstrate that the candidate is not structurally stable across independent designs.
 
 **Panel C (prior sensitivity, one realization each — descriptive only):**
 - reference_uniform: candidate RMSE 0.338 vs NDMI 0.529 (delta -0.191)
@@ -78,7 +78,7 @@ Candidate beats frozen NDMI in 38/40 successful Panel A+B replicates (win freque
 
 ## Final conclusion
 
-PASS (executed). The candidate beats frozen NDMI on average across 40 successful replicates but exhibits measurable structural instability (term turnover, sign flips, 2/20 Panel B catastrophic failures). Predictive stability holds conditional on a successful fit; structural stability does not. All evidence is synthetic PROSAIL-only; no field-validation claim is made. Failed runs are preserved in `failed_replicates.csv`.
+PASS (executed). The candidate beats frozen NDMI on average across 38/40 Panel A+B replicates (20/20 A, 18/20 B) but exhibits measurable structural instability (term turnover, sign flips, and 2/20 Panel B converged-but-overfit tail explosions; `failed_replicates.csv` is empty because no Python exceptions occurred). Predictive stability holds conditional on well-regularized fits; structural stability does not. All evidence is synthetic PROSAIL-only; no field-validation claim is made.
 
 ## Primary output paths
 

@@ -77,7 +77,8 @@ def main():
     bands = []
     for band_id in BAND_ORDER:
         arr = read_band(scene, FILE_BY_BAND[band_id], ref_transform, ref_crs, ref_shape)
-        bands.append((arr + offsets[band_id]) / float(args.quantification))
+        scaled = np.where(arr == NODATA, NODATA, (arr + offsets[band_id]) / float(args.quantification))
+        bands.append(scaled)
     cube = np.stack(bands, axis=0).astype("float32")
     valid = np.all(np.isfinite(cube), axis=0)
     valid &= np.all(cube != NODATA, axis=0)

@@ -1,6 +1,7 @@
 """Train the Experiment 04 CWC surrogate once using synthetic PROSAIL-D spectra."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -72,10 +73,13 @@ def train(args):
         "synthetic_validation_mae_kg_m2": float(mean_absolute_error(y[valid_ids], prediction)),
         "synthetic_validation_n": int(len(valid_ids)),
     }
+    srf_bytes = Path(args.srf).read_bytes()
+    srf_sha256 = hashlib.sha256(srf_bytes).hexdigest()
     metadata = {
         "synthetic_samples": int(args.samples), "training_samples": int(len(train_ids)),
         "validation_samples": int(len(valid_ids)), "ensemble_size": int(args.ensemble_size),
         "hidden_layer_sizes": [5], "seed": int(args.seed),
+        "srf_path": str(args.srf), "srf_sha256": srf_sha256,
         "sampling": "Latin-hypercube over shared PROSAIL parameter bounds; random scene angles",
         "geometry_ranges_deg": {"tts": [5, 60], "tto": [0, 15], "psi": [0, 180]},
         "metrics": metrics,

@@ -287,3 +287,42 @@ def test_scene_geometry_uses_official_mtl_tl_angle_grid(tmp_path):
     assert np.allclose(geometry["relative_azimuth"], 130.0)
     assert result["metadata"]["geometry_complete"] is True
     assert result["metadata"]["geometry_valid_pixel_count"] == 25
+
+
+def test_geometry_reads_s2_mean_solar_properties_without_inventing_view(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+    import biospectra.satellite.sentinel2 as sentinel2
+    scene = tmp_path / "sentinel_solar_fallback"
+    _write_minimal_s2_scene(scene, date_text="2020-01-06")
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": "scene-s2-solar", "datetime": "2020-01-06", "processing_level": "L2A",
+        "properties": {
+            "s2:processing_baseline": "02.12",
+            "s2:mean_solar_zenith": 56.25,
+            "s2:mean_solar_azimuth": 160.5,
+        },
+        "METADATA": {"SUN_PARAMETERS": {"SUN_ELEVATION": None, "SUN_AZIMUTH": None}},
+    }), encoding="utf-8")
+    result = sentinel2.harmonize_scene(scene, target_grid=(5, 5, from_origin(500000, 3500000, 20, 20), "EPSG:32639"))
+    np.testing.assert_allclose(result["geometry"]["solar_zenith"], 56.25)
+    np.testing.assert_allclose(result["geometry"]["solar_azimuth"], 160.5)
+    assert np.isnan(result["geometry"]["view_zenith"]).all()
+    assert np.isnan(result["geometry"]["view_azimuth"]).all()
+    assert result["metadata"]["geometry_complete"] is False
+
+
+def test_harmonize_scene_pb04_requires_explicit_boa_add_offset(tmp_path):
+    import biospectra.satellite.sentinel2 as sentinel2
+    scene = tmp_path / "sentinel_pb04"
+    _write_minimal_s2_scene(scene, date_text="2021-12-26")
+    (scene / "MTL.json").write_text(json.dumps({
+        "item_id": "scene-pb04", "datetime": "2021-12-26", "processing_level": "L2A",
+        "properties": {"s2:processing_baseline": "04.00"},
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="boa_add_offset"):
+        sentinel2.harmonize_scene(scene)
+    result = sentinel2.harmonize_scene(scene, boa_add_offset=-500.0)
+    np.testing.assert_allclose(result["reflectance"][1, 1], 0.05, atol=1e-6)
+    assert result["metadata"]["boa_add_offset_dn"] == -500.0
+    assert result["metadata"]["boa_add_offset_source"] == "explicit_argument"

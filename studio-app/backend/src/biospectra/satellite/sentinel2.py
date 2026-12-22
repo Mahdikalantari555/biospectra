@@ -37,11 +37,21 @@ def _band_path(scene_dir: Path, band: str) -> Path:
     return path
 
 
+def _parse_processing_baseline(value: object) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(str(value).strip().lstrip("Nn"))
+    except (TypeError, ValueError):
+        return None
+
+
 def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
                     reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE,
                     target_grid: tuple | None = None,
                     tl_xml_path: str | Path | None = None,
-                    reflectance_conversion_factor: float | None = None) -> dict:
+                    reflectance_conversion_factor: float | None = None,
+                    boa_add_offset: float | None = None) -> dict:
     """Read one downloaded scene onto a common UTM grid and return arrays.
 
     Output reflectance has shape (height, width, 10), float32 surface
@@ -49,6 +59,9 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
     `reflectance_conversion_factor` is the official S2 L2A
     ``s2:reflectance_conversion_factor`` (equal to the inverse-square Earth-Sun
     distance term); it is applied once, in addition to the 0.0001 DN scale.
+    For Processing Baseline >= 04.00, callers must supply ``boa_add_offset``
+    explicitly (typically ``-1000.0`` DN for ESA PB 04.00+ reflectance) so the
+    +1000 DN offset is never silently omitted.
     Per-pixel geometry comes from the official MTD_TL.xml angle grids when
     supplied, and is all-NaN with provenance `missing` otherwise.
     """
@@ -68,6 +81,23 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
             raise ValueError("reflectance_conversion_factor must be finite and positive")
         reflectance_scale = float(reflectance_scale) * float(reflectance_conversion_factor)
     mtl = _read_mtl(scene_dir)
+    properties = mtl.get("properties", {}) if isinstance(mtl.get("properties", {}), dict) else {}
+    processing_baseline = properties.get("s2:processing_baseline")
+    pb_value = _parse_processing_baseline(processing_baseline)
+    if boa_add_offset is not None:
+        if not np.isfinite(boa_add_offset):
+            raise ValueError("boa_add_offset must be finite")
+        offset_dn = float(boa_add_offset)
+        offset_source = "explicit_argument"
+    elif pb_value is not None and pb_value >= 4.0:
+        raise ValueError(
+            f"Scene {scene_dir.name} reports s2:processing_baseline={processing_baseline!r} "
+            "(>= 04.00) without an explicit boa_add_offset; refusing to assume 0 DN "
+            "(pass boa_add_offset=-1000.0 after verifying source metadata)."
+        )
+    else:
+        offset_dn = 0.0
+        offset_source = "pre_pb04_zero"
     red_path = _band_path(scene_dir, "red")
     with rasterio.open(red_path) as src:
         if src.crs is None:
@@ -104,7 +134,7 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
             raw[~np.isfinite(raw)] = np.nan
             if nodata is not None:
                 raw[raw == nodata] = np.nan
-            scaled = raw * reflectance_scale
+            scaled = (raw + offset_dn) * reflectance_scale
             destination = np.full((height, width), np.nan, dtype=np.float32)
             reproject(
                 source=scaled, destination=destination,
@@ -127,14 +157,16 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
     reflectance[~qa_valid] = np.nan
     geometry = scene_geometry(scene_dir, (height, width, dst_transform, dst_crs),
                              tl_xml_path=tl_xml_path)
-    properties = mtl.get("properties", {}) if isinstance(mtl.get("properties", {}), dict) else {}
     metadata = {
         "scene_id": mtl.get("item_id", scene_dir.name),
         "date": str(mtl.get("datetime", ""))[:10],
         "processing_level": "L2A",
+        "processing_baseline": processing_baseline,
         "source": "Microsoft Planetary Computer sentinel-2-l2a via GeoDataEngine",
         "resolution_m": resolution_m,
         "reflectance_scale": reflectance_scale,
+        "boa_add_offset_dn": offset_dn,
+        "boa_add_offset_source": offset_source,
         "reflectance_conversion_factor_applied": reflectance_conversion_factor,
         "qa_source": "SCL",
         "clear_scl_classes": list(SCL_CLEAR),
@@ -145,9 +177,8 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
         "relative_azimuth_deg": float(np.nanmedian(geometry["relative_azimuth"]))
         if np.isfinite(geometry["relative_azimuth"]).any() else None,
         "geometry_source": geometry["geometry_source"],
-        "geometry_complete": bool(np.isfinite(geometry["view_zenith"]).any()
-                                 and np.isfinite(geometry["solar_zenith"]).any()),
-        "geometry_valid_pixel_count": int(np.isfinite(geometry["view_zenith"]).sum()),
+        "geometry_complete": bool(geometry["valid"].all()),
+        "geometry_valid_pixel_count": int(geometry["valid"].sum()),
         "geometry_grid_step_m": list(geometry.get("grid_step_m", [])),
         "crs": str(dst_crs),
         "transform": list(tuple(dst_transform)[:6]),
@@ -162,7 +193,8 @@ def harmonize_scene(scene_dir: str | Path, *, resolution_m: float = 20.0,
 def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float = 20.0,
                       reflectance_scale: float = DEFAULT_REFLECTANCE_SCALE,
                       reflectance_conversion_factor: float | Sequence[float] | None = None,
-                      tl_xml_paths: Sequence[str | Path] | dict | None = None) -> dict:
+                      tl_xml_paths: Sequence[str | Path] | dict | None = None,
+                      boa_add_offsets: float | Sequence[float | None] | None = None) -> dict:
     """Harmonise scenes and require a common spatial grid before stacking.
 
     `reflectance_conversion_factor` may be a scalar or per-scene sequence of the
@@ -187,6 +219,12 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
         tl_paths = list(tl_xml_paths)
         if len(tl_paths) != len(directories):
             raise ValueError("tl_xml_paths must be scalar-or-per-scene matching the inputs")
+    if isinstance(boa_add_offsets, (list, tuple)):
+        offsets: list[float | None] = list(boa_add_offsets)
+        if len(offsets) != len(directories):
+            raise ValueError("boa_add_offsets must be scalar or per-scene")
+    else:
+        offsets = [boa_add_offsets] * len(directories)
     # Build a union grid in the first scene's projected CRS. This avoids
     # silently discarding valid pixels when acquisitions have different
     # clipped extents, while preserving one deterministic 20 m pixel lattice.
@@ -222,7 +260,8 @@ def load_scene_series(scene_dirs: Iterable[str | Path], *, resolution_m: float =
                         reflectance_scale=reflectance_scale,
                         target_grid=target_grid,
                         tl_xml_path=tl_paths[index],
-                        reflectance_conversion_factor=factors[index])
+                        reflectance_conversion_factor=factors[index],
+                        boa_add_offset=offsets[index])
         for index, p in enumerate(directories)
     ]
     scenes.sort(key=lambda s: s["metadata"]["date"])
