@@ -269,7 +269,7 @@ export async function renderDashboard(container: HTMLElement): Promise<ViewDispo
 
     // SRF KPI
     const authCount =
-      health?.authoritative_srf_count ??
+      health?.srf_authoritative_count ??
       srfs.filter((item) => item.authority === "authoritative").length;
     const expCount = srfs.filter((item) => item.authority !== "authoritative").length;
     const totalSrf = health?.srf_count ?? srfs.length;

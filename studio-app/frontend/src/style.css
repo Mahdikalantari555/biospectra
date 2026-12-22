@@ -40,6 +40,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-width: 320px;
@@ -1122,6 +1126,7 @@ tr:hover td {
 .legend-label {
   fill: #a9c5b5;
   font: 11px system-ui;
+  direction: ltr;
 }
 
 .zero-line {

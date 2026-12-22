@@ -233,10 +233,13 @@ export function computeRoiPreviewStats(
 ): { n: number; mean: number | null; min: number | null; max: number | null } {
   const scaleX = preview.full_width / Math.max(1, preview.width);
   const scaleY = preview.full_height / Math.max(1, preview.height);
+  if (roi.col_max <= roi.col_min || roi.row_max <= roi.row_min) {
+    return { n: 0, mean: null, min: null, max: null };
+  }
   const c0 = Math.max(0, Math.floor(roi.col_min / scaleX));
-  const c1 = Math.min(preview.width - 1, Math.floor(roi.col_max / scaleX));
+  const c1 = Math.min(preview.width - 1, Math.max(c0, Math.floor((roi.col_max - 1) / scaleX)));
   const r0 = Math.max(0, Math.floor(roi.row_min / scaleY));
-  const r1 = Math.min(preview.height - 1, Math.floor(roi.row_max / scaleY));
+  const r1 = Math.min(preview.height - 1, Math.max(r0, Math.floor((roi.row_max - 1) / scaleY)));
 
   let n = 0;
   let sum = 0;
@@ -396,11 +399,19 @@ export class RasterCanvas {
           const maxRow = Math.max(start.row, end.row);
           const scaleX = this.preview.full_width / Math.max(1, this.preview.width);
           const scaleY = this.preview.full_height / Math.max(1, this.preview.height);
+          const colMin = Math.max(0, Math.floor(minCol * scaleX));
+          const rowMin = Math.max(0, Math.floor(minRow * scaleY));
           const roi: RasterRoi = {
-            col_min: Math.max(0, Math.floor(minCol * scaleX)),
-            row_min: Math.max(0, Math.floor(minRow * scaleY)),
-            col_max: Math.min(this.preview.full_width - 1, Math.ceil((maxCol + 1) * scaleX) - 1),
-            row_max: Math.min(this.preview.full_height - 1, Math.ceil((maxRow + 1) * scaleY) - 1),
+            col_min: colMin,
+            row_min: rowMin,
+            col_max: Math.min(
+              this.preview.full_width,
+              Math.max(colMin + 1, Math.ceil((maxCol + 1) * scaleX)),
+            ),
+            row_max: Math.min(
+              this.preview.full_height,
+              Math.max(rowMin + 1, Math.ceil((maxRow + 1) * scaleY)),
+            ),
           };
           this.setRoi(roi, true);
           return;
@@ -465,23 +476,21 @@ export class RasterCanvas {
     }
     const leftPct = (this.roi.col_min / Math.max(1, this.preview.full_width)) * 100;
     const topPct = (this.roi.row_min / Math.max(1, this.preview.full_height)) * 100;
-    const widthPct =
-      ((this.roi.col_max - this.roi.col_min + 1) / Math.max(1, this.preview.full_width)) * 100;
-    const heightPct =
-      ((this.roi.row_max - this.roi.row_min + 1) / Math.max(1, this.preview.full_height)) * 100;
+    const w = Math.max(0, this.roi.col_max - this.roi.col_min);
+    const h = Math.max(0, this.roi.row_max - this.roi.row_min);
+    const widthPct = (w / Math.max(1, this.preview.full_width)) * 100;
+    const heightPct = (h / Math.max(1, this.preview.full_height)) * 100;
     this.overlay.hidden = false;
     this.overlay.style.left = `${leftPct}%`;
     this.overlay.style.top = `${topPct}%`;
     this.overlay.style.width = `${widthPct}%`;
     this.overlay.style.height = `${heightPct}%`;
 
-    const w = this.roi.col_max - this.roi.col_min + 1;
-    const h = this.roi.row_max - this.roi.row_min + 1;
     this.roiSummary.hidden = false;
     this.roiSummary.innerHTML = `
       <span>
         <strong>${fa.satellite.roi}:</strong>
-        <span class="num" dir="ltr">col [${this.roi.col_min}..${this.roi.col_max}], row [${this.roi.row_min}..${this.roi.row_max}]</span>
+        <span class="num" dir="ltr">col [${this.roi.col_min}..${this.roi.col_max}), row [${this.roi.row_min}..${this.roi.row_max})</span>
         · <span class="num" dir="ltr">${w} × ${h}</span> px
       </span>
       <button type="button" class="secondary-button sat-small-btn" data-clear-roi>${fa.satellite.clearRoi}</button>`;

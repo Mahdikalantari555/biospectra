@@ -84,11 +84,11 @@ function quantile(sorted: number[], q: number): number | null {
 }
 
 function computeCollinearity(diagnostics: Diagnostics): { maxAbsR: number | null; gamma: number | null } {
-  const labels = diagnostics.parameters.map((p) => p.symbol);
+  const ids = diagnostics.parameters.map((p) => p.id);
   let maxAbsR: number | null = null;
-  for (let i = 0; i < labels.length; i++) {
-    for (let j = i + 1; j < labels.length; j++) {
-      const r = diagnostics.correlation[labels[i]]?.[labels[j]];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const r = diagnostics.correlation[ids[i]]?.[ids[j]];
       if (typeof r === "number" && Number.isFinite(r)) {
         const abs = Math.abs(r);
         if (maxAbsR === null || abs > maxAbsR) maxAbsR = abs;
@@ -422,9 +422,10 @@ export async function renderUncertainty(container: HTMLElement): Promise<ViewDis
       })),
     );
 
+    const ids = diagnostics.parameters.map((item) => item.id);
     const labels = diagnostics.parameters.map((item) => item.symbol);
-    const matrix = labels.map((row) =>
-      labels.map((col) => diagnostics.correlation[row]?.[col] ?? null),
+    const matrix = ids.map((row) =>
+      ids.map((col) => diagnostics.correlation[row]?.[col] ?? null),
     );
     container.querySelector("#correlation")!.innerHTML = heatmap(labels, matrix);
 
@@ -505,6 +506,7 @@ export async function renderUncertainty(container: HTMLElement): Promise<ViewDis
     }));
     const pDef = params.find((p) => p.id === payload.parameter_id);
     const label = pDef?.symbol ?? payload.parameter_id;
+    profileChart?.destroy();
     profileChart = new InteractiveLineChart(profileBox, {
       xLabel: `${label}${pDef?.unit ? ` (${pDef.unit})` : ""}`,
       yLabel: "Δobjective",
@@ -572,6 +574,7 @@ export async function renderUncertainty(container: HTMLElement): Promise<ViewDis
     disposed = true;
     jobAbort?.abort();
     viewAbort.abort();
-    void profileChart;
+    profileChart?.destroy();
+    profileChart = null;
   };
 }

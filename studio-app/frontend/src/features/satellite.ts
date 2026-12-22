@@ -3,11 +3,13 @@
 
 import { api, streamJob } from "../api/client";
 import type {
+  Algorithm,
   JobRecord,
   ParameterDefinition,
   ParameterSetting,
   RasterMetadata,
   RasterPreviewResponse,
+  RasterProcessInput,
   RasterProcessOutcome,
   RasterRoi,
   SrfSetInfo,
@@ -70,10 +72,23 @@ function isSupportedRasterFile(file: File): boolean {
   return file.type === "image/tiff";
 }
 
+function normalizeBandName(band: string): string {
+  const upper = band.trim().toUpperCase();
+  const match = /^B0?([1-9])(A?)$/.exec(upper);
+  if (match) return `B${match[1]}${match[2]}`;
+  return upper;
+}
+
 function autoMapBands(srf: SrfSetInfo, metadata?: RasterMetadata): Record<string, number> | null {
   if (!metadata) return null;
   const mapping: Record<string, number> = {};
-  const wanted = ["B02", "B04", "B08", "B11"].filter((band) => srf.bands.includes(band));
+  const byNorm = new Map<string, string>();
+  for (const band of srf.bands) {
+    byNorm.set(normalizeBandName(band), band);
+  }
+  const wanted = ["B02", "B04", "B08", "B11"]
+    .map((alias) => byNorm.get(normalizeBandName(alias)))
+    .filter((band): band is string => Boolean(band));
   if (wanted.length > 0 && metadata.count >= wanted.length) {
     wanted.forEach((band, index) => {
       mapping[band] = index + 1;
@@ -342,7 +357,8 @@ export async function renderSatellite(container: HTMLElement): Promise<ViewDispo
       return;
     }
     const stats = computeRoiPreviewStats(inputPreview, roi);
-    const fullPixels = (roi.col_max - roi.col_min + 1) * (roi.row_max - roi.row_min + 1);
+    const fullPixels =
+      Math.max(0, roi.col_max - roi.col_min) * Math.max(0, roi.row_max - roi.row_min);
     roiStatsBox.hidden = false;
     roiStatsBox.innerHTML = `
       <span class="metric"><b>پیکسل در ابعاد اصلی</b>${fmtLtr(fullPixels)}</span>
@@ -432,7 +448,7 @@ export async function renderSatellite(container: HTMLElement): Promise<ViewDispo
     if (!selectedRaster) return;
     try {
       const prev = await api.rasterPreview(
-        { path: selectedRaster.path, band, max_size: 320 },
+        { raster_id: selectedRaster.path, band, max_size: 256 },
         { signal },
       );
       if (disposed) return;
@@ -553,7 +569,7 @@ export async function renderSatellite(container: HTMLElement): Promise<ViewDispo
     outputColormapSelect.hidden = isStatus;
     try {
       const [prev, legend] = await Promise.all([
-        api.rasterPreview({ run_id: runId, export_name: exportName, max_size: 360 }, { signal }),
+        api.rasterPreview({ run_id: runId, export_name: exportName, max_size: 256 }, { signal }),
         isStatus ? ensureStatusLegend() : Promise.resolve(statusLegend),
       ]);
       if (disposed) return;
@@ -709,7 +725,7 @@ export async function renderSatellite(container: HTMLElement): Promise<ViewDispo
       }
     }
 
-    const algorithm = container.querySelector<HTMLSelectElement>("#algorithm")?.value ?? "lut";
+    const algorithm = (container.querySelector<HTMLSelectElement>("#algorithm")?.value ?? "lut") as Algorithm;
     const seed = Number(container.querySelector<HTMLInputElement>("#seed")?.value ?? 1);
     const tileSize = Number(container.querySelector<HTMLInputElement>("#tile")?.value ?? 256);
     const previewRaw = container.querySelector<HTMLInputElement>("#preview-max")?.value ?? "";
@@ -724,7 +740,7 @@ export async function renderSatellite(container: HTMLElement): Promise<ViewDispo
     jobLogsEl.hidden = true;
 
     try {
-      const payload: Record<string, unknown> = {
+      const payload: RasterProcessInput = {
         raster_path: path,
         srf_id: selectedSrf.id,
         allow_exploratory: selectedSrf.authority === "exploratory",

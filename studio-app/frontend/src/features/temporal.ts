@@ -119,7 +119,7 @@ export async function renderTemporal(container: HTMLElement): Promise<ViewDispos
         <strong>${fa.science.syntheticDemo}</strong>
       </div>
       <div id="temp-target-note" style="font-weight:600;color:#f5dba2;margin-bottom:4px">
-        CWC برگ سبز = 10 × Cw × LAI kg m⁻²؛ بدون آب ساقه و غلاف
+        CWC برگ سبز = 10 × Cw × LAI <span class="ltr">kg m⁻²</span>؛ بدون آب ساقه و غلاف
       </div>
       <ul id="temp-caveats" class="caution-points">
         <li>نوار ±1σ حاصل کوواریانس موضعی گاوسی فیلتر/هموارساز EKF-RTS است و نباید به‌عنوان بازه اطمینان یا توزیع پسین بیزی تفسیر شود.</li>
@@ -132,22 +132,22 @@ export async function renderTemporal(container: HTMLElement): Promise<ViewDispos
     <section class="panel" style="margin-bottom:16px">
       <div class="temporal-controls">
         <label>${fa.temporal.days}
-          <input id="temp-days" type="number" min="30" max="365" step="5" value="${DEFAULT_PARAMS.days}">
+          <input id="temp-days" type="number" min="10" max="365" step="5" value="${DEFAULT_PARAMS.days}">
         </label>
         <label>${fa.common.seed}
           <input id="temp-seed" type="number" min="0" max="999999" step="1" value="${DEFAULT_PARAMS.seed}">
         </label>
         <label>${fa.temporal.obsInterval}
-          <input id="temp-interval" type="number" min="1" max="60" step="1" value="${DEFAULT_PARAMS.obs_interval_days}">
+          <input id="temp-interval" type="number" min="1" max="30" step="1" value="${DEFAULT_PARAMS.obs_interval_days}">
         </label>
         <label>${fa.temporal.noiseStd}
-          <input id="temp-noise" type="number" min="0" max="1" step="0.01" value="${DEFAULT_PARAMS.noise_std}">
+          <input id="temp-noise" type="number" min="0" max="0.5" step="0.01" value="${DEFAULT_PARAMS.noise_std}">
         </label>
         <label>${fa.temporal.irrigationDay}
-          <input id="temp-irr-day" type="number" min="1" max="360" step="1" value="${DEFAULT_PARAMS.irrigation_day}">
+          <input id="temp-irr-day" type="number" min="1" max="365" step="1" value="${DEFAULT_PARAMS.irrigation_day}">
         </label>
         <label>${fa.temporal.irrigationMm}
-          <input id="temp-irr-mm" type="number" min="0" max="200" step="5" value="${DEFAULT_PARAMS.irrigation_mm}">
+          <input id="temp-irr-mm" type="number" min="0" max="300" step="5" value="${DEFAULT_PARAMS.irrigation_mm}">
         </label>
       </div>
     </section>
@@ -156,12 +156,12 @@ export async function renderTemporal(container: HTMLElement): Promise<ViewDispos
       <div class="dash-kpi accent-amber">
         <span class="dash-kpi-label">${fa.temporal.rmseObs}</span>
         <strong class="dash-kpi-value num" id="temp-rmse-obs">—</strong>
-        <span class="dash-kpi-sub">kg m⁻² نسبت به مقدار واقعی مصنوعی</span>
+        <span class="dash-kpi-sub"><span class="ltr">kg m⁻²</span> نسبت به مقدار واقعی مصنوعی</span>
       </div>
       <div class="dash-kpi">
         <span class="dash-kpi-label">${fa.temporal.rmseSmoothed}</span>
         <strong class="dash-kpi-value num" id="temp-rmse-smooth">—</strong>
-        <span class="dash-kpi-sub">kg m⁻² پس از هموارسازی EKF-RTS</span>
+        <span class="dash-kpi-sub"><span class="ltr">kg m⁻²</span> پس از هموارسازی EKF-RTS</span>
       </div>
       <div class="dash-kpi accent-blue">
         <span class="dash-kpi-label">${fa.temporal.meanStd}</span>
@@ -236,13 +236,14 @@ export async function renderTemporal(container: HTMLElement): Promise<ViewDispos
       const n = Number(container.querySelector<HTMLInputElement>(id)?.value);
       return Number.isFinite(n) ? n : fallback;
     };
+    const days = Math.max(10, Math.min(365, Math.round(val("#temp-days", DEFAULT_PARAMS.days))));
     return {
-      days: Math.max(30, Math.min(365, Math.round(val("#temp-days", DEFAULT_PARAMS.days)))),
+      days,
       seed: Math.max(0, Math.round(val("#temp-seed", DEFAULT_PARAMS.seed))),
-      obs_interval_days: Math.max(1, Math.min(60, Math.round(val("#temp-interval", DEFAULT_PARAMS.obs_interval_days)))),
-      noise_std: Math.max(0, Math.min(1, val("#temp-noise", DEFAULT_PARAMS.noise_std))),
-      irrigation_day: Math.max(1, Math.round(val("#temp-irr-day", DEFAULT_PARAMS.irrigation_day))),
-      irrigation_mm: Math.max(0, Math.min(200, val("#temp-irr-mm", DEFAULT_PARAMS.irrigation_mm))),
+      obs_interval_days: Math.max(1, Math.min(30, Math.round(val("#temp-interval", DEFAULT_PARAMS.obs_interval_days)))),
+      noise_std: Math.max(0, Math.min(0.5, val("#temp-noise", DEFAULT_PARAMS.noise_std))),
+      irrigation_day: Math.max(1, Math.min(days, Math.round(val("#temp-irr-day", DEFAULT_PARAMS.irrigation_day)))),
+      irrigation_mm: Math.max(0, Math.min(300, val("#temp-irr-mm", DEFAULT_PARAMS.irrigation_mm))),
     };
   }
 
@@ -329,7 +330,7 @@ export async function renderTemporal(container: HTMLElement): Promise<ViewDispos
 
     evidenceBadge.textContent = `evidence_level: ${data.evidence_level || "synthetic_demo"}`;
     if (data.target_note) {
-      targetNoteEl.textContent = data.target_note;
+      targetNoteEl.innerHTML = `<span class="ltr">${escapeHtml(data.target_note)}</span>`;
     }
     if (Array.isArray(data.caveats) && data.caveats.length > 0) {
       caveatsEl.innerHTML = data.caveats.map((c) => `<li>${escapeHtml(c)}</li>`).join("");

@@ -778,6 +778,9 @@ export async function renderWorkbench(container: HTMLElement): Promise<ViewDispo
     forwardAbort?.abort();
     jobAbort?.abort();
     viewAbort.abort();
+    mainChart.destroy();
+    residualChart.destroy();
+    convergenceChart.destroy();
   };
 }
 

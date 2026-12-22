@@ -4,7 +4,7 @@
 import { api } from "../api/client";
 import type { JobRecord, RunCompareResult, RunSummary, StatusLegendItem } from "../api/types";
 import { navigate, showToast, type ViewDispose } from "../app/shell";
-import { setRerunPreset, type RerunTarget } from "../app/state";
+import { getLabState, setRerunPreset, type RerunTarget } from "../app/state";
 import {
   normalizeStatusLegend,
   RasterCanvas,
@@ -339,7 +339,7 @@ export async function renderResults(container: HTMLElement): Promise<ViewDispose
     const host = artifactPreviewBox.querySelector<HTMLElement>("#art-canvas-host")!;
     try {
       const [prev, legend] = await Promise.all([
-        api.rasterPreview({ run_id: runId, export_name: name, max_size: 360 }, { signal }),
+        api.rasterPreview({ run_id: runId, export_name: name, max_size: 256 }, { signal }),
         isStatus ? ensureStatusLegend() : Promise.resolve(statusLegend),
       ]);
       if (disposed) return;
@@ -714,6 +714,10 @@ export async function renderResults(container: HTMLElement): Promise<ViewDispose
 
   setBanner(banner, "info", "رکوردها شامل پیکربندی، زمان‌ها، گزارش‌ها، فراداده و ارجاع خروجی‌ها هستند.");
   await refresh();
+  const initialRunId = getLabState().lastInversionRunId;
+  if (!disposed && initialRunId && allRuns.some((r) => r.run_id === initialRunId)) {
+    await showDetail(initialRunId);
+  }
 
   return () => {
     disposed = true;

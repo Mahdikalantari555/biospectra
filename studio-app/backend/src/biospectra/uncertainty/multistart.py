@@ -54,6 +54,7 @@ def multistart(
             {
                 "start_index": index,
                 "start": {k: float(v) for k, v in zip(problem.free.ids, start)},
+                "estimates": {k: float(v) for k, v in zip(problem.free.ids, outcome.vector)},
                 "objective": float(outcome.objective),
                 "nfev": int(outcome.nfev),
                 "success": bool(outcome.success),

@@ -43,7 +43,7 @@ export interface Health {
   data_dir: string;
   dependencies: Record<string, string | null>;
   srf_count?: number;
-  authoritative_srf_count?: number;
+  srf_authoritative_count?: number;
 }
 
 export interface Spectrum {
@@ -345,12 +345,11 @@ export interface StatusLegendItem {
 
 export interface RasterPreviewRequest {
   raster_id?: string;
-  path?: string;
   run_id?: string;
   export_name?: string;
-  band?: number | string;
+  band?: number;
   max_size?: number;
-  bbox?: RasterRoi;
+  bbox?: RasterRoi | [number, number, number, number];
 }
 
 export interface RasterPreviewResponse {
@@ -370,14 +369,21 @@ export interface RasterPreviewResponse {
   status_legend?: StatusLegendItem[];
 }
 
-export interface RasterProcessInput extends Record<string, unknown> {
-  path?: string;
-  raster_id?: string;
-  srf_id?: string;
-  band_map?: Record<string, number>;
-  tile_size?: number;
-  preview_max_pixels?: number | null;
+export interface RasterProcessInput {
+  raster_path: string;
+  srf_id: string;
+  bands: Record<string, number>;
+  settings?: Record<string, ParameterSetting>;
+  optimizer?: OptimizerSettings;
+  mask?: Record<string, unknown>;
   roi?: RasterRoi;
+  tile_size?: number;
+  preview?: Record<string, unknown>;
+  outputs?: string[];
+  include_rmse?: boolean;
+  allow_exploratory?: boolean;
+  wait?: boolean;
+  title?: string;
 }
 
 export interface RasterProcessOutcome {

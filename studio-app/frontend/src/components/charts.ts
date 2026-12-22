@@ -387,11 +387,11 @@ function renderLegendSvg(
       );
     }
     parts.push(
-      `<text x="${x + 19}" y="${y}" class="legend-label">${esc(item.label)}</text>`,
+      `<text x="${x + 19}" y="${y}" class="legend-label" direction="ltr" text-anchor="start">${esc(item.label)}</text>`,
     );
     x += labelWidth + 6;
   });
-  return parts.join("");
+  return `<g class="chart-legend" direction="ltr">${parts.join("")}</g>`;
 }
 
 /** Multi-series line/area/marker chart (spectra, profiles, residuals, SRF, dual-y temporal). */
@@ -1138,7 +1138,7 @@ const STANDALONE_SVG_CSS = `
   .axis-label-y2 { fill: #7cc4ff; font-size: 10.5px; }
   .axis-title { fill: #8aa898; font-size: 11px; }
   .axis-title-y2 { fill: #7cc4ff; font-size: 10.5px; }
-  .legend-label { fill: #c6ded0; font-size: 11px; }
+  .legend-label { fill: #c6ded0; font-size: 11px; direction: ltr; }
   .zero-line { stroke: #f3c879; stroke-width: 1.2; stroke-dasharray: 6 4; }
   .band-rect { fill: rgba(57, 217, 138, 0.14); }
   .vertical-marker-line { stroke-width: 1.25; stroke-dasharray: 5 4; opacity: 0.85; }

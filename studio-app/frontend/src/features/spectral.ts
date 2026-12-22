@@ -578,8 +578,10 @@ export async function renderSpectral(container: HTMLElement): Promise<ViewDispos
         )
         .join("");
       const savedSrf = getLabState().activeSrfId;
+      const preferred =
+        srfSets.find((s) => s.authority === "authoritative" && s.id !== "") ?? srfSets[0];
       const initial =
-        savedSrf && srfSets.some((s) => s.id === savedSrf) ? savedSrf : srfSets[0].id;
+        savedSrf && srfSets.some((s) => s.id === savedSrf) ? savedSrf : preferred.id;
       srfSelect.value = initial;
       await selectSrf(initial);
     } else {

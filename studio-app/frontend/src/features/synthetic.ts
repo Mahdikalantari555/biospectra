@@ -737,5 +737,6 @@ export async function renderSynthetic(container: HTMLElement): Promise<ViewDispo
     disposed = true;
     jobAbort?.abort();
     viewAbort.abort();
+    chart.destroy();
   };
 }

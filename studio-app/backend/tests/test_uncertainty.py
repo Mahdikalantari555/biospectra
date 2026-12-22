@@ -30,6 +30,10 @@ def test_multistart_reports_dispersion_and_honest_labels() -> None:
     assert payload["n_starts"] == 6
     assert payload["n_successful"] >= 1
     assert set(payload["dispersion"]) == {"cab", "lai"}
+    assert len(payload["runs"]) == 6
+    for run in payload["runs"]:
+        assert set(run["estimates"]) == {"cab", "lai"}
+        assert all(isinstance(v, float) for v in run["estimates"].values())
     for stats in payload["dispersion"].values():
         assert stats["min"] <= stats["mean"] <= stats["max"]
         assert stats["std"] >= 0

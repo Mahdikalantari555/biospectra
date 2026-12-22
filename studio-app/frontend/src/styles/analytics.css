@@ -260,6 +260,10 @@
   color: var(--blue);
 }
 
+.ref-chip[hidden] {
+  display: none;
+}
+
 .indices-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
