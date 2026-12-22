@@ -139,3 +139,36 @@ def test_bundle_applies_polygon_mask_before_serialization(tmp_path, monkeypatch)
       np.testing.assert_array_equal(bundle["qa_valid"][0],[[True,False],[True,False]])
       assert np.isnan(bundle["reflectance"][0,:,1,:]).all()
       assert (bundle["scl"][0,:,1]==0).all()
+
+
+def test_boa_add_offset_pb04_applies_only_to_pb04_and_newer(tmp_path, monkeypatch):
+    scene_root = tmp_path / "scenes"
+    s1 = scene_root / "sentinel_20200106"
+    s2 = scene_root / "sentinel_20211226"
+    s3 = scene_root / "sentinel_unknown"
+    for d in (s1, s2, s3):
+        d.mkdir(parents=True)
+    (s1 / "MTL.json").write_text(json.dumps({"properties": {"s2:processing_baseline": "02.12"}}))
+    (s2 / "MTL.json").write_text(json.dumps({"properties": {"s2:processing_baseline": "04.00"}}))
+    (s3 / "MTL.json").write_text(json.dumps({"properties": {}}))
+
+    captured = {}
+
+    def _fake_load(*args, **kwargs):
+        captured["boa_add_offsets"] = kwargs.get("boa_add_offsets")
+        return _mock_scene_series()
+
+    monkeypatch.setattr(prepare_inputs, "load_scene_series", _fake_load)
+    monkeypatch.setattr(prepare_inputs, "fetch_daily", lambda *a, **k: _mock_weather())
+
+    out = tmp_path / "inputs.npz"
+    prepare_inputs.build_bundle(
+        scene_root, out, 31.0, 48.5, date(2020, 1, 1), date(2020, 1, 2),
+        boa_add_offset_pb04=-1000.0,
+    )
+    assert captured["boa_add_offsets"] == [None, -1000.0, None]
+    with pytest.raises(ValueError, match="finite"):
+        prepare_inputs.build_bundle(
+            scene_root, tmp_path / "inputs2.npz", 31.0, 48.5, date(2020, 1, 1), date(2020, 1, 2),
+            boa_add_offset_pb04=float("nan"),
+        )

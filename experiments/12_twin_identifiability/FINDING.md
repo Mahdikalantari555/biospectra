@@ -61,3 +61,25 @@ Under PROSAIL-D + Sentinel-2A SRF forward rendering, retrieval noise, missing ac
 - Does **NOT** establish F1 or F2 scientific acceptance, global identifiability, process-parameter estimability without priors, or calibrated prediction intervals (ensemble spread is uncalibrated).
 - The retrieval model is an underpowered 20k-sample synthetic stand-in with large positive bias; F2 must be re-run if/when an accepted F1 model is authorized and trained, and irrigation-pulse scenarios need realistic irrigation amounts or initial storage above the stress threshold to test non-zero pulse observability.
 - Full-column local rank on the noise-free Jacobian does not justify claiming `Cw`/`S` separation under `σ_refl ≥ 0.003` or real sensor/model mismatch.
+
+## Re-evaluation with Frozen F1 `St-5` Weiss/SL2P Ensemble & Threshold-Crossing Irrigation (`2026-12-22`)
+
+- **Command:** `/home/mahdi/micromamba/envs/geo/bin/python experiments/12_twin_identifiability/run_f2_st5.py --model experiments/11_retrieval_mlp/outputs/f1_st5_weiss_s2a_80460_20261222/model.joblib --out-dir experiments/12_twin_identifiability/outputs/f2_st5_20261222_r4`
+- **Exit status:** `0` (`1.34 s` wall time; script `experiments/12_twin_identifiability/run_f2_st5.py`)
+- **Model:** `f1_st5_weiss_s2a_80460_20261222/model.joblib` (SHA-256 `bada045b8cf6782b7aa68a2652e7c2f2736f37ef0a4c24468896d3ecdb03f370`; `biospectra-f1-st5-weiss-v1`, 80,460 samples, 12×5n `tanh` median heads)
+- **Evidence label:** `synthetic_prosail_d_twin` (NOT field validation).
+- **Artifact:** `experiments/12_twin_identifiability/outputs/f2_st5_20261222_r4/summary.json`
+
+| Scenario | Days `S > 0.35` | State rank (cond) | Irr rank (cond) | `LAI` RMSE (bias) [m² m⁻²] | `Cw` RMSE (bias) [cm] | `CWC_green` RMSE (bias) [kg m⁻²] |
+|---|---:|---|---|---:|---:|---:|
+| `baseline_active_growth` | 120/120 | 3/3 (11.7) | n/a | 0.828 (+0.774) | **0.00178 (+0.00112)** | **0.163 (+0.153)** |
+| `irrigation_crossing_threshold` | 116/120 | 3/3 (17.6) | **2/2 (73.7)** | 0.655 (+0.602) | **0.00133 (-0.00007)** | **0.104 (+0.096)** |
+| `irrigation_crossing_high_noise` (`σ=0.012`) | 116/120 | 3/3 (17.6) | **2/2 (73.7)** | 0.802 (+0.655) | 0.00464 (+0.00122) | 0.125 (+0.110) |
+| `irrigation_drydown_locked_ctrl` | 0/120 | 2/3 (1e6) | **0/2 (1e6)** | 0.240 (+0.239) | 0.00227 (+0.00206) | 0.044 (+0.043) |
+| `cloud_gap_20d` | 120/120 | 3/3 (10.0) | n/a | 0.748 (+0.715) | 0.00207 (+0.00096) | 0.153 (+0.143) |
+| `no_growth_negative_control` | 0/120 | 2/3 (1e6) | n/a | 0.900 (+0.868) | 0.00138 (+0.00092) | 0.162 (+0.161) |
+
+### Key Conclusions (F2 / K2)
+1. **Retrieval error leap vs 20k stand-in:** `Cw` RMSE dropped **~5×–8×** (`0.00859–0.01087 cm` → **`0.00133–0.00227 cm`**; near-zero bias `-0.00007 cm` in `irrigation_crossing_threshold`), and `CWC_green` RMSE dropped **~3×–6×** (`0.246–0.759` → **`0.044–0.163 kg m⁻²`**). Residual `LAI` positive bias (`+0.24` to `+0.87`) reflects genuine prior mismatch between the Weiss/SL2P ensemble and the fixed synthetic leaf/soil constants (`cab=42, cm=0.007, n=1.5, lidfa=50, rsoil=1.0, psoil=0.7`).
+2. **Irrigation pulse identifiability depends strictly on crossing `water_stress_threshold`:** when `S > 0.35` (`116/120` days), both pulse magnitude and timing are locally identifiable (**`irr_rank = 2/2`, `cond = 73.7`**). In the drydown-locked control (`0/120` days), `irr_rank = 0/2` and `state = 2/3`.
+3. **K2 fallback remains functional:** `no_growth_negative_control` (`S > thr = 0/120`) cleanly yields rank `2/3` (`cond = 1e6`) and triggers the CWC-only fallback. Note: local deterministic Jacobian rank still does **not** prove global identifiability or real-world irrigation detection under field/model mismatch.

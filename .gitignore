@@ -47,6 +47,8 @@ experiments/12_twin_identifiability/outputs/
 experiments/13_kalman_smoother/outputs/
 experiments/14_abstention/outputs/
 experiments/15_unknown_irrigation/outputs/
+experiments/15_khuzestan_deploy/data/
+experiments/15_khuzestan_deploy/outputs/
 
 # Proposal v0.3 — F0 raw data and immutable run outputs
 experiments/10_data_feasibility/data/

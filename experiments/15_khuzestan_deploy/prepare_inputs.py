@@ -69,12 +69,25 @@ def _granule_metadata_paths(scene_dirs: list[Path], metadata_dir: Path | None) -
     return paths
 
 
+def _scene_processing_baseline(scene_dir: Path) -> float | None:
+    mtl_path = scene_dir / "MTL.json"
+    if not mtl_path.is_file():
+        return None
+    try:
+        mtl = json.loads(mtl_path.read_text(encoding="utf-8"))
+        raw = mtl.get("properties", {}).get("s2:processing_baseline")
+        return float(raw) if raw is not None else None
+    except (json.JSONDecodeError, OSError, TypeError, ValueError):
+        return None
+
+
 def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: float,
                  start: date, end: date, gdd_base_c: float = 10.0,
                  reflectance_scale: float = 1e-4,
                  granule_metadata_dir: Path | None = None,
                  farm_geojson_path: Path | None = None, farm_id_field: str | None = None,
-                 farm_id: str | None = None, farm_geojson_crs: str = "EPSG:4326") -> dict:
+                 farm_id: str | None = None, farm_geojson_crs: str = "EPSG:4326",
+                 boa_add_offset_pb04: float | None = None) -> dict:
     metadata_path = output.with_suffix(".metadata.json")
     if output.exists() or metadata_path.exists():
         raise FileExistsError(f"Refusing to overwrite existing output or metadata: {output}")
@@ -93,10 +106,19 @@ def build_bundle(scene_root: Path, output: Path, latitude: float, longitude: flo
         raise FileNotFoundError(f"No sentinel_* scene directories found in {scene_root}")
     factors = [_reflectance_factor(path) for path in scene_dirs]
     tl_paths = _granule_metadata_paths(scene_dirs, granule_metadata_dir)
+    offsets: list[float | None] | None = None
+    if boa_add_offset_pb04 is not None:
+        if not np.isfinite(boa_add_offset_pb04):
+            raise ValueError("boa_add_offset_pb04 must be finite")
+        offsets = [
+            float(boa_add_offset_pb04) if (pb is not None and pb >= 4.0) else None
+            for pb in (_scene_processing_baseline(path) for path in scene_dirs)
+        ]
     missing_factors = [path.name for path, factor in zip(scene_dirs, factors) if factor is None]
     series = load_scene_series(
         scene_dirs, resolution_m=20.0, reflectance_scale=reflectance_scale,
         reflectance_conversion_factor=factors, tl_xml_paths=tl_paths,
+        boa_add_offsets=offsets,
     )
     farm_mask = np.ones(tuple(series["grid"]["shape"]), dtype=bool)
     farm_metadata = {"applied": False, "farm_id": farm_id, "geometry_crs": None,
@@ -213,6 +235,8 @@ def main():
     parser.add_argument("--farm-id-field", help="GeoJSON feature property used to select one farm")
     parser.add_argument("--farm-id", help="Farm identifier value; required with --farm-id-field")
     parser.add_argument("--farm-geojson-crs", default="EPSG:4326")
+    parser.add_argument("--boa-add-offset-pb04", type=float, default=None,
+                        help="Explicit DN offset (e.g. -1000.0) applied only to scenes with s2:processing_baseline >= 04.00")
     args = parser.parse_args()
     if args.end < args.start:
         parser.error("--end must be on or after --start")
@@ -220,7 +244,7 @@ def main():
         args.scene_root, args.out, args.latitude, args.longitude,
         args.start, args.end, args.gdd_base_c, args.reflectance_scale,
         args.granule_metadata_dir, args.farm_geojson, args.farm_id_field, args.farm_id,
-        args.farm_geojson_crs,
+        args.farm_geojson_crs, args.boa_add_offset_pb04,
     ), indent=2, allow_nan=False))
 
 

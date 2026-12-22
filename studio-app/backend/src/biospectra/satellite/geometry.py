@@ -107,6 +107,42 @@ def _resolution_20(root: ET.Element) -> float:
     return 20.0
 
 
+def _tile_crs(root: ET.Element) -> str | None:
+    """Return HORIZONTAL_CS_CODE (e.g. 'EPSG:32614') from Tile_Geocoding, if present."""
+    for element in root.iter():
+        if _local(element.tag) == "HORIZONTAL_CS_CODE":
+            code = (element.text or "").strip()
+            if code:
+                return code
+    return None
+
+
+def _circular_nanmean_deg(stack: FloatArray) -> FloatArray:
+    """Compute circular mean across axis=0 in degrees [0, 360), preserving all-NaN cells."""
+    rad = np.deg2rad(stack)
+    finite = np.isfinite(rad)
+    count = np.sum(finite, axis=0)
+    cos_sum = np.sum(np.where(finite, np.cos(rad), 0.0), axis=0)
+    sin_sum = np.sum(np.where(finite, np.sin(rad), 0.0), axis=0)
+    out = np.full(stack.shape[1:], np.nan, dtype=np.float64)
+    has_val = count > 0
+    if np.any(has_val):
+        out[has_val] = np.rad2deg(np.arctan2(sin_sum[has_val], cos_sum[has_val])) % 360.0
+    return out
+
+
+def _nanmean_quiet(stack: FloatArray) -> FloatArray:
+    """Arithmetic mean across axis=0 ignoring NaNs, without empty-slice warnings."""
+    finite = np.isfinite(stack)
+    count = np.sum(finite, axis=0)
+    total = np.sum(np.where(finite, stack, 0.0), axis=0)
+    out = np.full(stack.shape[1:], np.nan, dtype=np.float64)
+    has_val = count > 0
+    if np.any(has_val):
+        out[has_val] = total[has_val] / count[has_val]
+    return out
+
+
 def parse_mtl_tl_angles(path: str | Path) -> dict[str, Any]:
     """Parse sun and viewing angle grids from an S2 L2A MTD_TL.xml file."""
     path = Path(path)
@@ -137,8 +173,10 @@ def parse_mtl_tl_angles(path: str | Path) -> dict[str, Any]:
         raise ValueError(f"No Sun_Angles_Grid in {path}")
     if not view_blocks:
         raise ValueError(f"No Viewing_Incidence_Angles_Grids in {path}")
-    view_zenith = np.nanmean(np.stack([b[0] for b in view_blocks]), axis=0)
-    view_azimuth = np.nanmean(np.stack([b[1] for b in view_blocks]), axis=0)
+    zenith_stack = np.stack([b[0] for b in view_blocks])
+    azimuth_stack = np.stack([b[1] for b in view_blocks])
+    view_zenith = _nanmean_quiet(zenith_stack)
+    view_azimuth = _circular_nanmean_deg(azimuth_stack)
     # If every view block is NaN outside a shared swath, fall back to the first
     # finite grid rather than returning an all-NaN mask.
     if not np.isfinite(view_zenith).any():
@@ -148,25 +186,33 @@ def parse_mtl_tl_angles(path: str | Path) -> dict[str, Any]:
     if origin is None:
         raise ValueError(f"No tile Geoposition in {path}")
     ulx, uly, pixel_size = origin
+    tile_crs = _tile_crs(root)
     # Angle grids are anchored at the tile upper-left corner, independent of
     # the 20 m pixel size; COL_STEP/ROW_STEP are authoritative when present.
     col_step = row_step = 5000.0
+    seen_col = seen_row = False
     for element in root.iter():
-        if _local(element.tag) in ("COL_STEP", "ROW_STEP"):
+        tag = _local(element.tag)
+        if tag == "COL_STEP" and not seen_col:
             try:
-                value = float(element.text)
+                col_step = float(element.text)
+                seen_col = True
             except (TypeError, ValueError):
                 continue
-            if _local(element.tag) == "COL_STEP":
-                col_step = value
-            else:
-                row_step = value
+        elif tag == "ROW_STEP" and not seen_row:
+            try:
+                row_step = float(element.text)
+                seen_row = True
+            except (TypeError, ValueError):
+                continue
+        if seen_col and seen_row:
             break
     return {
         "sun_zenith": sun[0], "sun_azimuth": sun[1],
         "view_zenith": view_zenith, "view_azimuth": view_azimuth,
         "origin_x": ulx, "origin_y": uly, "pixel_size_m": pixel_size,
         "col_step_m": col_step, "row_step_m": row_step,
+        "tile_crs": tile_crs,
         "n_view_grids": len(view_blocks),
         "source": str(path),
     }
@@ -219,13 +265,17 @@ def geometry_arrays_on_grid(metadata: dict[str, Any], target_grid: tuple[int, in
     cols_idx, rows_idx = np.meshgrid(np.arange(width), np.arange(height))
     xs = transform.c + (cols_idx + 0.5) * transform.a + (rows_idx + 0.5) * transform.b
     ys = transform.f + (cols_idx + 0.5) * transform.d + (rows_idx + 0.5) * transform.e
-    # The angle lattice is in the tile CRS (EPSG:32639); reproject pixel centres.
-    if str(crs) != "EPSG:32639":
+    # The angle lattice is in the tile CRS from HORIZONTAL_CS_CODE; reproject
+    # pixel centres only when target CRS differs from the declared tile CRS.
+    tile_crs = metadata.get("tile_crs")
+    if tile_crs and crs is not None:
+        from rasterio.crs import CRS
         from rasterio.warp import transform as warp_transform
-        xs_t, ys_t = warp_transform(crs, "EPSG:32639",
-                                    xs.ravel().tolist(), ys.ravel().tolist())
-        xs = np.asarray(xs_t, dtype=float).reshape(height, width)
-        ys = np.asarray(ys_t, dtype=float).reshape(height, width)
+        if CRS.from_user_input(crs) != CRS.from_user_input(tile_crs):
+            xs_t, ys_t = warp_transform(crs, tile_crs,
+                                        xs.ravel().tolist(), ys.ravel().tolist())
+            xs = np.asarray(xs_t, dtype=float).reshape(height, width)
+            ys = np.asarray(ys_t, dtype=float).reshape(height, width)
 
     sun_zen, sun_az = _interpolate_angles(
         _grid(metadata["sun_zenith"], metadata["sun_azimuth"]), xs.ravel(), ys.ravel())
@@ -245,6 +295,7 @@ def geometry_arrays_on_grid(metadata: dict[str, Any], target_grid: tuple[int, in
         "grid_origin": (float(metadata["origin_x"]), float(metadata["origin_y"])),
         "grid_step_m": (float(metadata["col_step_m"]), float(metadata["row_step_m"])),
         "interpolation": "bilinear",
+        "tile_crs": tile_crs,
         "n_view_grids": int(metadata.get("n_view_grids", 0)),
     }
 

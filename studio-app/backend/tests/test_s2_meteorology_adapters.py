@@ -326,3 +326,60 @@ def test_harmonize_scene_pb04_requires_explicit_boa_add_offset(tmp_path):
     np.testing.assert_allclose(result["reflectance"][1, 1], 0.05, atol=1e-6)
     assert result["metadata"]["boa_add_offset_dn"] == -500.0
     assert result["metadata"]["boa_add_offset_source"] == "explicit_argument"
+
+
+def test_parse_mtl_tl_circular_azimuth_row_step_and_tile_crs(tmp_path):
+    """Verify circular view-azimuth mean, distinct COL_STEP/ROW_STEP, and non-32639 tile CRS."""
+    from rasterio.transform import from_origin
+    from biospectra.satellite.geometry import geometry_arrays_on_grid, parse_mtl_tl_angles
+
+    n = 3
+
+    def block(val):
+        cells = " ".join(f"{val:.4f}" for _ in range(n))
+        return "<Values_List>" + "".join(f"<VALUES>{cells}</VALUES>" for _ in range(n)) + "</Values_List>"
+
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Level-2A_Tile_ID xmlns="https://psd-14.sentinel2.eo.esa.int/PSD/S2_PDI_Level-2A_Tile_Metadata.xsd">
+  <Geometric_Info>
+    <Tile_Geocoding>
+      <HORIZONTAL_CS_CODE>EPSG:32614</HORIZONTAL_CS_CODE>
+      <Geoposition resolution="20"><ULX>500000</ULX><ULY>5500000</ULY><XDIM>20</XDIM><YDIM>-20</YDIM></Geoposition>
+    </Tile_Geocoding>
+    <Tile_Angles>
+      <Sun_Angles_Grid>
+        <COL_STEP>4000</COL_STEP>
+        <ROW_STEP>6000</ROW_STEP>
+        <Zenith>{block(35.0)}</Zenith><Azimuth>{block(170.0)}</Azimuth>
+      </Sun_Angles_Grid>
+      <Viewing_Incidence_Angles_Grids bandId="0" detectorId="1">
+        <Zenith>{block(4.0)}</Zenith><Azimuth>{block(359.0)}</Azimuth>
+      </Viewing_Incidence_Angles_Grids>
+      <Viewing_Incidence_Angles_Grids bandId="0" detectorId="2">
+        <Zenith>{block(6.0)}</Zenith><Azimuth>{block(1.0)}</Azimuth>
+      </Viewing_Incidence_Angles_Grids>
+    </Tile_Angles>
+  </Geometric_Info>
+</Level-2A_Tile_ID>
+"""
+    tl = tmp_path / "MTD_TL.xml"
+    tl.write_text(xml, encoding="utf-8")
+    meta = parse_mtl_tl_angles(tl)
+    assert meta["tile_crs"] == "EPSG:32614"
+    assert meta["col_step_m"] == 4000.0
+    assert meta["row_step_m"] == 6000.0
+    np.testing.assert_allclose(meta["view_zenith"], 5.0)
+    # Circular mean of 359° and 1° is 0° (or 360°), NOT 180°.
+    az_err = np.abs((meta["view_azimuth"] + 180.0) % 360.0 - 180.0)
+    assert np.all(az_err < 1e-6)
+
+    # Interpolate on EPSG:32614 grid (no spurious warp to EPSG:32639).
+    arr = geometry_arrays_on_grid(
+        meta,
+        (2, 2, from_origin(504000, 5494000, 20, 20), "EPSG:32614"),
+    )
+    assert arr["tile_crs"] == "EPSG:32614"
+    assert arr["valid"].all()
+    np.testing.assert_allclose(arr["view_zenith"], 5.0)
+    np.testing.assert_allclose(arr["relative_azimuth"], 170.0, atol=1e-6)
+    assert arr["grid_step_m"] == (4000.0, 6000.0)

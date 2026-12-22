@@ -112,3 +112,44 @@ These are software/format contracts tested on synthetic fixtures only. No real K
 - **Sentinel-2B vs Sentinel-2A SRF:** all 3 downloaded scenes are **Sentinel-2B**, whereas the only existing Exp 11/12 retrieval artifact (`frozen_s2a_20261221/model.joblib`) uses **Sentinel-2A** SRF (and is an underpowered 20k stand-in, not accepted F1). A Sentinel-2B SRF model (plus S2A model for the 73 S2A scenes in a full time series) is required.
 - **Temporal density:** 3 scenes across 2 years is insufficient for F3 daily assimilation or H7 seasonal trajectories.
 - **Upstream gates:** F1 (full training blocked pending F0/proposal gate), F2 (needs accepted F1), F3 (blocked by newly discovered `pipeline.py` defects in `fit_process_parameters`, `two_way_block_bootstrap_delta_rmse`, and `h2_evaluation` — see `experiments/13_kalman_smoother/FINDING.md`), and F4 (synthetic-only) all remain open.
+
+## Per-Scene PB 04.00 Offset Fix & Exploratory S2B `St-5` Plausibility Check (`2026-12-22`)
+
+- **Code & tests:**
+  - Added `--boa-add-offset-pb04 FLOAT` in `experiments/15_khuzestan_deploy/prepare_inputs.py` so explicit DN offsets (e.g. `-1000.0`) are applied **per scene only where `s2:processing_baseline >= 4.0`** (preventing corruption of pre-PB04 `02.12` scenes in mixed series; omitting the flag still fails closed on PB ≥ `04.00`).
+  - Added `test_boa_add_offset_pb04_applies_only_to_pb04_and_newer` in `experiments/15_khuzestan_deploy/tests/test_prepare_inputs.py`.
+  - Regression test run: `/home/mahdi/micromamba/envs/geo/bin/python -m pytest -q experiments/15_khuzestan_deploy/tests experiments/13_kalman_smoother/tests studio-app/backend/tests/test_s2_meteorology_adapters.py` → **`39 passed, 107 warnings in 6.78 s`** (exit `0`).
+- **Official angle metadata retrieved (gitignored):** downloaded AWS Earth Search `granule_metadata` (`MTD_TL.xml`) for the 3 local S2B `39RTQ` scenes to `experiments/15_khuzestan_deploy/data/angle_xml_20261222/`:
+  - `sentinel_20200106_39RTQ_2T234503` ← `S2B_39RTQ_20200106_0_L2A` (`pb=02.13`, `471,952 B`)
+  - `sentinel_20200724_39RTQ_7T094453` ← `S2B_39RTQ_20200724_0_L2A` (`pb=02.14`, `471,812 B`)
+  - `sentinel_20211226_39RTQ_8T121313` ← `S2B_39RTQ_20211226_1_L2A` (`pb=05.00`, `466,664 B`)
+- **Exploratory run (NO Khuzestan ground truth; NOT H7 seasonal acceptance):**
+  - **Command:** `/home/mahdi/micromamba/envs/geo/bin/python experiments/15_khuzestan_deploy/run_exploratory_f5.py --out-dir experiments/15_khuzestan_deploy/outputs/exploratory_s2b_st5_20261222`
+  - **Exit status / runtime:** `0` / `27.47 s`
+  - **Model:** frozen S2B-matched `f1_st5_weiss_s2b_80460_20261222/model.joblib` (SHA-256 `087fbcecb8bd062a09370830668474baccaf59d9e6e41a8ba819df12c26c45f6`)
+  - **RoI:** `Farms_subset.geojson` (`32` polygons, `EPSG::4979` Z-stripped to `EPSG:4326` → `EPSG:32639`; grid `737 × 734`, `20 m`)
+  - **Artifacts:** `experiments/15_khuzestan_deploy/outputs/exploratory_s2b_st5_20261222/{summary.json,farms_subset_s2b_st5_exploratory.csv}`
+
+### Scene Radiometric & Geometry QC (offset fix verified live!)
+| Date | Local PB | Offset applied | QA-valid px | Geom-complete px | SZA / VZA / RAA [°] | `B4` med | `B8A` med | `B11` med |
+|---|---:|---:|---:|---:|---|---:|---:|---:|
+| `2020-01-06` | `2.12` | `None` | 506,558 | **540,958 (100%)** | 56.24 / 6.71 / 133.57 | 0.1182 | 0.2886 | 0.2261 |
+| `2020-07-24` | `2.12` | `None` | 507,504 | **540,958 (100%)** | 19.79 / 6.69 / 173.15 | 0.1284 | 0.3422 | 0.2195 |
+| `2021-12-26` | `4.00` | **`-1000.0`** | 527,786 | **540,958 (100%)** | 56.66 / 6.78 / 131.92 | **0.1429** | 0.2270 | **0.2356** |
+
+### Exploratory Farm-Median `St-5` S2B Retrievals (`n=26` `'داشت'`, `n=6` `'آیش'`)
+| Date | Static `status` | `CWC_green` [kg m⁻²] (IQR) | `LAI` | `Cw` [cm] | `NDVI` | `NDII` | Non-pos CWC frac |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `2020-01-06` | `'داشت'` (`n=26`) | `0.333` (`0.216`) | `1.01` | `0.0337` | `0.620` | `0.240` | `0.01%` |
+| `2020-01-06` | `'آیش'` (`n=6`) | `0.207` (`0.030`) | `0.74` | `0.0291` | `0.561` | `0.144` | `0.00%` |
+| `2020-07-24` | `'داشت'` (`n=26`) | `0.584` (`0.116`) | `1.50` | `0.0417` | `0.547` | `0.291` | `0.00%` |
+| `2020-07-24` | `'آیش'` (`n=6`) | `0.674` (`0.398`) | `1.83` | `0.0418` | `0.593` | `0.339` | `0.00%` |
+| `2021-12-26` | `'داشت'` (`n=26`) | `0.098` (`0.216`) | `0.19` | `0.0331` | `0.252` | `-0.011` | `0.69%` |
+| `2021-12-26` | `'آیش'` (`n=6`) | `0.044` (`0.144`) | `0.12` | `0.0258` | `0.257` | `-0.092` | `0.69%` |
+
+### Interpretation & Remaining Blockers
+- **Software & radiometry PASS:** per-scene PB `04.00` offset removes the `+0.10` bias (`2021-12-26` `B4=0.143`, `B11=0.236` match winter `2020-01-06`), official `MTD_TL.xml` geometry covers `100%` of pixels, and non-positive CWC fraction is `0.00%–0.69%`.
+- **Two important scientific caveats:**
+  1. Static shapefile `status` (`'داشت'`/`'آیش'`) appears snapshot-dated: by `2020-07-24`, polygons labeled `'آیش'` actually show higher `NDVI` (`0.593 vs 0.547`) and `NDII` (`0.339 vs 0.291`) than `'داشت'`, consistent with crop-rotation/harvest-date mismatch vs shapefile creation date.
+  2. Retrieved `Cw` (`0.026–0.042 cm`) approaches the upper region of the Weiss/SL2P leaf prior — thick-leaf sugarcane water content requires independent local Khuzestan field measurements (leaves vs stalks/sheaths separated!) before claiming transferability.
+- **Strictly NOT H7 acceptance:** `3` scenes across `2` years cannot drive daily EKF/RTS assimilation or verify seasonal trajectories, irrigation timing, or field accuracy. Next concrete step: relax `scl_cloud_limit_fraction` (e.g., `<= 0.05` yields `96/145` scenes in `2020–2021`!) with per-pixel SCL masking to build a dense Khuzestan season, and pair with local field reference data.
