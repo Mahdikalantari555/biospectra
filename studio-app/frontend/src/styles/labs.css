@@ -1,0 +1,432 @@
+/* Scoped styles for BioSpectra science lab views & parameter controls. */
+
+/* ---- Free-parameter tag chip bar (controls.ts) ---- */
+.free-chip-bar {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.free-chip-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.free-chip-meta {
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.chip.chip-constrained {
+  border-color: rgba(243, 200, 121, 0.5);
+  background: rgba(243, 200, 121, 0.12);
+  color: #f3c879;
+}
+
+.chip-badge {
+  display: inline-block;
+  margin-inline-start: 4px;
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+/* ---- Inline controls & compact forms ---- */
+.inline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.inline-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.inline-controls input[type="number"],
+.inline-controls input[type="text"],
+.inline-controls select {
+  min-width: 84px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(7, 17, 14, 0.85);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.algo-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+/* ---- SRF selector & authority indicator ---- */
+.srf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.srf-bar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.srf-bar select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: rgba(7, 17, 14, 0.9);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.srf-authority-tag {
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.srf-authority-tag.authoritative {
+  background: rgba(57, 217, 138, 0.14);
+  color: #39d98a;
+  border: 1px solid rgba(57, 217, 138, 0.35);
+}
+
+.srf-authority-tag.exploratory {
+  background: rgba(243, 200, 121, 0.14);
+  color: #f3c879;
+  border: 1px solid rgba(243, 200, 121, 0.4);
+}
+
+.exploratory-ack {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #f3c879;
+  cursor: pointer;
+}
+
+/* ---- CSV observed-spectrum upload & note ---- */
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.file-input-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px dashed rgba(57, 217, 138, 0.45);
+  background: rgba(57, 217, 138, 0.08);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.file-input-label:hover {
+  background: rgba(57, 217, 138, 0.16);
+  border-color: var(--accent);
+}
+
+.file-input-label input[type="file"] {
+  display: none;
+}
+
+.obs-summary-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(124, 196, 255, 0.28);
+  background: rgba(124, 196, 255, 0.07);
+  font-size: 0.82rem;
+}
+
+.obs-note-input {
+  flex: 1 1 200px;
+  min-width: 160px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(7, 17, 14, 0.8);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.csv-paste-details {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.csv-paste-details summary {
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.csv-paste-box {
+  width: 100%;
+  min-height: 76px;
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(7, 17, 14, 0.9);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  direction: ltr;
+  text-align: left;
+  resize: vertical;
+}
+
+/* ---- Job progress & cancel controls ---- */
+.job-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.job-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.stream-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(57, 217, 138, 0.1);
+  color: var(--accent);
+}
+
+.stream-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.btn-cancel {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 139, 121, 0.45);
+  background: rgba(255, 139, 121, 0.12);
+  color: #ff8b79;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-cancel:hover:not(:disabled) {
+  background: rgba(255, 139, 121, 0.22);
+}
+
+.btn-cancel:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- Lab caution & stale warnings ---- */
+.science-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.caution-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stale-banner {
+  margin-bottom: 12px;
+}
+
+/* ---- Workbench inversion card & convergence ---- */
+.invert-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+.convergence-wrap {
+  margin-top: 12px;
+}
+
+/* ---- Uncertainty verdict badges ---- */
+.verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.verdict-identifiable {
+  background: rgba(57, 217, 138, 0.16);
+  color: #39d98a;
+  border: 1px solid rgba(57, 217, 138, 0.35);
+}
+
+.verdict-weak {
+  background: rgba(243, 200, 121, 0.16);
+  color: #f3c879;
+  border: 1px solid rgba(243, 200, 121, 0.4);
+}
+
+.verdict-unidentifiable {
+  background: rgba(255, 139, 121, 0.16);
+  color: #ff8b79;
+  border: 1px solid rgba(255, 139, 121, 0.4);
+}
+
+.lab-local-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-inline-start: 3px solid #f3c879;
+  background: rgba(243, 200, 121, 0.07);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ---- Experiments conditional fields & manifest ---- */
+.design-field[hidden] {
+  display: none !important;
+}
+
+.sweep-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+
+.sweep-row {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.sweep-row span {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sweep-row input {
+  width: 100%;
+  direction: ltr;
+  text-align: left;
+}
+
+.manifest-preview {
+  max-height: 280px;
+  overflow: auto;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: rgba(4, 10, 8, 0.85);
+  color: #d6e9df;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cw-cwc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.cw-cwc-strip strong {
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .inline-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .inline-controls label {
+    width: 100%;
+  }
+  .sweep-row {
+    grid-template-columns: 1fr;
+  }
+}
