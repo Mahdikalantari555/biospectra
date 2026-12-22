@@ -192,6 +192,8 @@ class F0HelpersTest(unittest.TestCase):
         self.assertEqual(f0.class_category("cultivatedCrops"), "CRO")
         self.assertEqual(f0.class_category("pastureHay"), "GRA")
         self.assertEqual(f0.class_category("evergreenForest"), "other")
+        self.assertEqual(f0.class_category("woodyswetlands"), "other")
+        self.assertEqual(f0.class_category("woodyWetlands"), "other")
 
     def test_matchup_screen_qa_duplicates_ranges_and_coordinates(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,10 +270,15 @@ class F0HelpersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch(
                 "urllib.request.urlopen", return_value=_FakeResponse(fake)):
             result = f0.ameriflux_inventory(Path(tmp) / "amf")
-        self.assertEqual(result["gate_status"], "pass")
+        self.assertEqual(result["gate_status"], "metadata_ok_account_required")
         self.assertEqual(result["datasets"][0]["metadata_status"], "ok")
         self.assertEqual(result["datasets"][0]["download_status"], "account_required")
         self.assertFalse(result["datasets"][0]["token_in_output"])
+        report = f0.build_report({"proposal": "test"}, [], [], {"status": "not_run"}, [], [],
+                                 ameriflux=result)
+        self.assertEqual(report["gates"]["ameriflux_ne1_ne2_ne3"]["status"], "account_required")
+        self.assertEqual(report["gates"]["ameriflux_ne1_ne2_ne3"]["metadata_status"],
+                         "metadata_ok_account_required")
 
     def test_scl_pixel_qa_samples_categorical_raster_without_interpolation(self):
         rasterio = unittest.mock.Mock()

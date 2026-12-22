@@ -279,10 +279,9 @@ def infer_day_first_over_twelve(values: list[str]) -> str | None:
 def class_category(nlcd: str | None) -> str:
     """Map an NLCD land-cover label (or explicit CRO/GRA) to a proposal class."""
     key = re.sub(r"[^a-z0-9]+", "", (nlcd or "").lower())
-    if key in {"cro", "crop", "cultivatedcrops"}:
+    if key in {"cro", "crop"} or key in NLCD_CRO_CLASSES:
         return "CRO"
-    if key in {"gra", "grass", "grasslandherbaceous", "pasturehay", "sedgeherbaceous",
-               "emergentherbaceouswetlands", "woodyswetlands", "dwarfscrub"}:
+    if key in {"gra", "grass"} or key in NLCD_GRA_CLASSES:
         return "GRA"
     return "other"
 
@@ -892,11 +891,14 @@ def ameriflux_inventory(out_dir: Path, *, token: str | None = None) -> dict[str,
         if token:
             record["download_status"] = "credential_supplied_download_not_implemented"
         results.append(record)
+    all_meta_ok = bool(results) and all(r.get("metadata_status") == "ok" for r in results)
+    all_downloaded = bool(results) and all(r.get("download_status") == "downloaded" for r in results)
     return {"provider": "AmeriFlux", "role": "H4/H5 functional ET and irrigation-event evidence",
             "note": "Tower ET is not CWC ground truth. Data download requires account/intended-use use.",
             "datasets": results,
-            "gate_status": "pass" if all(r.get("metadata_status") == "ok" for r in results)
-            else "partial"}
+            "gate_status": ("pass" if all_downloaded
+                            else "metadata_ok_account_required" if all_meta_ok
+                            else "partial")}
 
 
 def build_report(manifest: dict[str, Any], grounded: list[dict[str, Any]],
@@ -963,6 +965,7 @@ def build_report(manifest: dict[str, Any], grounded: list[dict[str, Any]],
         },
         "ameriflux_ne1_ne2_ne3": {
             "status": "pass" if ameriflux_ok else "account_required",
+            "metadata_status": (ameriflux or {}).get("gate_status", "not_run"),
             "note": "DOI metadata inventory recorded; data download requires account/intended-use declaration.",
         },
         "open_meteo_forcing_inventory": {
