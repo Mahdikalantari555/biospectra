@@ -108,7 +108,10 @@ def main():
                     with rasterio.open(chip,"w",**profile) as dst:
                         dst.write(np.asarray(vals,dtype="float32").reshape(len(BANDS),1,1))
                         for bi,b in enumerate(BANDS,1): dst.set_band_description(bi,b)
-                    result={"sample_id":sample_id,"sample_date":dt.date().isoformat(),
+                    result={"sample_id":sample_id,"field_id":sample_id,
+                      "crop":str(r[crop_col]) if crop_col else "unknown","plant_type":"Leaves",
+                      "BBCH":r[bbch_col] if bbch_col else None,
+                      "sample_date":dt.date().isoformat(),
                       "scene_id":item.id,"scene_date":item.datetime.date().isoformat(),
                       "delta_days":int((item.datetime.date()-dt.date()).days),
                       "platform":item.properties.get("platform"),
