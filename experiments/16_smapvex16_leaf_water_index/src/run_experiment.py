@@ -48,8 +48,9 @@ def load_data(path):
     d=raw.copy()
     d["target_kg_m2"]=pd.to_numeric(d[target],errors="coerce")
     d["sample_date"]=pd.to_datetime(d[date],errors="coerce",utc=True).dt.date.astype("string")
-    d["field_group"]=d[group].astype("string") if group else (d[sid].astype("string") if sid else [f"row_{i}" for i in range(len(d))])
-    d["crop_group"]=d[crop].astype("string").str.strip() if crop else "unknown"
+    d["field_group"]=(d[group].astype("string").str.strip() if group else
+                      (d[sid].astype("string").str.strip() if sid else pd.Series([f"row_{i}" for i in range(len(d))],index=d.index)))
+    d["crop_group"]=(d[crop].astype("string").str.strip().fillna("unknown") if crop else "unknown")
     if plant: d=d[d[plant].astype(str).str.lower().str.strip().isin(["leaves","leaf"])].copy()
     sitecol=group or sid
     if sitecol: d=d[~d[sitecol].astype(str).str.strip().isin(["105r-4","202r-3","202r-4"])].copy()
@@ -61,8 +62,7 @@ def load_data(path):
     if delta: d=d[pd.to_numeric(d[delta],errors="coerce").abs().le(2)].copy()
     if scl: d=d[pd.to_numeric(d[scl],errors="coerce").isin([4,5])].copy()
     if qa:
-        q=d[qa]
-        q=q.astype(str).str.lower().isin(["true","1","yes","valid","clear"]) if q.dtype==object else q.astype(bool)
+        q=d[qa].astype(str).str.strip().str.lower().isin(["true","1","yes","valid","clear"])
         d=d[q].copy()
     for b,c in cols.items(): d[f"R_{b}"]=pd.to_numeric(d[c],errors="coerce")
     rc=[f"R_{b}" for b in BANDS]
@@ -74,7 +74,7 @@ def load_data(path):
     valid=np.isfinite(d[rc].to_numpy(float)).all(axis=1)
     valid &= ((d[rc]>=-.05)&(d[rc]<=1.2)).all(axis=1)
     d=d[valid].copy()
-    d=d[d.field_group.notna() & d.sample_date.notna()].copy()
+    d=d[d.field_group.notna() & d.field_group.astype(str).str.strip().ne("") & d.sample_date.notna()].copy()
     d["sample_id"]=d[sid].astype("string") if sid else d.field_group.astype(str)+"_"+d.sample_date.astype(str)
     if lat: d["latitude"]=pd.to_numeric(d[lat],errors="coerce")
     if lon: d["longitude"]=pd.to_numeric(d[lon],errors="coerce")
