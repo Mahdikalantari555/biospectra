@@ -117,3 +117,86 @@ Isolated total wall time: `5.134 s`; sequential total wall time: `29.335 s`. Not
 
 - **What this supports:** Strong daily ET correlation (`r = 0.72–0.88`) against independent flux-tower `LE_1_1_1`; feeding actual pivot water on drought `2020 US-Ne1` slashes ET RMSE **`1.91 → 1.28 mm d⁻¹` (`-33%`)**; even under `blind_rainfed_forcing` (model NOT told about irrigation), irrigated towers cleanly separate from rainfed `US-Ne3` in summer `CWC_green` (`2017`: `+16%/+32%`; drought `2020`: **`+92%/+41%`**!).
 - **Honest negative result (`S` vs tower `swc_pct_mean`):** Latent single-bucket storage `S` correlates weakly/negatively with measured shallow SWC (`2020`: `r = -0.35` to `-0.44`), and drought `2020 US-Ne3` sustained `500.6 mm` ET on only `267.4 mm` rainfall via deep subsoil extraction (driving the `-2.95 mm d⁻¹` Jul–Aug dry bias). Do **NOT** claim absolute root-zone soil moisture recovery without calibrated local soil hydrology.
+
+## 2026-12-23 Revisions — H2 Linear-Interp Baseline & Mead No-WB / Same-Crop Audit
+
+### 1. H2 — Site-Grouped 5-Fold CV + Strict LOOO Calendar Linear Interpolation (`run_real_h2_kfold.py`)
+- **Dataset composition (disclose prominently):** `14` sites, `104` plot-years, `731` valid obs (`min_obs=5` / plot-year, calendar-year proxy, S2A SRF applied to all rows because platform column is absent):
+  - **`GRA`: `11` sites, `97` plot-years, `688` obs (`94.1%`)**
+  - **`CRO`: `3` sites (`BLAN`, `KONA`, `STER`), `7` plot-years, `43` obs (`5.9%`)**
+  - **H2 is tested mostly on `GRA`**, not `CRO`.
+- **Executed untuned-prior 5-fold baseline (`--skip-fit`, exit `0`, `420.99 s`):**
+  - **Artifact:** `experiments/13_kalman_smoother/outputs/h2_kfold_untuned_looo_20261223/{summary.json,oof_predictions.csv}`
+  - **Command:** `micromamba run -n geo python experiments/13_kalman_smoother/run_real_h2_kfold.py --skip-fit --n-folds 5 --n-boot 2000 --seed 42 --out-dir experiments/13_kalman_smoother/outputs/h2_kfold_untuned_looo_20261223`
+  - **Evaluation panels:**
+    - **Panel A (denoising, all obs visible to smoother):** `single_date` vs `filtered` vs `smoothed`.
+    - **Panel B (strict leave-one-observation-out, apples-to-apples):** masks observation `t_i` (both `LAI` and `Cw`) from **both** calendar-day `linear_interp_no_filter` and `EKF/RTS` (`interior_only`, `n=523`, avoids endpoint clamping; clamped `all_dates` reported separately in `summary.json`).
+
+| Subset | `n_all` / `n_int` (`sites`) | Panel A `single` → `smooth` RMSE (`sp`) | Panel A `ΔRMSE` [95% site-boot CI] | Panel B `single` / `linInterp` / `smooth_looo` RMSE (`sp`) | Panel B `ΔRMSE(lin − smooth_looo)` [95% CI] |
+|---|---:|---|---|---|---|
+| **`ALL`** | `731 / 523` (`14`) | `0.5478 (0.900)` → `0.6780 (0.771)` | **`-0.1301`** `[-0.1966, -0.0590]` | `0.5858 (0.886)` / **`0.6037 (0.775)`** / `0.8091 (0.638)` | **`-0.2054`** `[-0.2934, -0.1189]` |
+| **`GRA`** | `688 / 494` (`11`) | `0.5352 (0.892)` → `0.6719 (0.784)` | **`-0.1367`** `[-0.2106, -0.0678]` | `0.5656 (0.875)` / **`0.5755 (0.806)`** / `0.7912 (0.668)` | **`-0.2157`** `[-0.3132, -0.1358]` |
+| **`CRO`** | `43 / 29` (`3`) | `0.7209 (0.737)` → `0.7692 (0.671)` | `-0.0483` `[-0.4547, +0.1381]` | `0.8603 (0.912)` / **`0.9645 (0.580)`** / `1.0685 (0.459)` | `-0.1040` `[-0.3687, +0.0599]` |
+
+  - *(Note: on clamped `all_dates`, `ALL` `lin=0.7453` vs `smooth_looo=0.8774` [`ΔRMSE=-0.1320`, CI `[-0.2602, +0.0359]`]; `CRO` `lin=1.4557` vs `smooth_looo=1.1311` [`ΔRMSE=+0.3246`, CI `[-0.5183, +0.6527]`] reflects endpoint clamping noise on 14 `CRO` edge dates across 3 sites.)*
+  - **Untuned verdict:** the untuned smoother **significantly loses** to both single-date retrieval (`-0.1301`) and no-filter calendar linear interpolation (`-0.2054` interior) on `ALL` and `GRA`.
+- **Full converged 5-fold `L-BFGS-B` run — PENDING OWNER EXECUTION (long CPU run, ~30–60 min with `--jobs 5`):**
+  - Single full-14-site `_innovation_nll` evaluation was profiled at `33.89 s` (`41` site-year batches). `run_real_h2_kfold.py` normalizes parameters to `[0, 1]^3` (`lai_growth_per_gdd`, `lai_senescence_per_day`, `cw_relaxation_days`) to remove the `10,000×` scale mismatch that stalled `r4` at `maxiter=20`, and logs `converged`, `status`, `message`, `n_iter`, `n_fev`, `max_abs_grad_scaled`, `nll_initial/fitted`, and boundary hits per fold.
+  - **Exact run command:**
+    ```bash
+    micromamba run -n geo python experiments/13_kalman_smoother/run_real_h2_kfold.py \
+      --n-folds 5 --maxiter 200 --ftol 1e-9 --gtol 1e-6 --jobs 5 --n-boot 2000 --seed 42 \
+      --out-dir experiments/13_kalman_smoother/outputs/h2_kfold_converged_20261223
+    ```
+
+### 2. Mead H4/H5 — `Kc(linLAI) × ET0` No-Water-Balance Baseline, BADM Crop Check & Latent Storage `S`
+- **Command (executed, exit `0`, `43 s`):**
+  ```bash
+  micromamba run -n geo python experiments/13_kalman_smoother/run_real_h4_mead.py \
+    --out-dir experiments/13_kalman_smoother/outputs/real_h4_mead_20261223
+  ```
+- **Artifact:** `experiments/13_kalman_smoother/outputs/real_h4_mead_20261223/summary.json` (plus `mead_daily_blind_forcing.csv`).
+- **Terminology correction:** `S` is **the model's latent storage** (dimensionless `[0, 1]` bucket state), **NOT** measured soil moisture.
+- **BADM `GRP_DM_PLANTING` crop rotation (programmatically extracted, raw comments archived in `summary.json`):**
+  - `US-Ne1` (irrigated): continuous **maize** (`2016`, `2017`, `2018`, `2020`, `2021`; `2019` absent from BADM).
+  - `US-Ne2` (irrigated): `2016` soybean, **`2017` maize**, `2018` soybean, `2019` maize, **`2020` soybean**, `2021` maize.
+  - `US-Ne3` (rainfed): `2016` soybean, **`2017` maize**, `2018` soybean, `2019` maize, **`2020` soybean**, `2021` maize.
+  - **CONFOUNDING RETRACTION:** the previously reported `2020 US-Ne1 vs US-Ne3` `+91.9%` summer `CWC_green` contrast (`0.633 vs 0.330 kg m⁻²`) compared **irrigated maize vs rainfed soybean** and is **EXCLUDED**. Valid same-crop contrasts under `blind_rainfed_forcing`:
+    - `2017` maize vs maize: `US-Ne1 vs US-Ne3` **`+16.1%`** (`0.787 vs 0.678`), `US-Ne2 vs US-Ne3` **`+32.5%`** (`0.898 vs 0.678`).
+    - `2020` soybean vs soybean: `US-Ne2 vs US-Ne3` **`+41.3%`** (`0.466 vs 0.330`).
+
+| Year | Site (crop, `n_s2`) | `ET0`-only `r` / RMSE | **`Kc(linLAI)×ET0` (no WB) `r` / RMSE (bias)** | WB `actual_water` `r` / RMSE (bias) | `ΔRMSE` (`KcLin−WB`) full / span / JA | `Δr` (`WB−KcLin`) | `Kc(smLAI)×ET0` no-WB RMSE | Latent `S` vs SWC `r` |
+|---:|---|---|---|---:|---|---|---:|---:|
+| `2017` | `US-Ne1` (maize, 8) | `0.582 / 2.23` | **`0.839 / 1.05 (-0.50)`** | `0.823 / 1.18 (-0.69)` | **`-0.13 / -0.08 / -0.02`** | `-0.016` | `1.05` | `+0.321` |
+| `2017` | `US-Ne2` (maize, 8) | `0.521 / 2.26` | **`0.834 / 1.03 (-0.32)`** | `0.787 / 1.22 (-0.57)` | **`-0.19 / -0.13 / -0.06`** | `-0.047` | `1.05` | `-0.359` |
+| `2017` | `US-Ne3` (maize, 7) | `0.437 / 2.50` | **`0.824 / 0.98 (-0.28)`** | `0.720 / 1.45 (-0.91)` | **`-0.47 / -0.50 / -0.90`** | `-0.104` | `1.05` | `+0.276` |
+| `2020` | `US-Ne1` (maize, 17) | `0.597 / 2.56` | **`0.859 / 1.03 (-0.28)`** | `0.876 / 1.28 (-0.87)` | **`-0.25 / -0.25 / -0.42`** | `+0.018` | `1.07` | `-0.350` |
+| `2020` | `US-Ne2` (soybean, 17) | `0.481 / 2.72` | **`0.836 / 1.16 (-0.45)`** | `0.848 / 1.74 (-1.34)` | **`-0.58 / -0.66 / -0.87`** | `+0.012` | `1.32` | `-0.371` |
+| `2020` | `US-Ne3` (soybean, 18) | `0.476 / 2.79` | **`0.798 / 1.22 (-0.55)`** | `0.814 / 2.05 (-1.61)` | **`-0.83 / -0.95 / -1.33`** | `+0.016` | `1.37` | `-0.438` |
+
+- **Honest H4 verdict:** **`Kc(linearly interpolated LAI) × ET0` (with NO water balance) beats the water-balance ET model on RMSE in `6/6` site-years across all windows** (full: `-0.13` to `-0.83 mm d⁻¹`; inside S2 span: `-0.08` to `-0.95 mm d⁻¹`; Jul–Aug: `-0.02` to `-1.33 mm d⁻¹`). Its correlation alone is `0.798–0.859`, showing that the previously cited `r = 0.72–0.88` mainly reflects the seasonal `ET0 × LAI` cycle (`Δr = -0.104` to `+0.018`). `Kc(smoothed LAI) × ET0` (no WB) nearly matches `Kc(linLAI) × ET0` (`1.05–1.37` vs `0.98–1.22`), isolating the uncalibrated water-stress multiplier `(0.35 + 0.65 × f_W(S))` as the source of the severe dry bias. **H4 is NOT supported by the uncalibrated single-bucket water balance.**
+
+## Pre-registered Decision Rules (Committed BEFORE Execution, 2026-12-23)
+
+> Both rules below are frozen and committed to `main` **before** running the converged H2 5-fold fit or the full H3 SMAPVEX16 evaluation. No post-hoc threshold changes are permitted.
+
+### Pre-registered H2 Decision Rule — `GROUNDED EO` 5-Fold Converged `L-BFGS-B`
+- **Primary metric:** Panel B (**strict leave-one-observation-out, interior dates only**), **`ALL` sites** (`n_int = 523`, `14` sites), **`ΔRMSE(linInterp − smooth_looo)`** with **site-cluster bootstrap 95% CI** (`n_boot = 2000`, resampling whole sites with replacement).
+- **Decision rule:**
+  - **`H2 PASS`:** CI lower bound **`> 0`** (the smoother beats no-filter calendar linear interpolation). Beating single-date retrieval alone does **not** count.
+  - **`H2 REJECTED`:** CI upper bound **`< 0`**.
+  - **`H2 INCONCLUSIVE`:** CI covers **`0`** (the smoother is not claimed as an improvement).
+- **Scope caveat:** **`CRO` (`n = 29` interior, `3` sites)** is reported as **descriptive only, never as evidence**.
+
+### Pre-registered H3 Decision Rule — SMAPVEX16 20 Multi-Date Manitoba Fields
+- **Script:** `experiments/13_kalman_smoother/run_real_h3_smapvex16.py`
+- **Comparison:** single-date `St-5` `CWC_green`, calendar-day linear interpolation of `St-5` `CWC_green` (leave-one-date-out), and EKF/RTS smoothed `CWC_green` (leave-one-date-out) against measured `Leaves` `CWC` on the **20 multi-date Manitoba fields** (`≥ 2` harvest dates per field).
+- **Equivalence margin:** **`0.01 g cm⁻²`** (`0.10 kg m⁻²`), as in `docs/proposal/PROPOSAL_CWC_v0.3.md`.
+- **Mandatory stratification:** every metric reported **with Canola** and **without Canola** side by side.
+- **Decision rule (primary = all 20 multi-date fields, field-cluster bootstrap 95% CI, `n_boot = 2000`):**
+  - **Smoother improvement (`H3 PASS`):** `ΔRMSE(linInterp − smooth_looo)` 95% CI lower bound **`> 0`**, **and** smoother RMSE / bias magnitude within `0.01 g cm⁻²` equivalence margin against measured `Leaves` CWC where equivalence is tested.
+  - **Equivalence check:** two-sided 90% (TOST) / 95% CI of mean bias `smooth_looo − measured` inside **`[-0.01, +0.01] g cm⁻²`**.
+  - **`H3 REJECTED`:** `ΔRMSE(linInterp − smooth_looo)` 95% CI upper bound **`< 0`**.
+  - **`H3 INCONCLUSIVE`:** `ΔRMSE(linInterp − smooth_looo)` 95% CI covers **`0`** (smoother is not claimed as an improvement).
+  - Non-Canola subset is reported side by side as a sensitivity check; it cannot rescue a failed or inconclusive primary result.
+

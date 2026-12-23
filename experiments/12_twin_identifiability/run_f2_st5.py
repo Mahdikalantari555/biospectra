@@ -10,6 +10,7 @@ import argparse
 import json
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import joblib
@@ -84,10 +85,19 @@ def _render_and_retrieve(
     t_cwc_kg = 10.0 * t_lai * t_cw
 
     def _m(t, p):
+        t_range = float(np.max(t) - np.min(t))
+        bias = float(np.mean(p - t))
+        rmse = float(np.sqrt(mean_squared_error(t, p)))
         return {
-            "rmse": float(np.sqrt(mean_squared_error(t, p))),
-            "bias": float(np.mean(p - t)),
+            "rmse": rmse,
+            "bias": bias,
             "r2": float(r2_score(t, p)) if np.std(t) > 1e-9 else None,
+            "true_min": float(np.min(t)),
+            "true_max": float(np.max(t)),
+            "seasonal_range": t_range,
+            "abs_bias_over_range": float(abs(bias) / t_range) if t_range > 1e-12 else None,
+            "rmse_over_range": float(rmse / t_range) if t_range > 1e-12 else None,
+            "bias_exceeds_seasonal_range": bool(abs(bias) > t_range) if t_range > 1e-12 else None,
         }
 
     return {"LAI_m2_m2": _m(t_lai, pred_lai), "Cw_cm": _m(t_cw, pred_cw), "CWC_green_kg_m2": _m(t_cwc_kg, pred_cwc_kg)}
@@ -157,6 +167,9 @@ def main() -> None:
     scenarios = [
         ("baseline_active_growth", base_params, np.array([0.8, 0.015, 0.70]), _make_forcing(120, 101, et0_mean=4.2, rain_prob=0.12), obs_days_5d, [], 0.003, None),
         ("irrigation_crossing_threshold", base_params, np.array([1.2, 0.014, 0.55]), _make_forcing(120, 102, et0_mean=4.5, rain_prob=0.03), obs_days_5d, [(35, 35.0), (70, 35.0)], 0.003, (35, 35.0)),
+        # Starts in active growth, dries below water_stress_threshold=0.35 into stress, then receives a 50 mm pulse during stress
+        ("irrigation_stress_pulse_50mm", base_params, np.array([1.2, 0.014, 0.48]), _make_forcing(120, 105, et0_mean=4.5, rain_prob=0.02), obs_days_5d, [(40, 50.0), (80, 45.0)], 0.003, (40, 50.0)),
+        ("irrigation_stress_pulse_50mm_high_noise", base_params, np.array([1.2, 0.014, 0.48]), _make_forcing(120, 105, et0_mean=4.5, rain_prob=0.02), obs_days_5d, [(40, 50.0), (80, 45.0)], 0.012, (40, 50.0)),
         ("irrigation_crossing_high_noise", base_params, np.array([1.2, 0.014, 0.55]), _make_forcing(120, 102, et0_mean=4.5, rain_prob=0.03), obs_days_5d, [(35, 35.0), (70, 35.0)], 0.012, (35, 35.0)),
         ("irrigation_drydown_locked_ctrl", base_params, np.array([1.2, 0.014, 0.25]), _make_forcing(120, 103, et0_mean=6.0, rain_prob=0.01), obs_days_5d, [(40, 10.0)], 0.003, (40, 10.0)),
         ("cloud_gap_20d", base_params, np.array([0.8, 0.015, 0.70]), _make_forcing(120, 101, et0_mean=4.2, rain_prob=0.12), obs_days_gap, [], 0.003, None),
@@ -167,24 +180,52 @@ def main() -> None:
     for name, params, x0, forcing, obs_days, pulses, sigma, irr_test in scenarios:
         traj = _simulate_traj(params, x0, forcing, pulses)
         days_fw_pos = int(np.sum(traj[:, 2] > params.water_stress_threshold))
-        retr = _render_and_retrieve(traj, obs_days, srf, st5_ests, sigma, args.seed + hash(name) % 1000)
+        days_fw_zero = int(np.sum(traj[:, 2] <= params.water_stress_threshold))
+        pulse_diag = None
+        if irr_test is not None:
+            pd_day, pd_mm = irr_test
+            pulse_diag = {
+                "pulse_day": int(pd_day),
+                "pulse_mm": float(pd_mm),
+                "S_day_before": float(traj[max(0, pd_day - 1), 2]),
+                "S_on_pulse_day": float(traj[pd_day, 2]),
+                "was_in_stress_before_pulse": bool(traj[max(0, pd_day - 1), 2] <= params.water_stress_threshold),
+                "crossed_threshold_on_pulse": bool(
+                    traj[max(0, pd_day - 1), 2] <= params.water_stress_threshold
+                    and traj[pd_day, 2] > params.water_stress_threshold
+                ),
+            }
+        seed_i = args.seed + (zlib.crc32(name.encode("utf-8")) % 1000)
+        retr = _render_and_retrieve(traj, obs_days, srf, st5_ests, sigma, seed_i)
         sid = _state_identifiability(params, x0, forcing, obs_days, pulses)
         iid = _irrigation_identifiability(params, x0, forcing, obs_days, irr_test[0], irr_test[1]) if irr_test else None
+        cw_m = retr["Cw_cm"]
+        cw_sep_weak = bool(
+            (cw_m["bias_exceeds_seasonal_range"] is True)
+            or (cw_m["rmse_over_range"] is not None and cw_m["rmse_over_range"] >= 1.0)
+            or (cw_m["r2"] is not None and cw_m["r2"] <= 0.0)
+        )
         results[name] = {
             "n_obs": int(len(obs_days)),
             "sigma_refl": sigma,
+            "pulses_day_mm": [[int(d), float(a)] for d, a in pulses],
             "days_S_above_threshold": days_fw_pos,
+            "days_S_at_or_below_threshold": days_fw_zero,
+            "pulse_crossing_diagnostic": pulse_diag,
             "S_min_max": [float(traj[:, 2].min()), float(traj[:, 2].max())],
             "LAI_min_max": [float(traj[:, 0].min()), float(traj[:, 0].max())],
+            "Cw_min_max_full_season": [float(traj[:, 1].min()), float(traj[:, 1].max())],
+            "Cw_seasonal_range_full": float(traj[:, 1].max() - traj[:, 1].min()),
+            "cw_separation_claim_weak_k2_risk": cw_sep_weak,
             "retrieval": retr,
             "state_identifiability": sid,
             "irrigation_identifiability": iid,
         }
         irr_str = f"irr_rank={iid['rank']}/2 (cond={iid['condition_number']:.1f})" if iid else "irr=n/a"
         print(
-            f"[{name}] S>thr={days_fw_pos}/120 | state={sid['rank']}/3 (cond={sid['condition_number']:.1f}) | {irr_str} | "
+            f"[{name}] S>thr={days_fw_pos}/120 (<=thr={days_fw_zero}) | state={sid['rank']}/3 (cond={sid['condition_number']:.1f}) | {irr_str} | "
             f"LAI RMSE={retr['LAI_m2_m2']['rmse']:.3f} bias={retr['LAI_m2_m2']['bias']:+.3f} | "
-            f"Cw RMSE={retr['Cw_cm']['rmse']:.5f} bias={retr['Cw_cm']['bias']:+.5f} | "
+            f"Cw RMSE={cw_m['rmse']:.5f} bias={cw_m['bias']:+.5f} rng={cw_m['seasonal_range']:.5f} |bias|/rng={cw_m['abs_bias_over_range']:.2f} R2={cw_m['r2']} weak={cw_sep_weak} | "
             f"CWC RMSE={retr['CWC_green_kg_m2']['rmse']:.3f} bias={retr['CWC_green_kg_m2']['bias']:+.3f}",
             flush=True,
         )
@@ -195,6 +236,8 @@ def main() -> None:
         "srf": str(args.srf),
         "evidence_scope": "synthetic PROSAIL-D twin with frozen F1 St-5 Weiss/SL2P ensemble; NOT field validation",
         "elapsed_s": round(time.perf_counter() - t0, 2),
+        "any_cw_bias_exceeds_range": any(bool(v["retrieval"]["Cw_cm"]["bias_exceeds_seasonal_range"]) for v in results.values()),
+        "any_cw_separation_weak_k2_risk": any(bool(v["cw_separation_claim_weak_k2_risk"]) for v in results.values()),
         "scenarios": results,
     }
     (args.out_dir / "summary.json").write_text(json.dumps(out, indent=2, allow_nan=False) + "\n")

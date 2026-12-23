@@ -83,3 +83,34 @@ Under PROSAIL-D + Sentinel-2A SRF forward rendering, retrieval noise, missing ac
 1. **Retrieval error leap vs 20k stand-in:** `Cw` RMSE dropped **~5×–8×** (`0.00859–0.01087 cm` → **`0.00133–0.00227 cm`**; near-zero bias `-0.00007 cm` in `irrigation_crossing_threshold`), and `CWC_green` RMSE dropped **~3×–6×** (`0.246–0.759` → **`0.044–0.163 kg m⁻²`**). Residual `LAI` positive bias (`+0.24` to `+0.87`) reflects genuine prior mismatch between the Weiss/SL2P ensemble and the fixed synthetic leaf/soil constants (`cab=42, cm=0.007, n=1.5, lidfa=50, rsoil=1.0, psoil=0.7`).
 2. **Irrigation pulse identifiability depends strictly on crossing `water_stress_threshold`:** when `S > 0.35` (`116/120` days), both pulse magnitude and timing are locally identifiable (**`irr_rank = 2/2`, `cond = 73.7`**). In the drydown-locked control (`0/120` days), `irr_rank = 0/2` and `state = 2/3`.
 3. **K2 fallback remains functional:** `no_growth_negative_control` (`S > thr = 0/120`) cleanly yields rank `2/3` (`cond = 1e6`) and triggers the CWC-only fallback. Note: local deterministic Jacobian rank still does **not** prove global identifiability or real-world irrigation detection under field/model mismatch.
+
+## Frozen `St-5` Rerun with 50 mm Stress-Phase Pulse & `Cw` Seasonal-Range Check (`2026-12-23`)
+
+- **Decision:** The legacy 20k stand-in (`frozen_s2a_20261221/model.joblib`) is **dropped** from active F2 analysis (retained only as historical audit in `f2_full_20261222/`). Do **not** build a CUSUM irrigation detector yet — local rank alone is not closed-loop detection skill, and `Cw` vs `LAI` separation carries **K2 risk** below.
+- **Command:**
+  ```bash
+  micromamba run -n geo python experiments/12_twin_identifiability/run_f2_st5.py \
+    --model experiments/11_retrieval_mlp/outputs/f1_st5_weiss_s2a_80460_20261222/model.joblib \
+    --out-dir experiments/12_twin_identifiability/outputs/f2_st5_20261223 \
+    --seed 42
+  ```
+- **Exit status / runtime:** `0` / `3.35 s` wall time (Python `3.11.18`, NumPy `2.4.6`, SciPy `1.17.1`, PROSAIL `2.0.5`, joblib `1.6.0`).
+- **Model:** `experiments/11_retrieval_mlp/outputs/f1_st5_weiss_s2a_80460_20261222/model.joblib` (SHA-256 `bada045b8cf6782b7aa68a2652e7c2f2736f37ef0a4c24468896d3ecdb03f370`).
+- **Artifact:** `experiments/12_twin_identifiability/outputs/f2_st5_20261223/summary.json` (evidence tag: `synthetic PROSAIL-D twin with frozen F1 St-5 Weiss/SL2P ensemble; NOT field validation`).
+- **Reproducibility fix (verified `2026-12-23`):** `run_f2_st5.py` replaced `hash(name)` with `args.seed + (zlib.crc32(name.encode("utf-8")) % 1000)`. Rerun under `PYTHONHASHSEED=1` (`f2_st5_repro_seed1_20261223/`, `2.01 s`) and `PYTHONHASHSEED=2` (`f2_st5_repro_seed2_20261223/`, `1.29 s`) produced **identical `summary.json` outputs** (excluding `elapsed_s`). Under this stable seed, `irrigation_drydown_locked_ctrl` has `|bias|/rng = 1.12` (`Cw` bias `+0.00214` vs range `0.00190`), and `7/8` scenarios remain `weak=True` (`Cw R² <= 0`).
+
+| Scenario | Days `S>0.35` / `<=0.35` | Pulse crosses `0.35`? (`S_before→S_pulse`) | State rank (cond) | Irr rank (cond) | `Cw` RMSE (bias) [cm] | `Cw` range [cm] | `\|bias\|/rng` | `RMSE/rng` | `Cw R²` | Weak sep. (`K2 risk`)? |
+|---|---:|---|---|---|---:|---:|---:|---:|---:|---|
+| `baseline_active_growth` | `120 / 0` | n/a | `3/3 (11.7)` | n/a | `0.00227 (+0.00144)` | `0.00640` | `0.23` | `0.35` | **`-0.611`** | **YES** |
+| `irrigation_crossing_threshold` (`35,35 mm`) | `116 / 4` | yes (`0.343→0.557`) | `3/3 (17.6)` | **`2/2 (73.7)`** | `0.00096 (-0.00023)` | `0.00438` | `0.05` | `0.22` | **`-0.123`** | **YES** |
+| **`irrigation_stress_pulse_50mm` (`50,45 mm`)** | `108 / 12` | **yes (`0.298→0.604`)** | `3/3 (15.7)` | **`2/2 (112.3)`** | `0.00112 (+0.00017)` | `0.00534` | `0.03` | `0.21` | **`+0.293`** | no |
+| `irrigation_stress_pulse_50mm_high_noise` (`σ=0.012`) | `108 / 12` | yes (`0.298→0.604`) | `3/3 (15.7)` | `2/2 (112.3)` | `0.00398 (+0.00109)` | `0.00534` | `0.20` | `0.75` | **`-7.907`** | **YES** |
+| `irrigation_crossing_high_noise` (`σ=0.012`) | `116 / 4` | yes (`0.343→0.557`) | `3/3 (17.6)` | `2/2 (73.7)` | `0.00441 (-0.00027)` | `0.00438` | `0.06` | **`1.01`** | **`-22.706`** | **YES** |
+| `irrigation_drydown_locked_ctrl` (`10 mm`) | `0 / 120` | no (`0.022→0.078`) | `2/3 (1e6)` | **`0/2 (1e6)`** | `0.00216 (+0.00183)` | `0.00190` | **`0.96`** | **`1.14`** | **`-27.074`** | **YES** |
+| `cloud_gap_20d` | `120 / 0` | n/a | `3/3 (10.0)` | n/a | `0.00205 (+0.00095)` | `0.00613` | `0.16` | `0.33` | **`-0.592`** | **YES** |
+| `no_growth_negative_control` | `0 / 120` | n/a | `2/3 (1e6)` | n/a | `0.00117 (+0.00056)` | `0.00106` | `0.53` | **`1.11`** | **`-25.839`** | **YES** |
+
+### Updated K2 Assessment (`2026-12-23`)
+- **Large stress-phase irrigation pulse (`50 mm` at day 40, `S: 0.298 → 0.604`):** crosses `water_stress_threshold = 0.35` cleanly (`108/120` days `f_W > 0`, `12/120` in stress) and gives local **`irr_rank = 2/2 (cond = 112.3)`**. The small-pulse drydown-locked control (`10 mm`, `S: 0.022 → 0.078`) stays at **`irr_rank = 0/2`**.
+- **Does `Cw` bias exceed the seasonal `Cw` range?** Across these 8 draws, **`any_cw_bias_exceeds_range = False`** (in `f2_st5_20261222_r4`, `irrigation_drydown_locked_ctrl` bias `+0.00206` slightly exceeded its `0.00190` range; here it is `+0.00183 / 0.00190 = 0.96`, with `RMSE/rng = 1.14`, and `CWC` bias exceeded its range in `drydown_locked_ctrl` [`1.22×`] and `no_growth_negative_control` [`4.93×`]).
+- **K2 risk — `Cw` vs `LAI` separation claim is WEAK:** **`7/8` scenarios have `Cw R² <= 0` (`cw_separation_claim_weak_k2_risk = True`)**, including low-noise `baseline_active_growth` (`R²=-0.611`), `cloud_gap_20d` (`R²=-0.592`), and `irrigation_crossing_threshold` (`R²=-0.123`). Only the single best-case `σ=0.003` `irrigation_stress_pulse_50mm` draw reached `Cw R² = +0.293`, and realistic noise (`σ=0.012`) collapsed `Cw R²` to **`-7.91` and `-22.71`**. Therefore, **do NOT claim strong independent `Cw` separation from `LAI`**, and keep any CUSUM irrigation detector **deferred** until real-data H2/H4/H5 issues are resolved.

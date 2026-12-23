@@ -121,6 +121,74 @@ def _extract_irrig_dates(site: str, year: int) -> list[tuple[str, str]]:
     return sorted(out)
 
 
+def _extract_badm_crops(site: str) -> dict[int, dict]:
+    """Extract per-year planted crop from BADM GRP_DM_PLANTING (and preserve raw comments for audit)."""
+    zips = glob.glob(str(ROOT / f"experiments/10_data_feasibility/data/f0_20261222/downloads/ameriflux/*{site}*.zip"))
+    if not zips:
+        return {}
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    events: dict[str, dict[str, str]] = {}
+    with zipfile.ZipFile(zips[0]) as z:
+        xname = [n for n in z.namelist() if n.endswith(".xlsx")][0]
+        with zipfile.ZipFile(z.open(xname)) as xz:
+            ss = []
+            if "xl/sharedStrings.xml" in xz.namelist():
+                sr = ET.fromstring(xz.read("xl/sharedStrings.xml"))
+                for si in sr.findall("m:si", ns):
+                    ss.append("".join(t.text or "" for t in si.findall(".//m:t", ns)))
+            sheet = ET.fromstring(xz.read("xl/worksheets/sheet1.xml"))
+            for row in sheet.findall(".//m:row", ns):
+                vals = {}
+                for c in row.findall("m:c", ns):
+                    col = "".join(ch for ch in c.attrib.get("r", "") if ch.isalpha())
+                    v = c.find("m:v", ns)
+                    if v is not None:
+                        vals[col] = ss[int(v.text)] if c.attrib.get("t") == "s" else v.text
+                if vals.get("C") == "GRP_DM_PLANTING" and vals.get("B"):
+                    gid = vals["B"]
+                    events.setdefault(gid, {})[vals.get("D", "")] = vals.get("E", "")
+    # Known Pioneer maize hybrids present in 2017 comments without the word "Corn":
+    maize_hybrids = ("1197am", "1498am", "1366", "63-90", "63-91", "63-57", "64-34", "p0801")
+    soy_markers = ("soybean", "ag36x6", "p33t72", "36x6")
+    by_year: dict[int, list[dict[str, str]]] = {}
+    for d in events.values():
+        ds = str(d.get("DM_DATE_START", ""))
+        if len(ds) < 8:
+            continue
+        yr = int(ds[:4])
+        comment = str(d.get("DM_COMMENT", "")).strip()
+        by_year.setdefault(yr, []).append({"date": f"{ds[:4]}-{ds[4:6]}-{ds[6:8]}", "comment": comment})
+    out: dict[int, dict] = {}
+    for yr, recs in sorted(by_year.items()):
+        recs = sorted(recs, key=lambda r: r["date"])
+        blob = " ".join(r["comment"].lower() for r in recs)
+        if any(m in blob for m in soy_markers):
+            crop = "soybean"
+        elif "corn" in blob or "maize" in blob or any(h in blob for h in maize_hybrids):
+            crop = "maize"
+        else:
+            crop = "unknown"
+        out[yr] = {"crop": crop, "planting_date": recs[0]["date"], "raw_comment": recs[0]["comment"]}
+    return out
+
+
+def _linear_interp_lai(obs_lai: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Calendar-day linear interpolation of observed LAI (clamped outside [first_obs, last_obs])."""
+    t = np.arange(len(obs_lai), dtype=np.float64)
+    ok = np.isfinite(obs_lai)
+    if not np.any(ok):
+        return np.full_like(obs_lai, np.nan), np.zeros(len(obs_lai), dtype=bool)
+    lai_lin = np.interp(t, t[ok], obs_lai[ok])
+    idx = np.flatnonzero(ok)
+    in_span = (t >= idx[0]) & (t <= idx[-1])
+    return lai_lin, in_span
+
+
+def _kc_et0_no_water_balance(lai: np.ndarray, et0: np.ndarray, params: ProcessParameters) -> np.ndarray:
+    kc = params.kc_min + (params.kc_max - params.kc_min) * np.minimum(np.maximum(lai, 0.0) / params.lai_max, 1.0)
+    return et0 * kc
+
+
 def _model_et_series(states: np.ndarray, et0: np.ndarray, params: ProcessParameters) -> np.ndarray:
     lai = states[1:, 0]
     s = states[1:, 2]
@@ -228,13 +296,17 @@ def main() -> None:
     r_mat = np.diag([0.60**2, 0.007**2])
 
     summary = {
-        "evidence_scope": "REAL_DATA_AMERIFLUX_MEAD_EXPLORATORY_H4_H5 (ET=LE_1_1_1>=18h, SWC=swc_pct_mean, P=P_PI_F_1_1_1; no leaf-level CWC harvest truth)",
-        "s2_obs_counts": s2_pred.groupby(["year", "site"]).size().to_dict() if len(s2_pred) else {},
+        "evidence_scope": (
+            "REAL_DATA_AMERIFLUX_MEAD_EXPLORATORY_H4_H5 "
+            "(ET=LE_1_1_1>=18h, SWC=swc_pct_mean, P=P_PI_F_1_1_1; "
+            "S is the model's latent storage [dimensionless 0-1 bucket state], NOT soil moisture; "
+            "no leaf-level CWC harvest truth)"
+        ),
+        "badm_crop_rotation_2016_2021": {s: _extract_badm_crops(s) for s in SITES},
+        "s2_obs_counts": {f"{y}_{s}": int(v) for (y, s), v in s2_pred.groupby(["year", "site"]).size().to_dict().items()} if len(s2_pred) else {},
         "s2_obs_dates": {str(y): sorted(g["date"].unique().tolist()) for y, g in s2_pred.groupby("year")},
         "years": {},
     }
-    # Fix tuple keys for JSON
-    summary["s2_obs_counts"] = {f"{y}_{s}": int(v) for (y, s), v in summary["s2_obs_counts"].items()}
 
     all_daily_rows = []
     for yr in (2017, 2020):
@@ -247,7 +319,7 @@ def main() -> None:
         ne3_w = amf["US-Ne3"].set_index("date").reindex(dates)
         ne3_rain = np.nan_to_num(ne3_w["p_mm_sum"].to_numpy(float), nan=0.0)
 
-        yr_out = {"window": [start, end], "n_days": t_len, "sites": {}}
+        yr_out = {"window": [start, end], "n_days": t_len, "sites": {}, "same_crop_cwc_contrasts": {}, "confounded_contrasts_excluded": {}}
         for s in SITES:
             df_w = amf[s].set_index("date").reindex(dates)
             et_obs = df_w["et_mm_d"].to_numpy(float)
@@ -264,11 +336,26 @@ def main() -> None:
                     obs[0, ti, 0] = float(rw["pred_lai"])
                     obs[0, ti, 1] = float(rw["pred_cw_cm"])
 
+            # No-water-balance baselines: ET = Kc(linearly interpolated LAI) * ET0, and pure ET0
+            lai_lin, in_obs_span = _linear_interp_lai(obs[0, :, 0])
+            et_kc_linlai = _kc_et0_no_water_balance(lai_lin, et0, params)
+            ja_mask = np.array([("07-01" <= d[5:] <= "08-31") for d in dates])
+            crop_info = summary["badm_crop_rotation_2016_2021"][s].get(yr, {"crop": "unknown", "planting_date": None, "raw_comment": None})
+
             site_out = {
+                "crop_badm": crop_info,
                 "n_s2_obs": int(len(s_rows)),
                 "p_own_sum_mm": float(np.sum(own_p)),
                 "p_ne3_rainfed_sum_mm": float(np.sum(ne3_rain)),
                 "irrig_events_badm": _extract_irrig_dates(s, yr),
+                "baselines_no_water_balance": {
+                    "et0_only_full": _corr_rmse(et_obs, et0),
+                    "et0_only_jul_aug": _corr_rmse(et_obs[ja_mask], et0[ja_mask]),
+                    "kc_linlai_et0_full": _corr_rmse(et_obs, et_kc_linlai),
+                    "kc_linlai_et0_in_s2_span": _corr_rmse(et_obs[in_obs_span], et_kc_linlai[in_obs_span]),
+                    "kc_linlai_et0_jul_aug": _corr_rmse(et_obs[ja_mask], et_kc_linlai[ja_mask]),
+                    "s2_span_days": int(np.sum(in_obs_span)),
+                },
                 "regimes": {},
             }
             for regime, rain_vec in (("actual_water", own_p), ("blind_rainfed_forcing", ne3_rain)):
@@ -279,15 +366,30 @@ def main() -> None:
                 )
                 sm = run.smoothed_state[0]  # (T+1, 3)
                 et_mod = _model_et_series(sm, et0, params)
+                et_kc_smlai = _kc_et0_no_water_balance(sm[1:, 0], et0, params)
                 cwc_sm = 10.0 * sm[1:, 0] * sm[1:, 1]
 
-                # Peak summer Jul-Aug stats
-                ja_mask = np.array([("07-01" <= d[5:] <= "08-31") for d in dates])
+                base_full = site_out["baselines_no_water_balance"]["kc_linlai_et0_full"]
+                base_span = site_out["baselines_no_water_balance"]["kc_linlai_et0_in_s2_span"]
+                base_ja = site_out["baselines_no_water_balance"]["kc_linlai_et0_jul_aug"]
+                mod_full = _corr_rmse(et_obs, et_mod)
+                mod_span = _corr_rmse(et_obs[in_obs_span], et_mod[in_obs_span])
+                mod_ja = _corr_rmse(et_obs[ja_mask], et_mod[ja_mask])
+
                 site_out["regimes"][regime] = {
-                    "et_vs_tower_full": _corr_rmse(et_obs, et_mod),
-                    "et_vs_tower_jul_aug": _corr_rmse(et_obs[ja_mask], et_mod[ja_mask]),
-                    "S_vs_swc_full": _corr_only(swc_obs, sm[1:, 2]),
-                    "S_mean_jul_aug": float(np.mean(sm[1:, 2][ja_mask])),
+                    "et_vs_tower_full": mod_full,
+                    "et_vs_tower_in_s2_span": mod_span,
+                    "et_vs_tower_jul_aug": mod_ja,
+                    "et_kc_smoothed_lai_no_wb_full": _corr_rmse(et_obs, et_kc_smlai),
+                    "delta_rmse_vs_kc_linlai_full": float(base_full["rmse"] - mod_full["rmse"]) if "rmse" in base_full and "rmse" in mod_full else None,
+                    "delta_rmse_vs_kc_linlai_in_s2_span": float(base_span["rmse"] - mod_span["rmse"]) if "rmse" in base_span and "rmse" in mod_span else None,
+                    "delta_rmse_vs_kc_linlai_jul_aug": float(base_ja["rmse"] - mod_ja["rmse"]) if "rmse" in base_ja and "rmse" in mod_ja else None,
+                    "delta_r_vs_kc_linlai_full": (
+                        float(mod_full["pearson_r"] - base_full["pearson_r"])
+                        if mod_full.get("pearson_r") is not None and base_full.get("pearson_r") is not None else None
+                    ),
+                    "latent_storage_S_vs_swc_pct_full": _corr_only(swc_obs, sm[1:, 2]),
+                    "latent_storage_S_mean_jul_aug": float(np.mean(sm[1:, 2][ja_mask])),
                     "LAI_max": float(np.max(sm[1:, 0])),
                     "CWC_green_kg_m2_max": float(np.max(cwc_sm)),
                     "CWC_green_kg_m2_jul_aug_mean": float(np.mean(cwc_sm[ja_mask])),
@@ -295,15 +397,38 @@ def main() -> None:
                 if regime == "blind_rainfed_forcing":
                     for i, d in enumerate(dates):
                         all_daily_rows.append({
-                            "year": yr, "site": s, "date": d,
-                            "lai_sm": float(sm[i + 1, 0]), "cw_sm": float(sm[i + 1, 1]),
-                            "S_sm": float(sm[i + 1, 2]), "cwc_kg_m2_sm": float(cwc_sm[i]),
+                            "year": yr, "site": s, "crop": crop_info["crop"], "date": d,
+                            "lai_sm": float(sm[i + 1, 0]), "lai_lin": float(lai_lin[i]) if np.isfinite(lai_lin[i]) else np.nan,
+                            "cw_sm": float(sm[i + 1, 1]),
+                            "latent_storage_S_sm": float(sm[i + 1, 2]), "cwc_kg_m2_sm": float(cwc_sm[i]),
                             "et_mod_mm_d": float(et_mod[i]),
+                            "et_kc_linlai_no_wb_mm_d": float(et_kc_linlai[i]) if np.isfinite(et_kc_linlai[i]) else np.nan,
                             "et_tower_mm_d": float(et_obs[i]) if np.isfinite(et_obs[i]) else np.nan,
                             "swc_tower_pct": float(swc_obs[i]) if np.isfinite(swc_obs[i]) else np.nan,
                             "p_own_mm": float(own_p[i]), "p_ne3_mm": float(ne3_rain[i]),
                         })
             yr_out["sites"][s] = site_out
+
+        # Enforce same-crop gating on irrigated vs rainfed (US-Ne3) CWC_green contrasts
+        ne3_crop = yr_out["sites"]["US-Ne3"]["crop_badm"]["crop"]
+        ne3_cwc = yr_out["sites"]["US-Ne3"]["regimes"]["blind_rainfed_forcing"]["CWC_green_kg_m2_jul_aug_mean"]
+        for irr_s in ("US-Ne1", "US-Ne2"):
+            irr_crop = yr_out["sites"][irr_s]["crop_badm"]["crop"]
+            irr_cwc = yr_out["sites"][irr_s]["regimes"]["blind_rainfed_forcing"]["CWC_green_kg_m2_jul_aug_mean"]
+            rec = {
+                "irrigated_site": irr_s, "irrigated_crop": irr_crop,
+                "rainfed_site": "US-Ne3", "rainfed_crop": ne3_crop,
+                "cwc_blind_ja_irrigated_kg_m2": irr_cwc,
+                "cwc_blind_ja_rainfed_kg_m2": ne3_cwc,
+                "pct_diff": float(100.0 * (irr_cwc - ne3_cwc) / ne3_cwc) if ne3_cwc > 0 else None,
+            }
+            key = f"{irr_s}_vs_US-Ne3"
+            if irr_crop == ne3_crop and irr_crop != "unknown":
+                yr_out["same_crop_cwc_contrasts"][key] = rec
+            else:
+                rec["reason"] = f"CONFOUNDED: {irr_crop} vs {ne3_crop}"
+                yr_out["confounded_contrasts_excluded"][key] = rec
+
         summary["years"][str(yr)] = yr_out
 
     pd.DataFrame(all_daily_rows).to_csv(args.out_dir / "mead_daily_blind_forcing.csv", index=False)
