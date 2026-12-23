@@ -296,3 +296,12 @@ All checks below ran in `/home/mahdi/micromamba/envs/geo/bin/python` (Python `3.
 - [ ] **3b) H2 full converged 5-fold `L-BFGS-B` (`--jobs 5`, ~30–60 min) — ready for owner run:** command recorded in `experiments/13_kalman_smoother/FINDING.md` (`outputs/h2_kfold_converged_20261223`).
 - [x] **4) Mead H4/H5 revised (`run_real_h4_mead.py` → `outputs/real_h4_mead_20261223/`, `43 s`, exit `0`):** **`Kc(linLAI) × ET0` (no WB) beats WB ET on RMSE in `6/6` site-years** (`ΔRMSE=-0.13..-0.83 mm d⁻¹` full; `-0.02..-1.33` Jul–Aug); baseline `r=0.798–0.859` proves WB `r=0.72–0.88` mainly reflects seasonal `ET0 × LAI` cycle. BADM confirms **`2020 US-Ne1` (maize) vs `US-Ne3` (soybean) (`+91.9%`) is CONFOUNDED and excluded**. Same-crop contrasts: `2017` maize `Ne1/Ne2 vs Ne3` `+16.1%/+32.5%`; `2020` soybean `Ne2 vs Ne3` `+41.3%`. `S` consistently labeled **the model's latent storage** (not soil moisture).
 - [ ] **Deferred until after #1–#4:** CUSUM detector, Khuzestan dense seasonal run, and uncertainty/conformal calibration.
+
+
+## Experiment 16 — SMAPVEX16 empirical leaf-water index discovery
+
+- [x] Created independent experiment module `experiments/16_smapvex16_leaf_water_index/` with protocol, CPU-first analysis, Microsoft Planetary Computer point-chip acquisition, regression tests and visual QA outputs.
+- [ ] Run against local F0 `smapvex16_pc_pb0212_leaves_spectra.csv`; inspect sample audit and figures before interpreting metrics.
+- [ ] If required, rerun point-chip acquisition from the cleaned SMAPVEX16 Leaves + FieldSites coordinate join (±2 days only).
+- [ ] Audit crop/date holdouts and paired field-cluster bootstrap; retain a new formula only if it beats every established index baseline under the preregistered gate.
+- [ ] Treat all SMAPVEX16 results as selection-exposed because Experiment 11 already used these same records; obtain a separate campaign before claiming independent validation.
