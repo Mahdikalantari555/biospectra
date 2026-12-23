@@ -67,7 +67,7 @@ Use the cleaned SMAPVEX16 Leaves table joined to FieldSites coordinates. Do not 
 
 ## Decision rule
 
-A new index is retained only if it improves grouped out-of-fold performance over the strongest established index baseline, its paired field-cluster bootstrap interval supports the improvement, its formula is compact (≤6 active terms), and it does not collapse for a major crop/date subset. If it does not pass, retain the simplest baseline and report a negative result. Do not select by in-sample fit.
+A new index is retained only if it improves grouped out-of-fold performance over every established index baseline, with paired field-cluster bootstrap intervals supporting the improvement, its formula is compact (≤6 active terms), and it does not collapse for a major crop/date subset. If it does not pass, retain the simplest baseline and report a negative result. Do not select by in-sample fit.
 
 ## Outputs
 
