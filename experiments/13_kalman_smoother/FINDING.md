@@ -200,3 +200,33 @@ Isolated total wall time: `5.134 s`; sequential total wall time: `29.335 s`. Not
   - **`H3 INCONCLUSIVE`:** `ΔRMSE(linInterp − smooth_looo)` 95% CI covers **`0`** (smoother is not claimed as an improvement).
   - Non-Canola subset is reported side by side as a sensitivity check; it cannot rescue a failed or inconclusive primary result.
 
+## Executed Results Against Pre-registered Rules (`2026-12-23`)
+
+### 1. H2 Converged 5-Fold CV (`GROUNDED EO`) — **`H2 REJECTED`**
+- **Command:** `micromamba run -n geo python experiments/13_kalman_smoother/run_real_h2_kfold.py --n-folds 5 --maxiter 200 --ftol 1e-9 --gtol 1e-6 --jobs 5 --n-boot 2000 --seed 42 --out-dir experiments/13_kalman_smoother/outputs/h2_kfold_converged_20261223`
+- **Exit status / runtime:** `0` / `6,862.14 s` (`1h54m29s`)
+- **Artifact:** `experiments/13_kalman_smoother/outputs/h2_kfold_converged_20261223/summary.json`
+- **Optimizer diagnostics:** `all_folds_converged = false` (`4/5` folds `status=0`; fold 3 `status=2 ABNORMAL`); folds `2, 3, 4` hit upper bound `cw_relaxation_days = 25.0`.
+- **Primary pre-registered metric** (Panel B, LOOO **interior**, `ALL` sites, `n=523`, `14` sites):
+  - `single_date` RMSE `0.5858` (`sp=0.886`) | `linear_interp_no_filter` RMSE **`0.6037`** (`sp=0.775`) | `smoothed_looo` RMSE **`0.7276`** (`sp=0.599`)
+  - **`ΔRMSE(linInterp − smooth_looo) = -0.1239 m² m⁻²`**, 95% CI **`[-0.2141, -0.0591]`** (`frac_delta_le_zero = 1.0`).
+  - **Pre-registered verdict:** CI upper bound `-0.0591 < 0` → **`H2 REJECTED`**.
+- **By subset:**
+  - `GRA` (`n_int=494`, `11` sites): `ΔRMSE(lin − smooth_looo) = -0.1308 [-0.2357, -0.0610]`.
+  - `CRO` (descriptive only, `n_int=29`, `3` sites): `ΔRMSE(lin − smooth_looo) = -0.0602 [-0.2203, +0.0598]`.
+  - *(Note: clamped `all_dates` `CRO` `n=43` shows `+0.4015 [+0.0073, +0.6527]`, which is an endpoint-clamping artifact on 3 descriptive sites and NOT the pre-registered primary metric.)*
+- **Panel A (denoising, `n=731`):** `single=0.5478` vs `smoothed=0.6050`, `ΔRMSE = -0.0571 [-0.1215, -0.0080]`.
+
+### 2. H3 Full (`SMAPVEX16`, 20 Multi-Date Manitoba Fields) — **Beats LinInterp, FAILS Equivalence**
+- **Command:** `micromamba run -n geo python experiments/13_kalman_smoother/run_real_h3_smapvex16.py --n-boot 2000 --seed 42 --out-dir experiments/13_kalman_smoother/outputs/h3_smapvex16_full_20261223`
+- **Exit status / runtime:** `0` / `80.92 s` (`20` fields, `46` field-date obs)
+- **Artifact:** `experiments/13_kalman_smoother/outputs/h3_smapvex16_full_20261223/summary.json`
+
+| Subset | `n_obs` (`fields`) | `single` RMSE (bias, `R²`, `sp`) | `linInterp` RMSE (bias, `R²`, `sp`) | `smooth_lodo` RMSE (bias, `R²`, `sp`) | `ΔRMSE(lin − smooth_lodo)` [95% CI] | TOST 90% CI (`±0.01 g cm⁻²`) |
+|---|---:|---|---|---|---|---|
+| **With Canola (primary)** | `46 (20)` | `0.0381 (-0.0058, 0.033, 0.849)` | `0.0395 (-0.0107, -0.040, 0.655)` | `0.0316 (-0.0018, 0.334, 0.727)` | **`+0.0079 [+0.0020, +0.0153]`** | **`FAIL`** (`[-0.0110, +0.0061]`) |
+| **Without Canola** | `27 (11)` | `0.0087 (-0.0013, 0.757, 0.627)` | `0.0161 (-0.0051, 0.173, 0.107)` | `0.0151 (+0.0104, 0.270, 0.572)` | `+0.0010 [-0.0086, +0.0103]` | **`FAIL`** (`[+0.0067, +0.0142]`) |
+
+- **Honest verdict:** On all 20 fields (with Canola), `smooth_lodo` beats `linear_interp_lodo` (`+0.0079 [+0.0020, +0.0153]`, script flag `H3_PASS_PENDING_EQUIVALENCE`), **but fails the `±0.01 g cm⁻²` TOST equivalence check** (90% CI `[-0.0110, +0.0061]`) and does **not** beat `single_date` (`+0.0065 [-0.0072, +0.0191]`). Without Canola (`11` fields), `smooth_lodo` is indistinguishable from `linear_interp_lodo` (`+0.0010 [-0.0086, +0.0103]`) and **significantly worse than `single_date`** (`-0.0064 [-0.0100, -0.0029]`).
+
+
