@@ -29,7 +29,8 @@ def find_col(df, names, required=True):
     return None
 
 def band_col(df,b):
-    return find_col(df,(b, f"B{int(b[1:]):02d}", f"R_{b}", f"{b}_reflectance", f"{b}_refl", f"reflectance_{b}"))
+    padded=f"B{int(b[1:]):02d}" if b[1:].isdigit() else b
+    return find_col(df,(b,padded,f"R_{b}",f"{b}_reflectance",f"{b}_refl",f"reflectance_{b}"))
 
 def load_data(path):
     raw=pd.read_csv(path); n0=len(raw)
@@ -73,6 +74,7 @@ def load_data(path):
     valid=np.isfinite(d[rc].to_numpy(float)).all(axis=1)
     valid &= ((d[rc]>=-.05)&(d[rc]<=1.2)).all(axis=1)
     d=d[valid].copy()
+    d=d[d.field_group.notna() & d.sample_date.notna()].copy()
     d["sample_id"]=d[sid].astype("string") if sid else d.field_group.astype(str)+"_"+d.sample_date.astype(str)
     if lat: d["latitude"]=pd.to_numeric(d[lat],errors="coerce")
     if lon: d["longitude"]=pd.to_numeric(d[lon],errors="coerce")
@@ -246,8 +248,9 @@ def run(args):
     d,audit=load_data(Path(args.input)); base,x=features(d)
     pred,folds,overall,terms,alphas=run_cv(d,base,x,args.seed,args.folds)
     held=holdouts(d,base,x)
-    b=overall[overall.model.str.startswith("Baseline:")].iloc[0].model
-    boot=cluster_bootstrap(d,pred,"DiscoveredIndex_Lasso",b,seed=args.seed)
+    baseline_names=overall.loc[overall.model.str.startswith("Baseline:"),"model"].tolist()
+    boot={name:cluster_bootstrap(d,pred,"DiscoveredIndex_Lasso",name,seed=args.seed)
+          for name in baseline_names}
     alpha=float(np.median(alphas)); final=fit_lasso(x,d.target_kg_m2.to_numpy(),alpha)
     scaler=final[1]; reg=final[-1]; eq=[]
     for name,c,m,s in zip(x.columns,reg.coef_,scaler.mean_,scaler.scale_):
@@ -257,15 +260,16 @@ def run(args):
       "n_terms":len(eq),"equation":"y = intercept + sum(coef * (feature - mean) / scale)",
       "evidence":"full-data exploratory fit; not independent validation","prior_exposure":EXPOSED}
     stable=int((terms.groupby("feature").size()>=max(2,math.ceil(len(alphas)*.6))).sum()) if len(terms) else 0
-    gate=bool(boot.get("status")=="computed" and boot["ci95"][1]<0 and len(eq)<=6 and stable>=1)
+    gate=bool(len(boot)>0 and all(v.get("status")=="computed" and v["ci95"][1]<0 for v in boot.values())
+              and len(eq)<=6 and stable>=1)
     candidate["promotion_gate_passed"]=gate; candidate["stable_terms_ge_60pct_folds"]=stable
     imgs=figures(d,base,pred,overall,folds,terms,out)
     audit.update({"status":"PASS" if len(d)>=20 and d.field_group.nunique()>=5 else "LIMITED_SAMPLE",
       "discovery_features":x.shape[1],"baseline_features":base.shape[1],"outer_group":"field_group",
       "outer_folds":min(args.folds,d.field_group.nunique()),"evidence_class":"selection_exposed_exploratory",
-      "bootstrap_vs_best_baseline":boot,"figures":imgs})
+      "bootstrap_vs_all_baselines":boot,"figures":imgs})
     summary={"status":"executed_selection_exposed_exploratory","n":len(d),"best_oof_model":str(overall.iloc[0].model),
-      "candidate_promotion_gate_passed":gate,"prior_exposure":EXPOSED}
+      "candidate_promotion_gate_passed":gate,"bootstrap_comparisons":len(boot),"prior_exposure":EXPOSED}
     (out/"data_audit.json").write_text(json.dumps(audit,indent=2,default=str))
     (out/"summary.json").write_text(json.dumps(summary,indent=2))
     (out/"candidate_formula.json").write_text(json.dumps(candidate,indent=2))
