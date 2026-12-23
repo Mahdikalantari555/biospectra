@@ -53,3 +53,7 @@ experiments/15_khuzestan_deploy/outputs/
 # Proposal v0.3 — F0 raw data and immutable run outputs
 experiments/10_data_feasibility/data/
 experiments/10_data_feasibility/outputs/
+
+# Experiment 16 SMAPVEX16 raw chips and reproducible run outputs
+experiments/16_smapvex16_leaf_water_index/data/
+experiments/16_smapvex16_leaf_water_index/outputs/
