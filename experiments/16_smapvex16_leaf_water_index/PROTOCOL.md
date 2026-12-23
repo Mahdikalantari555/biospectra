@@ -59,8 +59,8 @@ All scalers, feature screening, calibration and hyperparameter selection are fit
 ## Improvement gate
 
 A discovered index may replace the current BioSpectra index only when:
-- outer grouped CV improves RMSE and MAE versus the strongest established baseline;
-- paired field-cluster bootstrap 95% CI for RMSE difference (candidate minus baseline) is below zero;
+- outer grouped CV improves RMSE and MAE versus every established index baseline;
+- paired field-cluster bootstrap 95% CI for RMSE difference (candidate minus each baseline) is below zero;
 - formula has ≤6 active terms and is stable across outer folds;
 - performance is not driven solely by one crop or date;
 - no severe failure is hidden by the aggregate score.
