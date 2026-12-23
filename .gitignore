@@ -63,3 +63,7 @@ data/ecofi_cirad/
 data/zenodo_24381238/
 data/*.zip
 data/catboostsugarcane_yield_prediction_regularized.csv
+
+# Experiment 16 SMAPVEX16 raw chips and reproducible run outputs
+experiments/16_smapvex16_leaf_water_index/data/
+experiments/16_smapvex16_leaf_water_index/outputs/
