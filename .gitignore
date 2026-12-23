@@ -53,3 +53,13 @@ experiments/15_khuzestan_deploy/outputs/
 # Proposal v0.3 — F0 raw data and immutable run outputs
 experiments/10_data_feasibility/data/
 experiments/10_data_feasibility/outputs/
+
+# External research datasets staged locally in data/ (unprocessed; see data/README.md)
+data/Ameriflux/
+data/CROPSPECK/
+data/SUGARCANE-SP-23-25/
+data/githuball/
+data/ecofi_cirad/
+data/zenodo_24381238/
+data/*.zip
+data/catboostsugarcane_yield_prediction_regularized.csv
