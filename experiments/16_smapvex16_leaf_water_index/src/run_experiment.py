@@ -94,7 +94,7 @@ def ratio(a,b):
 
 def features(d):
     b={k:d[f"R_{k}"].to_numpy(float) for k in BANDS}; nd=lambda x,y:ratio(x-y,x+y)
-    base=pd.DataFrame({
+    indices=pd.DataFrame({
       "NDMI_B8A_B11":nd(b["B8A"],b["B11"]),"NDMI_B8_B11":nd(b["B8"],b["B11"]),
       "NDWI_B8A_B12":nd(b["B8A"],b["B12"]),"MSI_B11_B8A":ratio(b["B11"],b["B8A"]),
       "GVMI_B8A_B11":ratio((b["B8A"]+.1)-(b["B11"]+.02),(b["B8A"]+.1)+(b["B11"]+.02)),
@@ -103,7 +103,7 @@ def features(d):
       "NDRE_B8A_B5":nd(b["B8A"],b["B5"]),"NDRE_B8A_B6":nd(b["B8A"],b["B6"]),
       "NDRE_B8A_B7":nd(b["B8A"],b["B7"])},index=d.index)
     raw=pd.DataFrame({f"R_{k}":v for k,v in b.items()},index=d.index)
-    base=pd.concat([base,raw],axis=1)
+    base=pd.concat([indices,raw],axis=1)
     selected=["R_B5","R_B6","R_B7","R_B8A","R_B11","R_B12","NDMI_B8A_B11","NDWI_B8A_B12","MSI_B11_B8A","NDRE_B8A_B5","NDVI_B8A_B4"]
     f={c:base[c].to_numpy() for c in base}
     for x in selected: f[f"sq({x})"]=base[x].to_numpy()**2
@@ -114,7 +114,7 @@ def features(d):
     discover=pd.DataFrame(f,index=d.index).replace([np.inf,-np.inf],np.nan)
     discover=discover.loc[:,discover.notna().all(axis=0)]
     discover=discover.loc[:,discover.std(axis=0)>1e-10]
-    return base,discover
+    return indices,discover
 
 def score(y,p):
     rho=spearmanr(y,p).statistic if len(y)>2 and np.std(y)>EPS and np.std(p)>EPS else np.nan
