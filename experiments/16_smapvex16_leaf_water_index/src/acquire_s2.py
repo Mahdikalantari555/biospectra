@@ -38,6 +38,18 @@ def main():
     df[a.lon_col]=pd.to_numeric(df[a.lon_col],errors="coerce")
     df[a.target_col]=pd.to_numeric(df[a.target_col],errors="coerce")
     df=df.dropna(subset=required).copy()
+    # Apply the same campaign-level exclusions as the analysis stage before querying STAC.
+    plant_col=next((x for x in ("PLANT_TYPE","plant_type","plant_typ") if x in df.columns),None)
+    if plant_col:
+        df=df[df[plant_col].astype(str).str.strip().str.lower().isin(["leaves","leaf"])].copy()
+    bad_ids={"105r-4","202r-3","202r-4"}
+    df=df[~df[a.id_col].astype(str).str.strip().isin(bad_ids)].copy()
+    crop_col=next((x for x in ("CROP","crop","crop_type","species") if x in df.columns),None)
+    bbch_col=next((x for x in ("BBCH","bbch","growth_stage") if x in df.columns),None)
+    if crop_col and bbch_col:
+        crop_mask=df[crop_col].astype(str).str.contains("canola",case=False,na=False)
+        bbch=pd.to_numeric(df[bbch_col],errors="coerce")
+        df=df[~(crop_mask & bbch.between(60,69))].copy()
     a.out.mkdir(parents=True,exist_ok=True); chips=a.out/"chips"; chips.mkdir(exist_ok=True)
     client=Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
     rows=[]; manifest={"catalog":"Microsoft Planetary Computer STAC","collection":"sentinel-2-l2a",
