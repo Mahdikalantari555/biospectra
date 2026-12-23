@@ -75,4 +75,4 @@ A new index is retained only if it improves grouped out-of-fold performance over
 
 ## Current status
 
-Code and protocol are added in this PR. No new run has been executed because the raw F0 data are stored locally and are gitignored; this repository cannot read the user's local data. Run the command above on the workstation to generate the empirical finding.
+Executed 2026-12-23 against the local F0 spectra (`n=57`, `50` fields, `7` dates; `7/7` tests passing). Best grouped-OOF model is the `GVMI_B8A_B11` baseline (RMSE `0.2438 kg m⁻²`, R² `0.5705`); the sparse-Lasso candidate failed the promotion gate, so no new index was promoted. Outputs are in the gitignored `outputs/smapvex16_v1/` directory; see `FINDING.md` for details and limitations.

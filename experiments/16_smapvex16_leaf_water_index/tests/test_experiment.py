@@ -15,7 +15,7 @@ def sample_frame(n=30):
       "sample_id":[f"s{i}" for i in range(n)],
       "field_id":[f"field{i//3}" for i in range(n)],
       "sample_date":[f"2016-06-{13+i%8:02d}" for i in range(n)],
-      "crop":["Soybean","Canola","Corn"][np.arange(n)%3],
+      "crop":np.asarray(["Soybean","Canola","Corn"])[np.arange(n)%3],
       "PLANT_TYPE":["Leaves"]*n,
       "BBCH":[50]*n,
       "PLANT_WATER_CONTENT_AREA":rng.uniform(.02,.8,n),

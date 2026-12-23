@@ -300,8 +300,8 @@ All checks below ran in `/home/mahdi/micromamba/envs/geo/bin/python` (Python `3.
 
 ## Experiment 16 — SMAPVEX16 empirical leaf-water index discovery
 
-- [x] Created independent experiment module `experiments/16_smapvex16_leaf_water_index/` with protocol, CPU-first analysis, Microsoft Planetary Computer point-chip acquisition, regression tests and visual QA outputs.
-- [ ] Run against local F0 `smapvex16_pc_pb0212_leaves_spectra.csv`; inspect sample audit and figures before interpreting metrics.
-- [ ] If required, rerun point-chip acquisition from the cleaned SMAPVEX16 Leaves + FieldSites coordinate join (±2 days only).
-- [ ] Audit crop/date holdouts and paired field-cluster bootstrap; retain a new formula only if it beats every established index baseline under the preregistered gate.
-- [ ] Treat all SMAPVEX16 results as selection-exposed because Experiment 11 already used these same records; obtain a separate campaign before claiming independent validation.
+- [x] Created independent experiment module `experiments/16_smapvex16_leaf_water_index/` with protocol, CPU-first analysis, Microsoft Planetary Computer point-chip acquisition, regression tests and visual QA outputs; merged PR #11 on 2026-12-23.
+- [x] **Executed 2026-12-23** (`~/micromamba/envs/geo/bin/python experiments/16_smapvex16_leaf_water_index/src/run_experiment.py --input experiments/10_data_feasibility/data/f0_20261222/smapvex16_pc_pb0212_leaves_spectra.csv --out experiments/16_smapvex16_leaf_water_index/outputs/smapvex16_v1`, `28.1 s`, exit `0`, seed `42`, 5 field-grouped folds): `n=57` clean leaf rows, `50` fields, `7` dates, `7/7` regression tests passed after fixing numpy 2.x test fixture, `ground_date` alias, and matplotlib 3.11 `boxplot(tick_labels=...)`.
+- [x] **Result reviewed:** best grouped OOF model is `Baseline:GVMI_B8A_B11` (RMSE `0.2438 kg m⁻²`, R² `0.5705`, Spearman `0.8394`); sparse-Lasso candidate (`NDWI_B8A_B12`, `NDRE_B8A_B7`, `sq(NDWI_B8A_B12)`, `R_B2`, 4 terms) ranked 8/17 (RMSE `0.2589`, R² `0.5156`) and **FAILED the pre-registered promotion gate** (bootstrap CI vs `8/11` baselines includes zero; canola holdout R² `-1.34`). Retain existing baseline; no new index promoted. Artifacts in gitignored `outputs/smapvex16_v1/`; see `experiments/16_smapvex16_leaf_water_index/FINDING.md`.
+- [ ] Independent validation still requires a separate untouched campaign: SMAPVEX16 results are selection-exposed because Experiment 11 used the same records.
+- [ ] Optional follow-up: inspect visual QA figures; multi-seed / repeated grouped CV and crop-stratified calibration if a larger dataset arrives.

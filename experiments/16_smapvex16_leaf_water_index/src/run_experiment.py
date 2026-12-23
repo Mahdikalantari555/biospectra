@@ -34,7 +34,7 @@ def band_col(df,b):
 
 def load_data(path):
     raw=pd.read_csv(path); n0=len(raw)
-    target=find_col(raw,TARGETS); date=find_col(raw,("sample_date","measurement_date","date","date_utc","acquisition_date"))
+    target=find_col(raw,TARGETS); date=find_col(raw,("sample_date","ground_date","measurement_date","date","date_utc","acquisition_date"))
     group=find_col(raw,("field_id","field","site","site_id","plot_id","sample_site"),False)
     crop=find_col(raw,("crop","crop_type","plant_species","species","crop_name"),False)
     sid=find_col(raw,("sample_id","site_date_id","site","site_id"),False)
@@ -214,10 +214,10 @@ def figures(d,base,pred,overall,folds,terms,out):
     fd=out/"figures"; fd.mkdir(parents=True,exist_ok=True); made=[]
     def save(name): plt.tight_layout(); plt.savefig(fd/name,dpi=160); plt.close(); made.append(name)
     crops=list(d.crop_group.value_counts().index)
-    plt.figure(figsize=(9,5)); plt.boxplot([d.loc[d.crop_group==c,"target_kg_m2"] for c in crops],labels=crops)
+    plt.figure(figsize=(9,5)); plt.boxplot([d.loc[d.crop_group==c,"target_kg_m2"] for c in crops],tick_labels=crops)
     plt.ylabel("Leaf PWC_AREA (kg m-2)"); plt.title("Target by crop"); plt.xticks(rotation=20); save("01_target_by_crop.png")
     dates=sorted(d.sample_date.unique())
-    plt.figure(figsize=(10,5)); plt.boxplot([d.loc[d.sample_date==z,"target_kg_m2"] for z in dates],labels=dates)
+    plt.figure(figsize=(10,5)); plt.boxplot([d.loc[d.sample_date==z,"target_kg_m2"] for z in dates],tick_labels=dates)
     plt.ylabel("Leaf PWC_AREA (kg m-2)"); plt.title("Target by sample date"); plt.xticks(rotation=45); save("02_target_by_date.png")
     fig,axs=plt.subplots(3,4,figsize=(15,10)); axs=axs.ravel()
     for ax,name in zip(axs,base):
@@ -234,7 +234,7 @@ def figures(d,base,pred,overall,folds,terms,out):
     plt.figure(figsize=(8,5)); plt.scatter(q.predicted,q.predicted-q.observed,s=25); plt.axhline(0,color="black",ls="--")
     plt.xlabel("Predicted"); plt.ylabel("Residual"); plt.title("Candidate residuals"); save("06_candidate_residuals.png")
     top=z.head(8).model.tolist(); vals=[folds.loc[folds.model==m,"rmse"].to_numpy() for m in top]
-    plt.figure(figsize=(10,5)); plt.boxplot(vals,labels=top); plt.ylabel("Fold RMSE"); plt.xticks(rotation=25); plt.title("Fold stability"); save("07_fold_stability.png")
+    plt.figure(figsize=(10,5)); plt.boxplot(vals,tick_labels=top); plt.ylabel("Fold RMSE"); plt.xticks(rotation=25); plt.title("Fold stability"); save("07_fold_stability.png")
     if len(terms):
         fr=terms.groupby("feature").size().sort_values().tail(15)
         plt.figure(figsize=(9,6)); plt.barh(fr.index,fr.values); plt.xlabel("Outer folds selected"); plt.title("Term-selection stability"); save("08_feature_stability.png")
