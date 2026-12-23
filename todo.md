@@ -149,13 +149,13 @@
 
 **Execution-state rule:** Experiments 07–09 are implemented; synthetic CI smoke/integration checks are executed; full scientific experiments, local workstation runs and real satellite transfer remain pending. See each experiment's `FINDING.md` and README for exact commands and limitations.
 
-## Literature — 2026-12-20 (four new papers)
+## Literature — 2026-12-20 (five new papers; addendum 2026-12-23)
 
-- [x] Full-text read and synthesis of Zérah et al. 2024 (PROSAIL-VAE), Ma et al. 2025 (S2/L8/MODIS CWC), Chrysostomou et al. 2026 (SRVI/SRWI) and Rodenbäck et al. 2027 (feature-relevance + symbolic regression for index formulas). Docs: `docs/literature/full_text_read_2026-12-20.md` (incl. §7 addendum), `docs/literature/papers/` (verbatim copies incl. the Rodenbäck note and updated synthesis), catalog restricted-access row, research synthesis updated.
+- [x] Full-text read and synthesis of Zérah et al. 2024 (PROSAIL-VAE), Ma et al. 2025 (S2/L8/MODIS CWC), Chrysostomou et al. 2026 (SRVI/SRWI), Rodenbäck et al. 2027 (feature-relevance + symbolic regression for index formulas) and Chen et al. 2012 (canopy reflectance vs leaf water potential in potted sugarcane; physiological background only). Docs: `docs/literature/full_text_read_2026-12-20.md` (incl. §7 and §8 addenda), `docs/literature/papers/` (verbatim copies incl. the Rodenbäck and Chen notes and updated synthesis), catalog row (restricted access for Rodenbäck; open access for Chen), research synthesis updated.
 - [ ] Candidate (not decision): scoped synthetic baseline comparison of Ma St-5, a 12-network median, and/or SRVI/SRWI against the frozen candidate; locked test untouched; pre-register metrics and exclusions.
 - [ ] Candidate (not decision): staged relevance-then-SR workflow (predictability → SHAP relevance → reduced bands → PySR → complexity-aware candidate selection) vs direct SR baselines, with spatial/temporal/scene splits and a locked test; justify the reduced-band variant on interpretability, not assumed cost savings (Rodenbäck found no consistent complexity/runtime advantage).
 - [ ] Candidate (not decision): probabilistic/uncertainty extension (PICP/MPIW or ensemble diagnostic) as a separate openspec change; no VAE port without a resource/smoke assessment.
-- [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column; Rodenbäck's Table 3 extraction (two-column layout garbled) and region/pixel counts.
+- [ ] Verify before citation: Ma's stated 14 strategies vs the St-1…St-11 + St-13 table; Chrysostomou's 11-vs-10 regions/144 images and TOST column; Rodenbäck's Table 3 extraction (two-column layout garbled) and region/pixel counts; Chen's 28-container/7-plot/4-treatment mapping, n=32/n=20 provenance and calibration-vs-prediction r discrepancy (0.718/0.754 vs 0.927).
 
 
 ## Temporal CWC proposal v0.3 — experiments 11–15

@@ -222,10 +222,11 @@ The initial deliverable should be a validated forward model and a careful synthe
 
 ---
 
-## 8. Additions from full-text reads (2026-12-20)
+## 8. Additions from full-text reads (2026-12-20; addendum 2026-12-23)
 
-Three new papers were read in full and documented in
-`full_text_read_2026-12-20.md`:
+Four new papers were read in full and documented in
+`full_text_read_2026-12-20.md`; an addendum (2026-12-23) records a fifth
+(Chen et al. 2012), water-physiology background only:
 
 - **Zérah et al. (2024), RSEE 312:114309 — PROSAIL-VAE.** A differentiable
   PROSAIL decoder inside a VAE trained on unlabeled Sentinel-2 patches; best
@@ -262,15 +263,27 @@ Three new papers were read in full and documented in
   small label-dependent datasets; Table 3 extraction is partially garbled.
   Relevant to Experiment 06 as a staged-workflow and recoverability-diagnostic
   reference, with spatial/temporal/scene splits required for any local adoption.
+- **Chen et al. (2012), Physics Procedia 25:595–600 — canopy reflectance vs
+  leaf water potential (sugarcane).** Pot trial (Guangzhou, 2009; cultivar
+  T22; 28 containers, 4 irrigation levels; FieldSpec 3 canopy spectra
+  350–2500 nm; PSYPRO leaf water potential); five linear regressions of leaf
+  water potential on RRVI/RNDVI from {460,560} × {860,960,1200} nm; calibration
+  n=32, prediction n=20, prediction r 0.772–0.927 (best 460+1200 and 560+960,
+  r=0.927). Background only: no CWC/EWT, no PROSAIL, no Sentinel-2 (960 and
+  1200 nm bands do not exist on S2), single season/cultivar/site; design and
+  sample provenance unclear, prediction r > calibration r and Conclusion 2's
+  r=0.754 vs the abstract's 0.927. Not evidence for any index, CWC value or
+  stress claim.
 
 **Bottom line for BioSpectra.** Ma is the closest methodological benchmark for
 CWC definitions/bands/validation; Zérah is a conceptual reference for
 probabilistic physics-guided inversion and uncertainty; Chrysostomou supplies
 compact index baselines and a symbolic-regression workflow; Rodenbäck adds a
 relevance pre-filter + symbolic-regression staged workflow and a
-predictability/diagnostic framing. None validates sugarcane/Khuzestan CWC or
-stress, and no experiment, frozen candidate or locked test was changed. Any
-adoption (St-5, ensemble median, PICP/MPIW diagnostics, SRVI/SRWI baselines,
-relevance-then-SR workflow) must be a separate scoped change with pre-registered
-metrics, a CPU smoke test and no locked-test tuning. See
-`full_text_read_2026-12-20.md` §5 for candidate actions.
+predictability/diagnostic framing; Chen supplies only sugarcane
+leaf-water-potential physiology background (not a retrieval). None validates
+sugarcane/Khuzestan CWC or stress, and no experiment, frozen candidate or
+locked test was changed. Any adoption (St-5, ensemble median, PICP/MPIW
+diagnostics, SRVI/SRWI baselines, relevance-then-SR workflow) must be a
+separate scoped change with pre-registered metrics, a CPU smoke test and no
+locked-test tuning. See `full_text_read_2026-12-20.md` §5 for candidate actions.

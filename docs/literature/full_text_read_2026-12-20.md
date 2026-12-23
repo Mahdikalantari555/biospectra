@@ -1,12 +1,16 @@
-# Full-text read — three new papers (2026-12-20)
+# Full-text read — five new papers (2026-12-20; addendum 2026-12-23)
 
-**Purpose.** Record a complete read of three papers newly added to the
+**Purpose.** Record a complete read of five papers newly added to the
 library and their implications for BioSpectra's water-retrieval work:
 Zérah et al. (2024) on physics-constrained probabilistic PROSAIL inversion;
 Ma et al. (2025) on a unified Sentinel-2/Landsat-8/MODIS canopy water content
-(CWC) retrieval; and Chrysostomou et al. (2026) on symbolic-regression
-vegetation/water indices (SRVI/SRWI). This is a literature result, not an
-experiment result: no BioSpectra code was changed and no experiment was run.
+(CWC) retrieval; Chrysostomou et al. (2026) on symbolic-regression
+vegetation/water indices (SRVI/SRWI); Rodenbäck et al. (2027) on feature
+relevance + symbolic regression for interpretable satellite index formulas
+(§7 addendum); and Chen et al. (2012) on sugarcane canopy reflectance and leaf
+water potential (§8 addendum; pot-trial physiological background only). This is
+a literature result, not an experiment result: no BioSpectra code was changed
+and no experiment was run.
 
 **Sources.**
 
@@ -14,9 +18,11 @@ experiment result: no BioSpectra code was changed and no experiment was run.
   - `2024 Zérah - Physics-Constrained-DL-Biophysical-Parameter-Retrieval-PROSAIL-Inversion-Sentinel-2.pdf/.txt`
   - `2025 Ma - Satellite-Canopy-Water-Content-S2-Landsat8-MODIS.pdf/.txt`
   - `2026 Chrysostomou et al. - Symbolic-Regression-Vegetation-Water-Indices-SRVI-SRWI.pdf/.txt`
+  - `2027 Rodenbäck et al. - Interpretable-Satellite-Index-Formulas-Feature-Relevance-Symbolic-Regression.pdf/.txt`
+  - `2012 Chen et al. - Canopy-Spectral-Reflectance-Feature-Leaf-Water-Potential-Sugarcane-Inversion.pdf/.txt`
 - Related literature: `docs/literature/research_synthesis.md`,
   `docs/literature/full_text_catalog.md`.
-- The three per-paper notes and the cross-paper synthesis written for
+- The per-paper notes and the cross-paper synthesis written for
   `thesis_research` are copied verbatim under `docs/literature/papers/`.
 
 **Evidence standard.** L0 literature, with L1/L2-relative results only where the
@@ -284,15 +290,15 @@ Wilcoxon, Cohen's d, TOST (±0.2).
 
 ## 4. Cross-paper summary
 
-| | Zérah 2024 | Ma 2025 | Chrysostomou 2026 | Rodenbäck 2027 |
-|---|---|---|---|---|
-| Target | All 11 PROSAIL inputs | CWC (g cm⁻²) | Thematic vegetation/water classes | Index formulas from continuous pixel targets (NDVI; water-plant index; vegetation removal; UAV fractional cover) |
-| Forward model | Differentiable PROSAIL | PROSAIL simulations | None (spectral indices) | None (supervised relevance/SR; NDVI and APA index targets) |
-| Training | Unlabeled S2 patches (23,984 train patches) | 80,460 PROSAIL simulations | WorldCover-labeled Limassol pixels | Labeled pixels: 444 NDVI, 10,296 aquatic-plant, 976 harvester, 535 UAV |
-| Method | Self-supervised VAE + physics decoder; MPSR/SNAP comparators | Supervised NN ensemble (12 nets, median) | Symbolic regression (PySR) | RF/NN + SHAP relevance → reduced bands → PySR; RF/NN/SR comparators |
-| Validation | In-situ LAI/CCC, 4 campaigns/3 sites; vs SNAP | 5 ground campaigns; 301 LANDVAL sites; 5 VOD products | 11 named regions, 144 images, WorldCover labels; JM | Random pixel 64/16/20 splits; four datasets; no spatial/temporal validation |
-| Headline | LAI RMSE 1.16 vs 1.24; CCC 42.33 vs 88.08; mixed site wins | R 0.81, RMSE 0.046 g cm⁻²; site R 0.59–0.88 | SRVI 1.15 vs 0.98–1.13; SRWI 1.53 vs 0.78–1.48 | NDVI exact (1.000); aquatic-plant 0.992; harvester 0.160; UAV SR 0.468 |
-| Main weakness | Ill-posedness/weak identification; model selection on test; Europe | Green-leaf/turbid-medium limits; saturation; no stage-2/3; mixed V0 gains | Thematic labels only; no quantitative retrieval; reporting inconsistencies | Random pixel splits leak spatial/temporal correlation; small label-dependent data; no complexity/runtime gain from band selection |
+| | Zérah 2024 | Ma 2025 | Chrysostomou 2026 | Rodenbäck 2027 | Chen 2012 |
+|---|---|---|---|---|---|
+| Target | All 11 PROSAIL inputs | CWC (g cm⁻²) | Thematic vegetation/water classes | Index formulas from continuous pixel targets (NDVI; water-plant index; vegetation removal; UAV fractional cover) | Leaf water potential (MPa), physiological water status |
+| Forward model | Differentiable PROSAIL | PROSAIL simulations | None (spectral indices) | None (supervised relevance/SR; NDVI and APA index targets) | None (empirical linear regressions) |
+| Training | Unlabeled S2 patches (23,984 train patches) | 80,460 PROSAIL simulations | WorldCover-labeled Limassol pixels | Labeled pixels: 444 NDVI, 10,296 aquatic-plant, 976 harvester, 535 UAV | Pot trial: 28 containers, 4 irrigation levels, FieldSpec 3 350–2500 nm canopy spectra; PSYPRO LWP; calibration n=32, prediction n=20 |
+| Method | Self-supervised VAE + physics decoder; MPSR/SNAP comparators | Supervised NN ensemble (12 nets, median) | Symbolic regression (PySR) | RF/NN + SHAP relevance → reduced bands → PySR; RF/NN/SR comparators | RVI/NDVI ratio from visible+IR band pairs → linear regression; r and F only |
+| Validation | In-situ LAI/CCC, 4 campaigns/3 sites; vs SNAP | 5 ground campaigns; 301 LANDVAL sites; 5 VOD products | 11 named regions, 144 images, WorldCover labels; JM | Random pixel 64/16/20 splits; four datasets; no spatial/temporal validation | Calibration n=32 / prediction n=20 in the same pot experiment; no spatial/temporal split; no satellite data |
+| Headline | LAI RMSE 1.16 vs 1.24; CCC 42.33 vs 88.08; mixed site wins | R 0.81, RMSE 0.046 g cm⁻²; site R 0.59–0.88 | SRVI 1.15 vs 0.98–1.13; SRWI 1.53 vs 0.78–1.48 | NDVI exact (1.000); aquatic-plant 0.992; harvester 0.160; UAV SR 0.468 | Prediction r 0.772–0.927 (mean 0.847); best 460+1200 and 560+960 nm, r=0.927 |
+| Main weakness | Ill-posedness/weak identification; model selection on test; Europe | Green-leaf/turbid-medium limits; saturation; no stage-2/3; mixed V0 gains | Thematic labels only; no quantitative retrieval; reporting inconsistencies | Random pixel splits leak spatial/temporal correlation; small label-dependent data; no complexity/runtime gain from band selection | Small pot study; design/sample provenance unclear; prediction r > calibration r; 960/1200 nm not S2 bands; no CWC/EWT retrieval |
 
 ## 5. Candidate next actions (not decisions)
 
@@ -308,8 +314,10 @@ Wilcoxon, Cohen's d, TOST (±0.2).
    recommended path remains deterministic LUT/constrained inversion first.
 4. **Verification before citation.** Check Ma's stated 14 strategies vs the
    St-1…St-11 + St-13 table, Chrysostomou's 11-vs-10 regions / 144 images and
-   TOST column, and Rodenbäck's Table 3 extraction (two-column layout garbled)
-   against the published PDFs before using exact numbers in a thesis or method
+   TOST column, Rodenbäck's Table 3 extraction (two-column layout garbled), and
+   Chen's 28-container/7-plot/4-treatment mapping, n=32/n=20 sample provenance
+   and calibration-vs-prediction r discrepancy (0.718/0.754 vs 0.927) against
+   the published PDFs before using exact numbers in a thesis or method
    document.
 5. **Staged relevance-then-SR workflow (candidate, not decision).** Use
    Rodenbäck's sequence (predictability check → SHAP/model-based band relevance
@@ -320,6 +328,12 @@ Wilcoxon, Cohen's d, TOST (±0.2).
    do not assume the reduced-band variant is cheaper or simpler, since the paper
    found no consistent complexity/runtime advantage. Record the label proxies
    and the target-definition limitations explicitly.
+6. **Chen et al. (2012) — background only.** No experiment action follows: it
+   is a small pot-trial canopy-reflectance / leaf-water-potential correlation
+   study, not a CWC/EWT retrieval, does not use Sentinel-2 or PROSAIL, and its
+   960/1200 nm band pairs are unavailable on S2. Use only as sugarcane
+   water-physiology context; do not add its regressions as baselines or
+   headline accuracy claims.
 
 ## 6. Status
 
@@ -327,7 +341,8 @@ Literature review only. No BioSpectra code, experiment configuration, frozen
 candidate or locked test was modified. No decision was promoted; all items above
 are candidates for future scoped work. No field, crop-specific or geographic
 accuracy is claimed. A §7 addendum records a fourth paper (Rodenbäck et al.
-2027), read on 2026-12-20; it does not change this status.
+2027), read on 2026-12-20, and a §8 addendum records a fifth paper (Chen et al.
+2012), read on 2026-12-23; neither changes this status.
 
 ---
 
@@ -444,3 +459,83 @@ claim. Five runs per experiment are insufficient for general effects.
   reduced-band variant on interpretability, not assumed cost savings.
 - Verify before citation: the Table 3 extraction (two-column layout garbled) and
   the region/pixel counts in the extracted text.
+
+---
+
+## 8. Addendum (2026-12-23): Chen, Wang, Li, Zhang & Zhong (2012)
+
+Chen, H., Wang, P., Li, J., Zhang, J., & Zhong, L. (2012). Canopy spectral
+reflectance feature and leaf water potential of sugarcane inversion.
+*Physics Procedia*, 25, 595–600. DOI: 10.1016/j.phpro.2012.03.131. Open access
+(CC BY-NC-ND per article footer); 6-page conference proceedings paper. Full-text
+read 2026-12-23 from the locally supplied PDF. Per-paper note:
+`docs/literature/papers/2012 Chen et al. - Canopy Spectral Reflectance Feature
+and Leaf Water Potential of Sugarcane Inversion.md`.
+
+**Method in brief.** Pot experiment at South China Agricultural University,
+Guangzhou (30 March–15 August 2009): sugarcane cultivar “new sugarcane 22
+(T22)” in 28 opaque gray containers (0.60 × 0.60 × 0.4 m) in 7 plots, four
+irrigation treatments — CK (70–80%), L (60–70%), M (50–60%), S (40–50%) of
+field water-holding capacity, each repeated four times — at tillering and
+elongation. Canopy hyperspectral reflectance (350–2500 nm, ASD FieldSpec 3 with
+Pro Lamp, 11:00–14:00, ≈22.5 cm spot) and leaf water potential (PSYPRO,
+8:00–18:00, top first unfolded leaf; ~14:00 value used). Visible (460 or
+560 nm) and infrared (860, 960 or 1200 nm) reflectances were combined into RVI
+and NDVI; the ratio RVI/NDVI (`RRVI/RNDVI`) was regressed linearly on leaf
+water potential for five band pairs; calibration n = 32, prediction n = 20.
+
+**Key results (Table I; X = RRVI/RNDVI).**
+
+| Band pair (nm) | Equation | Calibration r (n=32) | Prediction r (n=20) | F |
+|---|---|---|---|---|
+| 460, 860 | Y = −0.125X − 0.455 | 0.692 | 0.772 | 13.8 |
+| 460, 960 | Y = −0.247X + 0.135 | 0.683 | 0.723 | 13.1 |
+| 460, 1200 | Y = −0.141X − 0.084 | 0.718 | 0.927 | 15.9 |
+| 560, 960 | Y = −0.186X + 0.204 | 0.754 | 0.927 | 19.8 |
+| 560, 1200 | Y = −0.823X + 3.732 | 0.744 | 0.887 | 18.6 |
+
+- Leaf water potential showed a diurnal cycle (max ~8:00, min ~14:00 at
+  tillering and 14:00–16:00 at elongation) and decreased with soil water:
+  CK > L > M > S; canopy reflectance across most bands increased with drought:
+  CK < L < M < S.
+- All five models were reported significant at α = 0.01; prediction r was
+  0.772–0.927 (mean 0.847). Abstract and Conclusion 3 name 460+1200 and 560+960
+  nm as optimal (prediction r = 0.927); Conclusion 2 separately names 560+960
+  nm as optimal with r = 0.754 (the calibration value).
+
+**Limits / warnings.** Small single-season pot trial (single cultivar T22,
+one site, 2009); 28 containers vs 7 plots vs 4 treatments × 4 replicates
+(16 units) cannot be reconciled from the text; n=32/n=20 sample provenance and
+independence are not described; prediction r exceeds calibration r for the two
+“optimal” models and Conclusion 2's r = 0.754 conflicts with the abstract's
+r = 0.927; F degrees of freedom unexplained; only r reported (no RMSE/MAE/bias,
+CI or multiple-comparison adjustment); ~14:00 leaf water potential chosen post
+hoc and measured on a top leaf while spectra cover the canopy across 11:00–14:00;
+potted plants under a lamp in a shelter, not field conditions (authors call for
+field studies); bands are proximal hyperspectral, not Sentinel-2 — 960 and
+1200 nm do not exist on S2 (closest B8/B8A ≈ 842/865 nm, B11 ≈ 1610 nm), no SRF
+convolution, satellite data, atmospheric correction or cross-sensor transfer;
+the exact RVI/NDVI definitions and band ordering are not stated explicitly.
+Diurnal figures are image-only and unreadable from the extracted text.
+
+**Relevance to BioSpectra Experiments 01–09.**
+- **Background only.** Sugarcane-specific water-physiology context: water
+  deficit alters canopy reflectance and reflectance orders with irrigation
+  treatment (CK < L < M < S). It is not a CWC/EWT/LAI retrieval, does not use
+  Sentinel-2 or PROSAIL, and its 960/1200 nm band pairs are unavailable on S2.
+- **Experiment 06 (water-index discovery).** No candidate action: the RVI/NDVI
+  ratio is an empirical pot-trial form, not a validated index, and cannot be
+  transferred to S2 bands without new work and field validation. Do not add its
+  regressions as baselines.
+- **Other BioSpectra experiments.** No direct bearing; physiological background
+  only for leaf water potential vs canopy water content. It is not evidence for
+  stress/anomaly detection, CWC values or any Khuzestan sugarcane claim, and
+  provides no L3 field validation.
+
+**Uptake / next candidate actions (not decisions).**
+- No experiment candidate follows from this paper. Keep as background for
+  sugarcane leaf-water-potential physiology and the distinction between leaf
+  water potential and canopy water content.
+- Verify before citation: the 28-container/7-plot/4-treatment mapping, n=32/n=20
+  provenance, calibration-vs-prediction r discrepancy, F degrees of freedom and
+  exact RVI/NDVI formula; do not promote r = 0.927 to a headline accuracy claim.

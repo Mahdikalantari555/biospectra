@@ -1,14 +1,18 @@
-# Synthesis — four new papers (2026-12-20)
+# Synthesis — five new papers (2026-12-20; addendum 2026-12-23)
 
-**Scope.** Full-text read of four papers newly added to the research library:
+**Scope.** Full-text read of five papers newly added to the research library:
 (1) Zérah et al. 2024 on physics-constrained probabilistic PROSAIL inversion;
 (2) Ma et al. 2025 on a unified Sentinel-2/Landsat-8/MODIS canopy water content
 (CWC) retrieval; (3) Chrysostomou et al. 2026 on symbolic-regression
-vegetation/water indices (SRVI/SRWI); and (4) Rodenbäck et al. 2027 on
+vegetation/water indices (SRVI/SRWI); (4) Rodenbäck et al. 2027 on
 feature-relevance + symbolic regression for interpretable satellite index
-formulas. They are directly relevant to the biospectra water-retrieval line and
-useful background for CropStress's water-stress framing, but none is a Khuzestan
-sugarcane field study and none provides stress, anomaly or harvest labels.
+formulas; and (5) Chen et al. 2012 on sugarcane canopy reflectance and leaf
+water potential (added 2026-12-23; pot-trial water-physiology background only).
+The first four are directly relevant to the biospectra water-retrieval line and
+useful background for CropStress's water-stress framing; Chen is a small
+physiological context study and is not a retrieval or satellite paper. None is
+a Khuzestan sugarcane field study and none provides stress, anomaly or harvest
+labels.
 
 **Evidence standard.** These are literature results (L0), with internal L1
 (implementation/in-model) or L2-relative comparisons where the papers themselves
@@ -24,9 +28,11 @@ inconsistent, this is flagged rather than silently resolved.
   - `2025 Ma - Satellite-Canopy-Water-Content-S2-Landsat8-MODIS.pdf/.txt`
   - `2026 Chrysostomou et al. - Symbolic-Regression-Vegetation-Water-Indices-SRVI-SRWI.pdf/.txt`
   - `2027 Rodenbäck et al. - Interpretable-Satellite-Index-Formulas-Feature-Relevance-Symbolic-Regression.pdf/.txt`
+  - `2012 Chen et al. - Canopy-Spectral-Reflectance-Feature-Leaf-Water-Potential-Sugarcane-Inversion.pdf/.txt`
 - Per-paper notes: `CropStress/papers/notes/`
 - This synthesis: `CropStress/papers/synthesis_2026-12-20_three_new_papers.md`
 - Fourth-paper note: `CropStress/papers/notes/2027 Rodenbäck et al. - Interpretable Satellite Index Formulas.md`
+- Fifth-paper note: `CropStress/papers/notes/2012 Chen et al. - Canopy Spectral Reflectance Feature and Leaf Water Potential of Sugarcane Inversion.md`
 
 ---
 
@@ -275,8 +281,8 @@ thesis/biospectra configuration was changed by this synthesis. The CropStress
 OPEN register remains authoritative; these papers are candidates for future
 literature-backed actions, not evidence for a current method. A fourth paper
 (Rodenbäck et al. 2027) was read on 2026-12-20 and is summarised in the §9
-addendum; it extends the synthesis without changing its status (literature
-only).
+addendum; a fifth paper (Chen et al. 2012) was read on 2026-12-23 and is
+summarised in the §10 addendum; neither changes its status (literature only).
 
 ---
 
@@ -384,3 +390,86 @@ complexity/runtime and R² metrics; the paper's no-complexity-advantage finding
 means the reduced-band variant must be justified on interpretability. Verify
 before citation: the Table 3 extraction (two-column layout garbled) and the
 region/pixel counts in the extracted text.
+
+---
+
+## 10. Addendum (2026-12-23): Chen, Wang, Li, Zhang & Zhong (2012)
+
+Chen, H., Wang, P., Li, J., Zhang, J., & Zhong, L. (2012). Canopy spectral
+reflectance feature and leaf water potential of sugarcane inversion.
+*Physics Procedia*, 25, 595–600. DOI: 10.1016/j.phpro.2012.03.131. Open access
+(CC BY-NC-ND per article footer); full-text read 2026-12-23 from the locally
+supplied PDF. Per-paper note:
+`CropStress/papers/notes/2012 Chen et al. - Canopy Spectral Reflectance Feature
+and Leaf Water Potential of Sugarcane Inversion.md`.
+
+**Method in brief.** Pot experiment at South China Agricultural University,
+Guangzhou (30 March–15 August 2009): cultivar “new sugarcane 22 (T22)” in 28
+opaque gray containers (0.60 × 0.60 × 0.4 m) in 7 plots, four irrigation
+treatments — CK 70–80%, L 60–70%, M 50–60%, S 40–50% of field water-holding
+capacity, each repeated four times — at tillering and elongation. Canopy
+hyperspectral reflectance (350–2500 nm, ASD FieldSpec 3 with Pro Lamp, 11:00–14:00,
+≈22.5 cm spot) and leaf water potential (PSYPRO, 8:00–18:00, top first unfolded
+leaf; ~14:00 value used). Visible (460 or 560 nm) and infrared (860, 960 or
+1200 nm) reflectances were combined into RVI and NDVI; the ratio RVI/NDVI
+(`RRVI/RNDVI`) was regressed linearly on leaf water potential for five band
+pairs; calibration n = 32, prediction n = 20.
+
+**Key results (Table I; X = RRVI/RNDVI).**
+
+| Band pair (nm) | Equation | Calibration r (n=32) | Prediction r (n=20) | F |
+|---|---|---|---|---|
+| 460, 860 | Y = −0.125X − 0.455 | 0.692 | 0.772 | 13.8 |
+| 460, 960 | Y = −0.247X + 0.135 | 0.683 | 0.723 | 13.1 |
+| 460, 1200 | Y = −0.141X − 0.084 | 0.718 | 0.927 | 15.9 |
+| 560, 960 | Y = −0.186X + 0.204 | 0.754 | 0.927 | 19.8 |
+| 560, 1200 | Y = −0.823X + 3.732 | 0.744 | 0.887 | 18.6 |
+
+- Leaf water potential showed a diurnal cycle (max ~8:00, min ~14:00 at
+  tillering and 14:00–16:00 at elongation) and decreased with soil water:
+  CK > L > M > S. Canopy reflectance across most bands increased with drought:
+  CK < L < M < S; visible reflectance was low with a 550–560 nm green peak
+  (10–20%), the 760–1200 nm plateau was high, and 1300–2500 nm was unstable
+  from atmospheric water-vapour absorption near 1400 and 1900 nm.
+- All five models were reported significant at α = 0.01; prediction r was
+  0.772–0.927 (mean 0.847). The abstract and Conclusion 3 name 460+1200 and
+  560+960 nm as optimal (prediction r = 0.927); Conclusion 2 separately names
+  560+960 nm as optimal with r = 0.754 (the calibration value). Both are
+  reported as printed.
+
+**Limits / warnings.** (i) Design documentation is incomplete: 28 containers,
+7 plots and 4 treatments × 4 replicates (16 units) cannot be reconciled from
+the text, and the provenance of the n=32/n=20 samples (stages/dates/pots;
+independence of calibration and prediction sets) is not described. (ii)
+Reporting is internally inconsistent: prediction r exceeds calibration r for
+the two “optimal” models (0.927 vs 0.718 and 0.927 vs 0.754); Conclusion 2's
+r = 0.754 conflicts with the abstract's r = 0.927; F degrees of freedom are
+not given; only r is reported (no RMSE/MAE/bias, confidence intervals or
+multiple-comparison adjustment for five band pairs). (iii) Timing/scale
+mismatch: spectra span 11:00–14:00 while only ~14:00 leaf water potential is
+regressed (chosen post hoc); leaf-level LWP vs canopy footprint; potted
+plants under a lamp in a shelter, not field conditions (authors call for
+field studies). (iv) Bands are proximal hyperspectral, not Sentinel-2:
+960 nm and 1200 nm do not exist on S2 (closest B8/B8A ≈ 842/865 nm, B11 ≈
+1610 nm); no SRF convolution, satellite data, atmospheric correction or
+cross-sensor transfer. (v) Single cultivar (T22), one season, one site,
+6-page conference paper; no CWC/EWT, LAI, PROSAIL or stress/anomaly analysis
+and no Khuzestan data. The exact RVI/NDVI definitions and band ordering are
+not explicit in the extracted text.
+
+**Relevance to CropStress / biospectra.** Sugarcane-specific physiological
+context only: it supports the premise that water deficit alters sugarcane
+canopy reflectance and that reflectance orders with irrigation treatment. It is
+not a retrieval study (no CWC/EWT/LAI), does not use Sentinel-2 or PROSAIL,
+and its 960/1200 nm pairs are unavailable on S2. It does not validate any
+index, CWC value, stress label or anomaly method, and provides no Khuzestan or
+L3 field evidence. Relation to the other papers: smaller and earlier than
+Ma (2025) and without a CWC definition, forward model (cf. Zérah 2024) or
+symbolic-regression workflow (cf. Chrysostomou 2026, Rodenbäck 2027).
+
+**Status.** Literature only; no experiment run, no decision promoted, no
+configuration changed. No experiment candidate follows from this paper. Verify
+before citation: the 28-container/7-plot/4-treatment mapping, the n=32/n=20
+sample provenance, the calibration-vs-prediction r discrepancy, the F degrees
+of freedom and the exact RVI/NDVI formula; the diurnal figures are image-only
+and unreadable from the extracted text.
