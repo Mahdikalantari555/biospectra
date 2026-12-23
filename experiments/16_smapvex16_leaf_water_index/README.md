@@ -46,18 +46,19 @@ The acquisition input must contain sample date, sample/site identifier, latitude
 
 ```bash
 micromamba run -n geo python experiments/16_smapvex16_leaf_water_index/src/acquire_s2.py \
-  --input experiments/10_data_feasibility/data/f0_20261222/grounded_matchup_qa.csv \
+  --input /path/to/smapvex16_clean_leaves_joined_coordinates.csv \
   --out experiments/16_smapvex16_leaf_water_index/data/smapvex16_pc_chips \
-  --date-col date --id-col site --lat-col latitude --lon-col longitude
+  --date-col DATE --id-col SITE --lat-col LATITUDE --lon-col LONGITUDE \
+  --target-col PLANT_WATER_CONTENT_AREA
 ```
 
-For the actual leaf samples, use the cleaned SMAPVEX16 Leaves table joined to FieldSites coordinates (not GROUNDED EO). If those local source tables are already assembled, point this command at that joined table.
+Use the cleaned SMAPVEX16 Leaves table joined to FieldSites coordinates. Do not pass GROUNDED EO: it is not the direct PWC reference for this experiment. The acquisition script filters non-leaf organs, known corrupted replicates and Canola BBCH 60–69 before querying the catalogue.
 
 ## Analysis stages
 
 1. **Audit:** target units, clean-leaf filters, scene/date offsets, SCL, duplicate rows, missing bands, crop/date balance and source provenance.
 2. **Baselines:** NDMI/NDII, SWIR2 ND, MSI, GVMI, NMDI, NDVI and red-edge controls; each one-dimensional calibration is fitted on training folds only.
-3. **Feature relevance:** marginal and nuisance-adjusted association, redundancy and bootstrap stability.
+3. **Feature relevance:** marginal index association and selection frequency across grouped folds.
 4. **Index discovery:** constrained symbolic feature grammar (band reflectance, established indices, squares, pairwise interactions and protected ratios); sparse Lasso with inner group CV and an explicit complexity penalty.
 5. **Model comparison:** sparse index, PLS, Random Forest, Extra Trees, SVR and HistGradientBoosting, all evaluated on identical outer grouped folds.
 6. **Generalization:** outer field-grouped CV, leave-one-crop-out for crops with enough samples, and leave-one-date-out where date sample count permits.
@@ -70,7 +71,7 @@ A new index is retained only if it improves grouped out-of-fold performance over
 
 ## Outputs
 
-`summary.json`, `data_audit.json`, `metrics.csv`, `fold_metrics.csv`, `oof_predictions.csv`, `feature_stability.csv`, `candidate_formula.json`, `report.md`, `figures/*.png`, plus an HTML index for visual review.
+`summary.json`, `data_audit.json`, `metrics.csv`, `fold_metrics.csv`, `oof_predictions.csv`, `feature_stability.csv`, `candidate_formula.json`, `FINDING.md`, `figures/*.png`, plus an HTML index for visual review.
 
 ## Current status
 
