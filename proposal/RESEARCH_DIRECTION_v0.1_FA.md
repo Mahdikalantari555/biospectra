@@ -381,14 +381,12 @@ biospectra/
   proposal/
     RESEARCH_DIRECTION_v0.1_EN.md
     RESEARCH_DIRECTION_v0.1_FA.md
+    identifiability/
   experiments/
-    20_target_feasibility/
-    21_prosail_sensitivity/
-    22_identifiability/
-    23_single_date_baselines/
-    24_temporal_retrieval/
-    25_uncertainty_abstention/
-    26_khuzestan_transfer/
+    17_target_feasibility_and_screening/
+    18_temporal_retrieval/
+    19_uncertainty_abstention/
+    20_khuzestan_transfer/
 ```
 
 هر آزمایش باید شامل موارد زیر باشد:

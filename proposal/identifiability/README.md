@@ -49,19 +49,19 @@ The implementation expects NumPy, SciPy, pandas, scikit-learn, matplotlib and PR
 From the repository root:
 
 ```bash
-micromamba run -n geo python identifiability/src/identifiability.py run \
+micromamba run -n geo python proposal/identifiability/src/identifiability.py run \
   --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
   --samples-per-scenario 50 --seed 42 \
-  --out identifiability/outputs/pilot_20261224
+  --out proposal/identifiability/outputs/pilot_20261224
 ```
 
 After reviewing the pilot and confirming runtime/memory:
 
 ```bash
-micromamba run -n geo python identifiability/src/identifiability.py run \
+micromamba run -n geo python proposal/identifiability/src/identifiability.py run \
   --srf experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv \
   --samples-per-scenario 500 --seed 42 \
-  --out identifiability/outputs/main_001
+  --out proposal/identifiability/outputs/main_001
 ```
 
 Never overwrite an existing output directory. The script refuses to reuse a non-empty output path unless `--force` is explicitly supplied.

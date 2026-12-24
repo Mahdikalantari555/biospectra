@@ -38,6 +38,16 @@ This catalogue records where full text was verified during the literature search
 | Xu et al. (2019) | [DOI](https://doi.org/10.1016/j.rse.2019.01.039) | Full-text access not confirmed. |
 | Rodenbäck et al. (2027) | [Springer LNAI chapter record](https://link.springer.com/chapter/10.1007/978-3-032-45236-8_11) · [DOI](https://doi.org/10.1007/978-3-032-45236-8_11) | Publisher access restricted (exclusive Springer licence); full text read from the locally supplied PDF on 2026-12-20. Not open access. |
 
+## Locally supplied PDFs read 2026-12-24 (`/home/mahdi/Desktop/papers/`)
+
+Full synthesis saved in [`papers/synthesis_2026-12-24_desktop_papers.md`](papers/synthesis_2026-12-24_desktop_papers.md):
+- **Hajeb et al. (2023)** — *JAG* 116:103168 (`10.1016/j.jag.2022.103168`), Amir Kabir Khuzestan sugarcane (`LAI`, `LSM % wb`, `LCC`, `LNC`).
+- **Qiu et al. (2025)** — *Remote Sens.* 17(12):2014 (`10.3390/rs17122014`), sugarcane weed-layer background & PROSAIL `LAI` inversion.
+- **Fang et al. (2024)** — *Forests* 15(8):1463 (`10.3390/f15081463`), canopy-to-leaf down-scaling for `EWT`/`CWC` (Hyperion).
+- **Filho et al. (2025)** — *Scientia Agropecuaria* 16(1):61–70, Brazilian sugarcane leaf N via S2 PROSAIL `fAPAR`/`CCC` (`n=7` temporal caveat).
+- **Akbari, Hajeb, Jeihouni & Hamze (2025)** — *Iran J. Remote Sens. GIS* 16(4):17–33 (`10.48308/gisj.2023.103728`), Persian PROSPECT leaf sensitivity.
+- *(Plus existing notes for Zérah et al. 2024 and Ma et al. 2025.)*
+
 ## Repository packaging note
 
 The web research environment can inspect many publisher-hosted full-text pages and PDF text, but the current runtime cannot download external binary PDFs into the Git working area. Consequently this commit contains bibliographic metadata, structured synthesis and full-text access links, not the PDF binaries themselves. Do not replace this status with a claim that full-text PDFs have been archived.

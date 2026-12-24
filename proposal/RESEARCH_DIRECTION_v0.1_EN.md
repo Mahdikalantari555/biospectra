@@ -354,14 +354,12 @@ biospectra/
   proposal/
     RESEARCH_DIRECTION_v0.1_EN.md
     RESEARCH_DIRECTION_v0.1_FA.md
+    identifiability/            # reusable CWC soil/weed stress module (moved & fixed 2026-12-24)
   experiments/
-    20_target_feasibility/
-    21_prosail_sensitivity/
-    22_identifiability/
-    23_single_date_baselines/
-    24_temporal_retrieval/
-    25_uncertainty_abstention/
-    26_khuzestan_transfer/
+    17_target_feasibility_and_screening/  # WP0 + WP1 + WP2 + diagnostic WP3 (target OPEN)
+    18_temporal_retrieval/                # deferred until target decision
+    19_uncertainty_abstention/            # deferred until target decision
+    20_khuzestan_transfer/                # deferred until target decision
 ```
 
 Each experiment should include:

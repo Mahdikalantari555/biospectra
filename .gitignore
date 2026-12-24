@@ -67,3 +67,7 @@ data/catboostsugarcane_yield_prediction_regularized.csv
 # Experiment 16 SMAPVEX16 raw chips and reproducible run outputs
 experiments/16_smapvex16_leaf_water_index/data/
 experiments/16_smapvex16_leaf_water_index/outputs/
+
+# Proposal identifiability module and Experiment 17 outputs
+proposal/identifiability/outputs/
+experiments/17_target_feasibility_and_screening/outputs/
