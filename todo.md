@@ -305,3 +305,14 @@ All checks below ran in `/home/mahdi/micromamba/envs/geo/bin/python` (Python `3.
 - [x] **Result reviewed:** best grouped OOF model is `Baseline:GVMI_B8A_B11` (RMSE `0.2438 kg m⁻²`, R² `0.5705`, Spearman `0.8394`); sparse-Lasso candidate (`NDWI_B8A_B12`, `NDRE_B8A_B7`, `sq(NDWI_B8A_B12)`, `R_B2`, 4 terms) ranked 8/17 (RMSE `0.2589`, R² `0.5156`) and **FAILED the pre-registered promotion gate** (bootstrap CI vs `8/11` baselines includes zero; canola holdout R² `-1.34`). Retain existing baseline; no new index promoted. Artifacts in gitignored `outputs/smapvex16_v1/`; see `experiments/16_smapvex16_leaf_water_index/FINDING.md`.
 - [ ] Independent validation still requires a separate untouched campaign: SMAPVEX16 results are selection-exposed because Experiment 11 used the same records.
 - [ ] Optional follow-up: inspect visual QA figures; multi-seed / repeated grouped CV and crop-stratified calibration if a larger dataset arrives.
+
+
+## New independent workstream — CWC identifiability (identifiability/)
+
+- [x] **Designed and implemented (2026-12-24):** created a new repository-root identifiability/ directory, separate from numbered Experiments 01–16. Includes PROSAIL-D forward simulation, official repository S2A MSI v5 SRF convolution, four synthetic scenarios (clean, soil variation, weed mixture, combined stress), scaled-Jacobian/Fisher-information diagnostics, a CPU ExtraTrees synthetic retrieval baseline, plots, tests, protocol and pending scientific finding.
+- [x] **Scientific contracts documented:** target is green leaf-canopy CWC = 10 * Cw_cm * LAI in kg m⁻²; excludes stem/sheath water. Soil effects use PROSAIL psoil/rsoil; weed effects use an explicitly simplified linear mixture with a generic synthetic endmember. No local field labels or measured soil/weed spectra are assumed.
+- [ ] **Focused tests:** run micromamba run -n geo python -m pytest identifiability/tests -q; record interpreter and NumPy/SciPy/pandas/scikit-learn/PROSAIL versions.
+- [ ] **Smoke run:** run the README pilot command with --samples-per-scenario 50 --seed 42 and the committed S2A SRF; inspect all CSV/JSON/PNG outputs, runtime, memory and any PROSAIL-D API/unit issues.
+- [ ] **Main synthetic run:** only after pilot review, run --samples-per-scenario 500 into a fresh output directory; do not overwrite earlier runs.
+- [ ] **Scientific review:** compare scenario-wise retrieval degradation and local identifiability diagnostics. No scientific hypothesis is marked as passed before actual execution and review.
+- [ ] **Deferred:** measured local weed/soil endmembers, nonlinear multi-layer mixture, geometry/atmosphere perturbations, real Sentinel-2 raster inference and GeoTIFF CWC/reliability products, independent CWC validation and calibrated abstention. Do not claim real-scene accuracy from synthetic runs.
