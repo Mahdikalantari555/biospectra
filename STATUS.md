@@ -15,6 +15,28 @@
 | **Polygon & evidence rules** | **All 490 `Farms.geojson` polygons treated as active**; **L1/L2 only** | Owner rule (`2026-12-24`): **never** filter or stratify by `status` (`داشت`/`آیش`; date unknown). No local Khuzestan field truth exists — **no accuracy claims** anywhere in Experiment 18. |
 | **Exp 18 Execution (2026-12-25)** | ✅ **EXECUTED & REVIEWED (L1/L2 only)** | `outputs/main_20261225/` (`281.19 s`, `797.8 MB` RSS, exit `0`, 4/4 tests pass). `97` dirs (`96` unique dates, dup `2021-12-26`, flagged `2020-07-14`), `490` farms (`92.84%` valid px). Spread-only `CWC_green_sd_lut > 0.2888` abstains **`0.58%`** vs **`33.97%`** `recon_rmse_std > 0.3277` (up to **`93.0%`** on `2020-09-02` `B2` haze spike). Persistent domain gap: `B4 +0.100`, `B8A −0.120`, `B12 +0.094`. See `experiments/18_khuzestan_cwc_presentation/FINDING.md`. |
 
+## Target Decision — DECIDED / CLOSED (2026-12-25, owner-confirmed)
+
+| Decision | Status | Locked value |
+|---|---|---|
+| **T1 — target** | **DECIDED / CLOSED** | Anchor **`CWC_green = 10 · Cw · LAI` (`kg m⁻²` ground)**; secondary **`CCC = 0.01 · Cab · LAI` (`g m⁻²` ground)** |
+| **T2 — uncertainty & abstention** | **DECIDED / CLOSED** | Uncertainty estimator: **`LUT_top40` inverse-distance weighted SD** (`CWC_green_sd_lut`, `CCC_sd_lut`); abstention rule revised by the pre-registered rules below (Exp 18 credibility pass) |
+
+The two target variables above are locked; no further target screening is planned. The frozen Exp 17 `LUT_top40` (`S2A` SRF) and its `0.2888 kg m⁻²` spread threshold remain on record as the reference line.
+
+## Experiment 18 Credibility Pass — Pre-registered Rules (fixed 2026-12-25, BEFORE the pass is run; owner confirmed)
+
+1. **Cloud metric is in-farm, not scene-level.** Cloud fraction = share of masked pixels **inside the 490 farm polygons**. `eo:cloud_cover` / scene-level cloud is recorded as metadata only. **No scene is dropped on the 5% scene-level rule**; `2020-07-14` (scene-level `0.0609`) stays **IN** the primary series because its cloud lies outside the farms.
+2. **Haze screen (B2, fixed a priori, identical for every date, no per-date tuning).** A pixel is haze-flagged when `B2 > 0.08` reflectance (800 DN at `PB >= 02.12`; nominal PROSAIL dense-canopy `B2` ≈ 0.03–0.05, clean Khuzestan `2020-08-28` in-farm `B2 = 0.063`, hazy `2020-09-02` `B2 = 0.102`). A date is haze-flagged when **>5%** of its in-farm pixels are haze-flagged. SCL is used only for thick cloud / shadow / snow (`SCL ∈ {3,8,9,10}` excluded); **not** for haze or water; winter `SCL 7` share is reported as a caveat only.
+3. **Abstention rules (thresholds unchanged, derived from Exp 17 `test_id_sigma003`, n = 1,500).**
+   - **Primary: combined rule** — abstain if `CWC_green_sd_lut > 0.2888 kg m⁻²` **OR** `recon_rmse_std > 0.3277`. Basis: spread-only abstains on only `0.58%` of pixels while `33.97%` exceed `recon_rmse_std > 0.3277` (up to `93.0%` on `2020-09-02`); the combined rule is the one that actually removes out-of-hull pixels while keeping the in-domain `q90` spread coverage.
+   - **Reported alongside:** `recon_rmse_std` only (coverage-vs-error table), and the **old spread-only rule** (`> 0.2888`) kept as the comparison line. No threshold is re-tuned.
+4. **Primary model line.** If the SRF check (all sheets `S2A`, `S2B`, `S2C`) and the metadata check confirm, the **retrained per-unit-SRF `LUT_top40` is PRIMARY and is labelled post-hoc** (built after seeing the Khuzestan data); the **frozen `S2A`-only `LUT_top40`** stays untouched as the **reference line**, both shown side by side with the delta on regional and per-farm series. The retrain changes **only** the convolution SRF (same 4,000 LHS draws, `seed = 42`, `σ = 0.003`, `k = 40`), one LUT per satellite unit sharing the same draws; **no MLP retrain**. If either check fails, the frozen model remains primary and the reason is stated.
+5. **Metadata.** `BOA_ADD_OFFSET` is read per product from its own `MTD_MSIL2A.xml` (no hardcoded `-1000`); `cos_sza` is read from `MTD_TL.xml` `Tile_Angles` as a descriptive co-variable. Report what was missing vs found.
+6. **Primary series = all 96 unique primary dates**, per-date (no monthly bins), with abstention band and flagged dates (haze-flagged, and any in-farm cloud flag) marked. The homogeneous subset (`S2A` + `PB 02.12`) is **sensitivity only**.
+7. **Duplicate date `2021-12-26`:** after applying each product's own `BOA_ADD_OFFSET`, **`PB 03.00` (`...6T182320`) is the primary product**; `PB 04.00` (`...8T121313`) appears in sensitivity only. (Changes the earlier Exp 18 rule where `PB 04.00` was primary.)
+8. **Commit rule.** If the combined size of Exp 18 + Exp 17 output files is under `500 KB`, commit them with a `.gitignore` override for those specific files; otherwise commit only the smallest summary tables and list what was left out. No image re-downloads.
+
 ## Primary Intent
 
 Complete proposal phases F0–F6 with strict separation between synthetic, exploratory ungrounded satellite, selection-exposed evaluation data, and truly independent reference evidence (`docs/proposal/LOCAL_AGENT_RUNBOOK_CWC_v0.3.md`).
