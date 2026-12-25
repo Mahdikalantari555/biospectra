@@ -68,6 +68,7 @@ data/catboostsugarcane_yield_prediction_regularized.csv
 experiments/16_smapvex16_leaf_water_index/data/
 experiments/16_smapvex16_leaf_water_index/outputs/
 
-# Proposal identifiability module and Experiment 17 outputs
+# Proposal identifiability module and Experiment 17–18 outputs
 proposal/identifiability/outputs/
 experiments/17_target_feasibility_and_screening/outputs/
+experiments/18_khuzestan_cwc_presentation/outputs/

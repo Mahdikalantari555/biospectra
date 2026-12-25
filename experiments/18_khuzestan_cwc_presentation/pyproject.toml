@@ -1,0 +1,18 @@
+[project]
+name = "biospectra-exp18-khuzestan-presentation"
+version = "0.1.0"
+description = "Read-only Khuzestan 2020-2021 Sentinel-2 L2A presentation package for the frozen Exp 17 LUT_top40 CWC_green model (L1/L2 only; no accuracy claims)."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "rasterio>=1.4",
+    "shapely>=2.0",
+    "matplotlib>=3.9",
+    "prosail>=2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
