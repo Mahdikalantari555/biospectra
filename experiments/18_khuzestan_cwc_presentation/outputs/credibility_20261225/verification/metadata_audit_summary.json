@@ -1,0 +1,46 @@
+{
+  "n_scenes": 97,
+  "n_exact_local_msil": 95,
+  "n_cross_matched_msil_by_uri": 1,
+  "n_missing_msil": 1,
+  "n_missing_tl": 1,
+  "misplaced_xml_records": [
+    {
+      "scene_dir": "sentinel_20211226_39RTQ_6T182320",
+      "expected_item_id": "S2B_MSIL2A_20211226T073229_R049_T39RTQ_20211226T182320",
+      "expected_pb": "03.00",
+      "found_xml_uri": "S2B_MSIL2A_20211226T073229_N0400_R049_T39RTQ_20230128T121313.SAFE",
+      "found_xml_pb": "04.00"
+    }
+  ],
+  "redundant_nested_metadata_dirs": [
+    "sentinel_20200106_39RTQ_2T234503",
+    "sentinel_20200116_39RTQ_2T193036",
+    "sentinel_20200126_39RTQ_2T114516",
+    "sentinel_20200131_39RTQ_2T160716",
+    "sentinel_20200205_39RTQ_0T233023",
+    "sentinel_20200215_39RTQ_2T021003",
+    "sentinel_20200301_39RTQ_5T230308",
+    "sentinel_20200306_39RTQ_9T125220"
+  ],
+  "max_sza_diff_tl_vs_mtl_deg": 0.0,
+  "cos_sza_min_med_max": [
+    0.5490118693289545,
+    0.8723860144132642,
+    0.9590397910434013
+  ],
+  "vza_deg_min_med_max": [
+    7.3821653900640785,
+    7.456654853000854,
+    7.518563183512889
+  ],
+  "offset_source_counts": {
+    "local_exact": 95,
+    "missing_xml_verified_pb03_dn_zero_offset": 1,
+    "cross_matched_by_product_uri": 1
+  },
+  "boa_add_offset_counts": {
+    "0": 96,
+    "-1000": 1
+  }
+}

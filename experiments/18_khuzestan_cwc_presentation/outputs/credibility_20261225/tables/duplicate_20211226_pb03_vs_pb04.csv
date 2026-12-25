@@ -1,0 +1,3 @@
+date,scene_dir,pb_norm,role,offset_applied,offset_source,n_valid_pixels,pri_kept_n_px,pri_kept_farm_mean_cwc,pri_kept_pooled_mean_cwc,pri_all_farm_mean_cwc,pri_abstain_comb_frac
+2021-12-26,sentinel_20211226_39RTQ_6T182320,03.00,primary,0,missing_xml_verified_pb03_dn_zero_offset,301700,214432,0.143043367555218,0.16446137634227168,0.1389761018137899,0.28925422605236994
+2021-12-26,sentinel_20211226_39RTQ_8T121313,04.00,sensitivity_only,-1000,cross_matched_by_product_uri,301709,216082,0.13889753009808803,0.15867018938751914,0.1358459941584702,0.2838065818387917

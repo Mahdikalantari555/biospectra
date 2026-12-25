@@ -1,0 +1,98 @@
+{
+  "xlsx_v5_path": "/home/mahdi/RS/Thesis/biospectra/experiments/shared/sentinel2_srf_v5/source/sentinel-2-spectral-response-functions-v5.xlsx",
+  "xlsx_v5_exists": true,
+  "xlsx_v5_sha256": "42be3ebd8bfcbde11c37caeb2e2fdda65fefa8d2b6f8329559b7806d02cdc9e2",
+  "xlsx_v5_sheets": [
+    "Overview",
+    "Spectral Responses (S2A)",
+    "Spectral Responses (S2B)",
+    "Spectral Responses (S2C)",
+    "VNIR SR S2A, S2B & S2C",
+    "SWIR SR S2A, S2B & S2C",
+    "Equivalent Wavelengths",
+    "Bandwidth and mid-wavelength",
+    "Variation  S2C ISRF over pixels"
+  ],
+  "xlsx_v4_path": "/home/mahdi/RS/Thesis/biospectra/sugercaneRTM/tools/data/s2_srf_v4.xlsx",
+  "xlsx_v4_exists": true,
+  "xlsx_v4_sheets": [
+    "Overview",
+    "Spectral Responses (S2A)",
+    "Spectral Responses (S2B)",
+    "Spectral Responses (S2C)",
+    "VNIR SR S2A, S2B & S2C",
+    "SWIR SR S2A, S2B & S2C",
+    "Equivalent Wavelengths",
+    "Bandwidth and mid-wavelength",
+    "Variation  S2C ISRF over pixels"
+  ],
+  "units_present_in_srf_file": [
+    "S2A",
+    "S2B",
+    "S2C"
+  ],
+  "frozen_model_srf_used": "S2A only (srf_v5_s2a_msi.csv)",
+  "csv_info": {
+    "S2A": {
+      "path": "/home/mahdi/RS/Thesis/biospectra/experiments/shared/sentinel2_srf_v5/srf_v5_s2a_msi.csv",
+      "sha256": "6bbac6577272b5462e72f42305f15cec904d3d6bba8646d2c4dfada9f92faca0",
+      "bands": [
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B8A",
+        "B11",
+        "B12"
+      ],
+      "wl_range_nm": [
+        400.0,
+        2400.0
+      ]
+    },
+    "S2B": {
+      "path": "/home/mahdi/RS/Thesis/biospectra/experiments/shared/sentinel2_srf_v5/srf_v5_s2b_msi.csv",
+      "sha256": "e9a73c4f6edae597008c87e12c43f729d41663d94317f93db73befa554e2f24a",
+      "bands": [
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B8A",
+        "B11",
+        "B12"
+      ],
+      "wl_range_nm": [
+        400.0,
+        2400.0
+      ]
+    },
+    "S2C": {
+      "path": "/home/mahdi/RS/Thesis/biospectra/experiments/shared/sentinel2_srf_v5/srf_v5_s2c_msi.csv",
+      "sha256": "171ca01be6e36116c22f250a0b5e95bf9ab44793e691a78e9d22b889ffdf3f07",
+      "bands": [
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B8A",
+        "B11",
+        "B12"
+      ],
+      "wl_range_nm": [
+        400.0,
+        2400.0
+      ]
+    }
+  },
+  "all_three_units_confirmed": true
+}
