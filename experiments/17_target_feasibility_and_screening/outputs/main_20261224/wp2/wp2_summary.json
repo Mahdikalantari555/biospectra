@@ -1,0 +1,20 @@
+{
+  "evidence_class": "synthetic_prosail_d",
+  "equifinality": {
+    "mode": "radius_2sqrtM_sigma",
+    "radius": 0.01897366596101028,
+    "sigma": 0.003,
+    "n_pool": 1000,
+    "n_pairs_found": 45,
+    "n_pairs_sampled": 45,
+    "mean_spectral_dist": 0.01624809940294598,
+    "min_spectral_dist": 0.010884680667250372
+  },
+  "clean_nominal_core6_cond": 403.52156575223466,
+  "clean_nominal_canopy9_cond": 2763.1027468754082,
+  "clean_nominal_full14_unreg_rank": 10,
+  "clean_nominal_full14_map_cond": 16834.4178026982,
+  "n_core6_rows": 6,
+  "n_canopy9_rows": 6,
+  "n_comb_full15_rows": 6
+}

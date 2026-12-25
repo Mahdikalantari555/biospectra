@@ -1,0 +1,9 @@
+{
+  "evidence_class": "synthetic_prosail_d",
+  "n_sobol_base": 256,
+  "n_sobol_prosail_calls": 4096,
+  "n_global_prcc_per_pool": 1000,
+  "n_boot_sobol": 500,
+  "s2a_vs_s2b_max_band_diff": 0.013560573652532548,
+  "s2a_vs_s2c_max_band_diff": 0.030558032599299262
+}

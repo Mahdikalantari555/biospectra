@@ -1,0 +1,10 @@
+{
+  "mode": "radius_2sqrtM_sigma",
+  "radius": 0.01897366596101028,
+  "sigma": 0.003,
+  "n_pool": 1000,
+  "n_pairs_found": 45,
+  "n_pairs_sampled": 45,
+  "mean_spectral_dist": 0.01624809940294598,
+  "min_spectral_dist": 0.010884680667250372
+}

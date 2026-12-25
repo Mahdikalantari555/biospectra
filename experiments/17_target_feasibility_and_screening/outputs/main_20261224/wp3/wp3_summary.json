@@ -1,0 +1,23 @@
+{
+  "evidence_class": "synthetic_prosail_d",
+  "n_train": 4000,
+  "n_val": 1000,
+  "n_test": 1500,
+  "n_stress": 500,
+  "k_lut": 40,
+  "n_mlp_members": 12,
+  "mlp_max_iter": 400,
+  "n_boot": 2000,
+  "train_noisy_out_of_0_1_rows": 1,
+  "test_id_sigma003_out_of_0_1_rows": 0,
+  "best_model_by_candidate_bands10": {
+    "LAI": "MLP_12x5n",
+    "Cab": "MLP_12x5n",
+    "Cw": "MLP_12x5n",
+    "CWC_green": "MLP_12x5n",
+    "Cm": "MLP_12x5n",
+    "CCC": "MLP_12x5n"
+  },
+  "total_mlp_max_iter_hits": 214,
+  "total_mlp_members_trained": 216
+}

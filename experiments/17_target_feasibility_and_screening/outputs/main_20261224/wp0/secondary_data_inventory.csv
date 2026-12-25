@@ -1,0 +1,13 @@
+dataset,role,evidence_class,status,n_records,notes
+RoI/Farms.geojson,study_area_polygons,real_s2_l2a_inventory_no_truth,present,490,"crs=None; dict_keys(['OGC_FID', 'Farm', 'management', 'office', 'block', 'area', 'croptype', 'variete', 'age', 'status', 'cultivated', 'shape_fact', 'furrow_cou'])"
+RoI/Farms_subset.geojson,study_area_polygons,real_s2_l2a_inventory_no_truth,present,32,"crs={'type': 'name', 'properties': {'name': 'urn:ogc:def:crs:EPSG::4979'}}; dict_keys(['OGC_FID', 'Farm', 'management', 'office', 'block', 'area', 'croptype', 'variete', 'age', 'st"
+RoI/3farms-dev.geojson,study_area_polygons,real_s2_l2a_inventory_no_truth,present,3,"crs={'type': 'name', 'properties': {'name': 'urn:ogc:def:crs:EPSG::4979'}}; dict_keys(['OGC_FID', 'Farm', 'management', 'office', 'block', 'area', 'croptype', 'variete', 'age', 'st"
+Data/mpc_clear_farms_subset_2020_2025,secondary_backup_not_primary,real_s2_l2a_inventory_no_truth,present_non_primary,996,"products={'S1': 364, 'S30': 317, 'L30': 315}; verified in STAGE0_PIXEL_AUDIT.md (2020-2025)"
+Data/Metric + Data/Processed,contextual_landsat_only,real_s2_l2a_inventory_no_truth,present_contextual,539,Landsat 8/9 2013-2026; METRIC flagged LOW_QUALITY; not primary S2 target truth
+biospectra/data/ecofi_cirad,sugarcane_agronomic_candidate_check,selection_exposed_external,present_needs_geo_audit,53510,"counts={'lai': 621, 'spad': 36, 'humaer': 2417, 'humtig': 600, 'mslv': 507, 'mslt': 74, 'msfm': 276, 'mstu': 786, 'swc': 0}; lai>=S2_launch=0; dates=1987-04-12..2016-04-02"
+biospectra/data/zenodo_24381238,contextual_uav_soil_vwc,selection_exposed_external,present_off_target,312,"UAV VNIR indices + topsoil VWC%; no SWIR bands, no leaf EWT/CWC"
+biospectra/data/SUGARCANE-SP-23-25,sample_geometries_only,selection_exposed_external,present_geometry_only,22,22 Sao Paulo shapefile blocks (EPSG:4674); no trait labels verified
+biospectra/data/Ameriflux,contextual_flux_towers,selection_exposed_external,present_contextual,10,Maui sugarcane US-SuM/S/W + Costa Rica CR-Fsc ET/fluxes; not direct leaf EWT/CWC
+biospectra/data/githuball,excluded_off_target,excluded,excluded,7,"Forage quality spectra (TS, CP, ADF, IVOMD), not sugarcane biophysical targets"
+biospectra/data/catboostsugarcane_yield_prediction_regularized.csv,excluded_unverified_provenance,excluded,excluded,1500,Unverified provenance tabular dataset; excluded from biophysical validation
+experiments/10_data_feasibility/data/f0_20261222,verified_public_external_non_sugarcane,selection_exposed_external,verified_selection_exposed,4215,"GROUNDED EO LAI (n=4160, 72 sites) + SMAPVEX16 Manitoba Leaves (n=55) + Mead US-Ne1/2/3; selection-exposed in Exp 11"

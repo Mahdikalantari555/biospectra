@@ -1,0 +1,7 @@
+candidate,formula,unit,scale,type,stem_sheath_water,min,max
+LAI,LAI,m2 m-2,canopy,extensive,n/a,0.2,6.0
+Cab,Cab,ug cm-2,leaf,intensive,n/a,10.0,80.0
+Cw,Cw (EWT),cm (= g cm-2),leaf,intensive,excluded,0.005,0.03
+CWC_green,10 * Cw * LAI,kg m-2,green_leaf_canopy,extensive,excluded,0.010000000000000002,1.7999999999999998
+Cm,Cm (LMA),g cm-2,leaf,intensive,n/a,0.002,0.02
+CCC,0.01 * Cab * LAI,g m-2,canopy,extensive,n/a,0.020000000000000004,4.800000000000001

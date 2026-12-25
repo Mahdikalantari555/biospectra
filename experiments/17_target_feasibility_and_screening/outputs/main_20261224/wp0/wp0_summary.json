@@ -1,0 +1,341 @@
+{
+  "evidence_class": "real_s2_l2a_inventory_no_truth_and_prior_synthesis",
+  "s2_l2a_screening": {
+    "path": "/home/mahdi/RS/Thesis/Data/s2_l2a/screening_report.csv",
+    "total_screened": 145,
+    "date_min": "2020-01-06",
+    "date_max": "2021-12-31",
+    "platforms": {
+      "S2A": 73,
+      "S2B": 72
+    },
+    "years": {
+      "2020": 72,
+      "2021": 73
+    },
+    "monthly_cloud_le_0_05": {
+      "1": {
+        "S2A": 3,
+        "S2B": 5
+      },
+      "2": {
+        "S2A": 2,
+        "S2B": 4
+      },
+      "3": {
+        "S2A": 3,
+        "S2B": 3
+      },
+      "4": {
+        "S2A": 3,
+        "S2B": 3
+      },
+      "5": {
+        "S2A": 3,
+        "S2B": 4
+      },
+      "6": {
+        "S2A": 6,
+        "S2B": 6
+      },
+      "7": {
+        "S2A": 5,
+        "S2B": 5
+      },
+      "8": {
+        "S2A": 5,
+        "S2B": 6
+      },
+      "9": {
+        "S2A": 6,
+        "S2B": 6
+      },
+      "10": {
+        "S2A": 4,
+        "S2B": 4
+      },
+      "11": {
+        "S2A": 0,
+        "S2B": 3
+      },
+      "12": {
+        "S2A": 2,
+        "S2B": 5
+      }
+    },
+    "download_rule_current": {
+      "collection": "sentinel-2-l2a",
+      "roi": "../Data/RoI/Farms.geojson",
+      "date_range": {
+        "start": "2020-01-01",
+        "end": "2021-12-31"
+      },
+      "scl_cloud_limit_fraction": 0.0,
+      "scl_cloud_limit_percent": 0.0,
+      "cloud_mask_applied": false,
+      "scl_cloud_classes": [
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "resolution_m": 10.0,
+      "min_band_coverage": 0.95,
+      "bands": [
+        "blue",
+        "green",
+        "red",
+        "rededge05",
+        "rededge06",
+        "rededge07",
+        "nir08",
+        "nir08a",
+        "swir16",
+        "swir22",
+        "qa60",
+        "scl"
+      ],
+      "screening_workers": 8,
+      "download_workers": 8,
+      "nodata_class": 0,
+      "defective_class": 1,
+      "screened_scenes": 145,
+      "qualifying_scenes": 3,
+      "selected_scenes": 3,
+      "downloaded": 3,
+      "skipped_existing": 0,
+      "failed_downloads": 0,
+      "selected_dates": [
+        "2020-01-06",
+        "2020-07-24",
+        "2021-12-26"
+      ],
+      "manifest": "../Data/s2_l2a/download_manifest.csv",
+      "screening_report": "../Data/s2_l2a/screening_report.csv",
+      "wall_time_s": 36.97
+    }
+  },
+  "s2_l2a_downloaded_audit": {
+    "scenes": [
+      {
+        "scene_dir": "sentinel_20200106_39RTQ_2T234503",
+        "date": "2020-01-06",
+        "platform": "Sentinel-2B",
+        "processing_baseline": "02.12",
+        "s2_mean_solar_zenith": 56.2761897921886,
+        "s2_mean_solar_azimuth": 160.277594693127,
+        "has_view_zenith": false,
+        "has_view_azimuth": false,
+        "stac_cloud_cover_pct": 0.15666,
+        "crs": "EPSG:32639",
+        "scl_shape": [
+          735,
+          733
+        ],
+        "scl_distribution": {
+          "2": 2713,
+          "3": 199,
+          "4": 220661,
+          "5": 285897,
+          "6": 7116,
+          "7": 21737,
+          "8": 428,
+          "9": 4
+        },
+        "clear_4_5_fraction": 0.9402381416413769,
+        "band_zero_counts": {
+          "B2": 0,
+          "B3": 0,
+          "B4": 0,
+          "B5": 0,
+          "B6": 0,
+          "B7": 0,
+          "B8": 0,
+          "B8A": 0,
+          "B11": 0,
+          "B12": 0
+        },
+        "band_dn_medians_nonzero": {
+          "B2": 544.0,
+          "B3": 951.0,
+          "B4": 1122.0,
+          "B5": 1559.0,
+          "B6": 2397.0,
+          "B7": 2627.0,
+          "B8": 2750.0,
+          "B8A": 2752.0,
+          "B11": 2109.0,
+          "B12": 1605.0
+        },
+        "pb04_offset_subtracted": false,
+        "b2_res": [
+          10.0,
+          10.0
+        ],
+        "b11_res": [
+          20.0,
+          20.0
+        ]
+      },
+      {
+        "scene_dir": "sentinel_20200724_39RTQ_7T094453",
+        "date": "2020-07-24",
+        "platform": "Sentinel-2B",
+        "processing_baseline": "02.12",
+        "s2_mean_solar_zenith": 19.7313553793853,
+        "s2_mean_solar_azimuth": 120.956051073745,
+        "has_view_zenith": false,
+        "has_view_azimuth": false,
+        "stac_cloud_cover_pct": 6.76417,
+        "crs": "EPSG:32639",
+        "scl_shape": [
+          735,
+          733
+        ],
+        "scl_distribution": {
+          "4": 258864,
+          "5": 248640,
+          "6": 526,
+          "7": 28426,
+          "8": 2241,
+          "9": 58
+        },
+        "clear_4_5_fraction": 0.9419940418186374,
+        "band_zero_counts": {
+          "B2": 0,
+          "B3": 0,
+          "B4": 0,
+          "B5": 0,
+          "B6": 0,
+          "B7": 0,
+          "B8": 0,
+          "B8A": 0,
+          "B11": 0,
+          "B12": 0
+        },
+        "band_dn_medians_nonzero": {
+          "B2": 959.0,
+          "B3": 1284.0,
+          "B4": 1270.0,
+          "B5": 1756.0,
+          "B6": 2786.0,
+          "B7": 3336.0,
+          "B8": 3272.0,
+          "B8A": 3501.0,
+          "B11": 2214.0,
+          "B12": 1542.0
+        },
+        "pb04_offset_subtracted": false,
+        "b2_res": [
+          10.0,
+          10.0
+        ],
+        "b11_res": [
+          20.0,
+          20.0
+        ]
+      },
+      {
+        "scene_dir": "sentinel_20211226_39RTQ_8T121313",
+        "date": "2021-12-26",
+        "platform": "Sentinel-2B",
+        "processing_baseline": "04.00",
+        "s2_mean_solar_zenith": 56.7006819178861,
+        "s2_mean_solar_azimuth": 161.887813391279,
+        "has_view_zenith": false,
+        "has_view_azimuth": false,
+        "stac_cloud_cover_pct": 0.019441,
+        "crs": "EPSG:32639",
+        "scl_shape": [
+          735,
+          733
+        ],
+        "scl_distribution": {
+          "4": 72884,
+          "5": 454902,
+          "6": 10969
+        },
+        "clear_4_5_fraction": 0.9796400961475995,
+        "band_zero_counts": {
+          "B2": 0,
+          "B3": 0,
+          "B4": 0,
+          "B5": 0,
+          "B6": 0,
+          "B7": 0,
+          "B8": 0,
+          "B8A": 0,
+          "B11": 0,
+          "B12": 0
+        },
+        "band_dn_medians_nonzero": {
+          "B2": 1742.0,
+          "B3": 2056.0,
+          "B4": 2372.0,
+          "B5": 2587.0,
+          "B6": 2931.0,
+          "B7": 3073.0,
+          "B8": 3258.0,
+          "B8A": 3189.0,
+          "B11": 3265.0,
+          "B12": 2954.0
+        },
+        "pb04_offset_subtracted": true,
+        "b2_res": [
+          10.0,
+          10.0
+        ],
+        "b11_res": [
+          20.0,
+          20.0
+        ],
+        "median_dn_shift_vs_20200106": {
+          "B2": 1198.0,
+          "B3": 1105.0,
+          "B4": 1250.0,
+          "B5": 1028.0,
+          "B6": 534.0,
+          "B7": 446.0,
+          "B8": 508.0,
+          "B8A": 437.0,
+          "B11": 1156.0,
+          "B12": 1349.0
+        }
+      }
+    ],
+    "n_scenes_inspected": 3
+  },
+  "ecofi_summary": {
+    "total_obsplant_rows": 53510,
+    "n_variables_catalog": 158,
+    "key_variable_counts": {
+      "lai": 621,
+      "spad": 36,
+      "humaer": 2417,
+      "humtig": 600,
+      "mslv": 507,
+      "mslt": 74,
+      "msfm": 276,
+      "mstu": 786,
+      "swc": 0
+    },
+    "date_min": "1987-04-12",
+    "date_max": "2016-04-02",
+    "n_post_2015_lai": 0,
+    "n_sites": 32,
+    "site_columns": [
+      "sitecode",
+      "countrycode",
+      "sitename",
+      "sitelat",
+      "sitelong",
+      "sitealt"
+    ],
+    "sites_with_coords": 20,
+    "f0_summary_present": true
+  },
+  "n_prior_experiments": 17,
+  "n_papers_cataloged": 7,
+  "n_papers_present": 7
+}
