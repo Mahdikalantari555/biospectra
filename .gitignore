@@ -72,3 +72,6 @@ experiments/16_smapvex16_leaf_water_index/outputs/
 proposal/identifiability/outputs/
 experiments/17_target_feasibility_and_screening/outputs/
 experiments/18_khuzestan_cwc_presentation/outputs/
+
+experiments/19_prior_constrained_inversion/outputs/
+experiments/19_prior_constrained_inversion/figures/
