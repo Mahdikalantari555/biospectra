@@ -82,3 +82,24 @@ bare-soil/wet-soil inflation. CCC now slightly exceeds SL2P (+0.030);
 whether that is overshoot needs ground data. No field accuracy claimed.
 Next: pixel-level final model on all dates, EcoFi LAI priors, TRY,
 locked ground validation when available.
+
+## Pixel-level run on all 96 dates (2026-12-27)
+Final model run per pixel (`src/pixel_run_96.py`, resume-capable) on all 96
+unique Sentinel-2 dates: 26,829,178 valid in-farm pixels, 0 failed dates,
+~31 min wall, Python 3.12.3 (s2-data venv; numpy 2.5.5, scipy 1.18.1,
+pandas 3.1.2, rasterio 1.5.2). Outputs outside Git:
+`~/workspace/RS/Thesis/data/pixel-run-96/` (per-date npz with CWC/CCC/LAI,
+neighbour spread, spectral distance, abstention flag; farm×date CSV;
+validation summary). Abstention v2 thresholds unchanged from farm level
+(dist>0.11841 or sd_cwc>0.18345).
+Validation (`src/pixel_validate_maps.py`, 48,252 shared farm×dates):
+pixel-aggregated CWC 0.440 vs farm-mean-spectrum 0.441 vs SL2P 0.563 kg/m²
+(bias +0.123); CCC 0.692 vs SL2P 0.668 g/m²; farm Spearman vs SL2P
+0.968/0.987, regional Pearson 0.979; pixel vs farm-mean mean |ΔCWC| 0.015,
+Spearman 0.999; bare-farm anchor 0.035 vs SL2P 0.341. Stable per year
+(bias +0.116 in 2020, +0.130 in 2021). Pixel abstention 29.0% overall and
+80.1% on dust day 2020-09-02 — higher than farm level (18.5%) because the
+thresholds were calibrated on farm means and pixel spread grows at peak
+season (43% on 2020-08-28); pixel-level threshold recalibration is the
+honest next step before map delivery. Persian maps fig4–fig6 in figures/.
+No field accuracy claimed; SL2P is not ground truth.
