@@ -60,7 +60,9 @@ export function srf(band: string): Float64Array {
   if (out) return out;
   out = new Float64Array(2101);
   let total = 0;
-  for (const seg of RAW_SEGMENTS[band] ?? []) {
+  const segments = RAW_SEGMENTS[band];
+  if (!segments) throw new Error(`Unknown Sentinel-2 band: ${band}`);
+  for (const seg of segments) {
     const vals = b64ToF64(seg.b64);
     for (let i = 0; i < vals.length; i++) { out[seg.start + i] = vals[i]; total += vals[i]; }
   }

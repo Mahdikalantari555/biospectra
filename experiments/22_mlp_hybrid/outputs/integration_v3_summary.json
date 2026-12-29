@@ -1,0 +1,6 @@
+{
+ "runtime_s": 389.4,
+ "dust_frac": 0.0485,
+ "neg_f_trash_frac": 0.05218,
+ "note": "MLP retrained on Exp21 synthetic v3; synthetic+real protocol only; no field accuracy; SL2P comparison only."
+}

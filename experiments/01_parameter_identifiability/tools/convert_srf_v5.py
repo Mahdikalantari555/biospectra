@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 from pathlib import Path
 import math
 
@@ -54,9 +56,15 @@ def read_platform(workbook, platform: str):
     return by_wave
 
 
-def convert(workbook_path: Path, output_dir: Path):
+def convert(workbook_path: Path, output_dir: Path, version: str = 'v5'):
+    if version not in ('v4', 'v5'):
+        raise ValueError(f'Unsupported SRF version label: {version!r}')
+    if version not in workbook_path.name.lower():
+        raise ValueError(
+            f'Workbook filename {workbook_path.name!r} does not contain the '
+            f'declared SRF version {version!r}; refusing to mislabel outputs')
     # Exclusive creation: never replace existing scientific inputs.
-    paths = [output_dir / f'srf_{p.lower()}_msi_v5.csv' for p in PLATFORMS]
+    paths = [output_dir / f'srf_{p.lower()}_msi_{version}.csv' for p in PLATFORMS]
     if any(p.exists() for p in paths):
         raise FileExistsError('Output already exists; use a new output directory')
     workbook = load_workbook(workbook_path, read_only=True, data_only=True)
@@ -73,15 +81,25 @@ def convert(workbook_path: Path, output_dir: Path):
                 for wave in range(400, 2501):
                     writer.writerow((band, wave, platforms[platform][wave][i]))
         print(f'{platform}: {path}')
+    provenance = {
+        'srf_version_label': version,
+        'workbook': str(workbook_path),
+        'workbook_sha256': hashlib.sha256(workbook_path.read_bytes()).hexdigest(),
+        'outputs': [path.name for path in paths],
+    }
+    (output_dir / 'provenance.json').write_text(
+        json.dumps(provenance, indent=2), encoding='utf-8')
     return paths
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workbook', type=Path, default=WORKBOOK)
+    parser.add_argument('--version', choices=('v4', 'v5'), default='v5',
+                        help='declared SRF version; must match workbook filename')
     parser.add_argument('--out-dir', type=Path, required=True)
     args = parser.parse_args()
-    convert(args.workbook, args.out_dir)
+    convert(args.workbook, args.out_dir, version=args.version)
 
 
 if __name__ == '__main__':

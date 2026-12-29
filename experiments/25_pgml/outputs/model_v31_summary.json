@@ -1,0 +1,176 @@
+{
+ "dataset": "experiments/25_pgml/outputs/lut_v31.npz",
+ "params": "experiments/25_pgml/outputs/lut_v31_parameters.csv",
+ "aux_dataset": "/home/hatch/workspace/RS/Thesis/biospectra/experiments/20_domain_gap_repair/outputs/lut_final_mix.npz",
+ "split": {
+  "train": 42000,
+  "val": 9000,
+  "test": 9000,
+  "seed": 20261227
+ },
+ "ladder_best": "w_aux1.0",
+ "best_cfg": {
+  "hidden": [
+   192,
+   96
+  ],
+  "alpha": 0.03,
+  "lr": 0.001,
+  "features": "idx",
+  "w_aux": 1.0,
+  "w_cons": 0.1,
+  "w_range": 0.1,
+  "aug": 0.5,
+  "transform": "std",
+  "w_auxdata": 0.0,
+  "blend": 0.25
+ },
+ "blend_scores": {
+  "0": 1.7775193731117782,
+  "0.25": 1.773817854907879,
+  "0.5": 1.7739580093056868,
+  "0.75": 1.7779384386628476,
+  "1.0": 1.7857328386133102
+ },
+ "test_clean": {
+  "pgml_ens": {
+   "cwc_rmse": 0.12614663841182971,
+   "ccc_rmse": 0.2637766792429627
+  },
+  "pgml_ens_single": {
+   "cwc_rmse": 0.12728145560032228,
+   "ccc_rmse": 0.2656718135901262
+  },
+  "exp22_style_ens": {
+   "cwc_rmse": 0.12559725449703646,
+   "ccc_rmse": 0.26236810362416096
+  },
+  "exp22_style_ens_single": {
+   "cwc_rmse": 0.1266353009666921,
+   "ccc_rmse": 0.2640091636563394
+  },
+  "lut_top40": {
+   "cwc_rmse": 0.13462826746260584,
+   "ccc_rmse": 0.27815866722019467
+  },
+  "extratrees": {
+   "cwc_rmse": 0.1350029241794448,
+   "ccc_rmse": 0.29266581556563626
+  },
+  "heuristic_v1": {
+   "cwc_rmse": 0.1414093197843201,
+   "ccc_rmse": 0.30297409863967306
+  }
+ },
+ "test_stress_mean": {
+  "exp22_style_ens": {
+   "cwc_rmse": 0.15594551745058063,
+   "ccc_rmse": 0.3233997365468673
+  },
+  "exp22_style_ens_single": {
+   "cwc_rmse": 0.15836542650786353,
+   "ccc_rmse": 0.3278748504555179
+  },
+  "extratrees": {
+   "cwc_rmse": 0.15554292074004614,
+   "ccc_rmse": 0.3483721074690834
+  },
+  "heuristic_v1": {
+   "cwc_rmse": 0.16495043272564808,
+   "ccc_rmse": 0.36429019701625487
+  },
+  "lut_top40": {
+   "cwc_rmse": 0.1560511685611706,
+   "ccc_rmse": 0.32548009761816293
+  },
+  "pgml_ens": {
+   "cwc_rmse": 0.151351030416415,
+   "ccc_rmse": 0.31248895133516086
+  },
+  "pgml_ens_single": {
+   "cwc_rmse": 0.15341431695761526,
+   "ccc_rmse": 0.3158289671914108
+  }
+ },
+ "members_pgml": [
+  {
+   "seed": 500,
+   "n_iter": 118,
+   "train_s": 50.9
+  },
+  {
+   "seed": 501,
+   "n_iter": 125,
+   "train_s": 53.9
+  },
+  {
+   "seed": 502,
+   "n_iter": 128,
+   "train_s": 55.5
+  },
+  {
+   "seed": 503,
+   "n_iter": 176,
+   "train_s": 71.1
+  },
+  {
+   "seed": 504,
+   "n_iter": 148,
+   "train_s": 61.6
+  },
+  {
+   "seed": 505,
+   "n_iter": 95,
+   "train_s": 42.2
+  },
+  {
+   "seed": 506,
+   "n_iter": 108,
+   "train_s": 38.7
+  },
+  {
+   "seed": 507,
+   "n_iter": 177,
+   "train_s": 40.5
+  }
+ ],
+ "members_baseline": [
+  {
+   "seed": 600,
+   "n_iter": 83,
+   "train_s": 28.8
+  },
+  {
+   "seed": 601,
+   "n_iter": 68,
+   "train_s": 24.2
+  },
+  {
+   "seed": 602,
+   "n_iter": 118,
+   "train_s": 38.3
+  },
+  {
+   "seed": 603,
+   "n_iter": 76,
+   "train_s": 26.5
+  },
+  {
+   "seed": 604,
+   "n_iter": 146,
+   "train_s": 36.0
+  },
+  {
+   "seed": 605,
+   "n_iter": 84,
+   "train_s": 23.3
+  }
+ ],
+ "runtime_s": 789.7,
+ "env": {
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ },
+ "note": "Synthetic locked test + real farm protocol only; no field accuracy; SL2P comparison-only."
+}

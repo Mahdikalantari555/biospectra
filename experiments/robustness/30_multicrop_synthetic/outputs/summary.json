@@ -1,0 +1,84 @@
+{
+ "runtime_s": 337.6,
+ "python": "3.12.3",
+ "versions": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ },
+ "n_train": {
+  "pgml_v32lite": 68850,
+  "pgml_v33_multi": 68850
+ },
+ "n_aug_budget": 17850,
+ "seeds": [
+  700,
+  701,
+  702,
+  703
+ ],
+ "clean_cwc": {
+  "lut_v31": 0.13437648584809914,
+  "pgml_v32lite": 0.12769199275785753,
+  "pgml_v33_multi": 0.12715830504762776
+ },
+ "proxy_cwc": {
+  "flooded_proxy": {
+   "lut_v31": 0.2720986725180854,
+   "pgml_v32lite": 0.203121408589855,
+   "pgml_v33_multi": 0.12639266506390717
+  },
+  "senescence_proxy": {
+   "lut_v31": 0.14112471566675835,
+   "pgml_v32lite": 0.11615808970507502,
+   "pgml_v33_multi": 0.1151184258770801
+  },
+  "wet_soil_proxy": {
+   "lut_v31": 0.34246575741586366,
+   "pgml_v32lite": 0.28813118931285997,
+   "pgml_v33_multi": 0.27482085629461805
+  }
+ },
+ "acceptance": {
+  "clean_within_2pct": true,
+  "flooded_better": true,
+  "rice_dist_drops": false,
+  "rice_uncertain_drops": false
+ },
+ "rice_like_20200828": {
+  "v32lite": {
+   "date": "20200828",
+   "group": "cluster4_rice_like_flooded_candidate",
+   "model": "pgml_v32lite",
+   "n": 725,
+   "cwc_med": 0.6359005488549399,
+   "ccc_med": 0.5999661363066493,
+   "lut_cwc_med": 0.6566653808694899,
+   "dist_med": 0.13979341861156622,
+   "dist_v31_med": 0.14942719939123839,
+   "sd_med": 0.2157681273780131,
+   "ens_sd_med": 0.03538558836441844,
+   "rmse_hat_med": 0.22442411564988254,
+   "flag_good": 0.05517241379310345,
+   "flag_caution": 0.19448275862068964,
+   "flag_uncertain": 0.7503448275862069
+  },
+  "v33_multi": {
+   "date": "20200828",
+   "group": "cluster4_rice_like_flooded_candidate",
+   "model": "pgml_v33_multi",
+   "n": 725,
+   "cwc_med": 0.5982993826773195,
+   "ccc_med": 0.5165586870114385,
+   "lut_cwc_med": 0.6442058969906254,
+   "dist_med": 0.14232075020734256,
+   "dist_v31_med": 0.14942719939123839,
+   "sd_med": 0.2297400045130219,
+   "ens_sd_med": 0.051881697553044434,
+   "rmse_hat_med": 0.22973471094333597,
+   "flag_good": 0.05379310344827586,
+   "flag_caution": 0.17379310344827587,
+   "flag_uncertain": 0.7724137931034483
+  }
+ },
+ "note": "proxies only, not PROSAIL physics or crop truth; candidate classes are phenology candidates without labels; values not quotable as rice/wheat CWC; no field claim; no masking"
+}

@@ -38,5 +38,8 @@ cd studio-app/backend
 - `prosail==2.0.5` is GPLv3 — see
   [`docs/prosail_engine_decision.md`](docs/prosail_engine_decision.md) before
   distributing.
-- The built-in Sentinel-2 SRF is an **exploratory** Gaussian approximation;
-  import official SRFs for real retrievals.
+- The studio-app's built-in Sentinel-2 SRF is an **exploratory** Gaussian
+  approximation for demos/tests only. The experiments (06–09, 17–20) instead
+  convolve with the official ESA Sentinel-2 SRF v5 curves archived in
+  [`experiments/shared/sentinel2_srf_v5/`](experiments/shared/sentinel2_srf_v5/README.md)
+  (COPE-GSEG-EOPG-TN-15-0007 v5.0, with source hashes and validation).

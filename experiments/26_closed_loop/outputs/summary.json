@@ -1,0 +1,98 @@
+{
+ "env": {
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "torch": "absent",
+  "jax": "absent",
+  "note": "NumPy manual backprop; 4 CPUs shared with parallel streams"
+ },
+ "params": {
+  "encoder": 11403,
+  "surrogate": 19594
+ },
+ "surrogate": {
+  "train_s": 12.97531008720398,
+  "epochs": 35,
+  "n_train": 48000,
+  "epoch_s_med": 0.38822758197784424,
+  "hist": [
+   {
+    "epoch": 1,
+    "val_spec_rmse": 0.03084960083239294,
+    "epoch_s": 0.4360384941101074
+   },
+   {
+    "epoch": 10,
+    "val_spec_rmse": 0.027361234185513412,
+    "epoch_s": 0.33377718925476074
+   },
+   {
+    "epoch": 20,
+    "val_spec_rmse": 0.02704112797180735,
+    "epoch_s": 0.3899226188659668
+   },
+   {
+    "epoch": 30,
+    "val_spec_rmse": 0.027011118815499235,
+    "epoch_s": 0.3865325450897217
+   }
+  ],
+  "test": {
+   "spec_rmse": 0.026686946361607528,
+   "per_band_rmse": [
+    0.023,
+    0.0232,
+    0.0247,
+    0.0246,
+    0.0253,
+    0.0268,
+    0.0267,
+    0.0268,
+    0.0301,
+    0.0337
+   ]
+  }
+ },
+ "timing": {
+  "constraint_only": {
+   "train_s": 7.889243125915527,
+   "epoch_s_med": 0.2762216329574585,
+   "epochs": 30,
+   "n_train": 30000
+  },
+  "closed_synth": {
+   "train_s": 21.67614245414734,
+   "epoch_s_med": 0.6960123777389526,
+   "epochs": 30,
+   "n_train": 30000
+  },
+  "closed_real": {
+   "train_s": 72.80423307418823,
+   "epoch_s_med": 2.405289888381958,
+   "epochs": 30,
+   "n_train": 30000
+  },
+  "closed_noprior": {
+   "train_s": 49.389240026474,
+   "epoch_s_med": 1.6953483819961548,
+   "epochs": 30,
+   "n_train": 30000
+  }
+ },
+ "inference": {
+  "n": 100000,
+  "encoder_s": 0.3870549201965332,
+  "encoder_surrogate_s": 0.8107211589813232,
+  "encoder_26p8M_min": 1.7288453102111816,
+  "full_26p8M_min": 3.621221176783244
+ },
+ "extrapolation": {
+  "note": "linear in n_train x epochs at measured epoch time; shared-CPU caveat",
+  "surrogate_full_60k_50ep_min": 0.2703189601500829,
+  "closed_real_full_48k_min": 1.9414462153116863
+ },
+ "peak_rss_mb": 553.03125,
+ "total_s": 181.94997572898865,
+ "note": "Prototype subset 30k synthetic; synthetic accuracy only; real comparison-only."
+}

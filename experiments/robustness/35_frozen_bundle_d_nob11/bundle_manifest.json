@@ -1,0 +1,191 @@
+{
+ "bundle": {
+  "file": "pgml_d_nob11_bundle.npz",
+  "sha256": "0d589e547d804e55dd3f73f211e578bd5276a27efda070686f51b786dceed7b3",
+  "bytes": 9000236,
+  "format": "numpy .npz (uncompressed) + this manifest; loader verifies sha256 and refuses mismatch"
+ },
+ "locked_version": {
+  "arm": "D_full_physical_dropout_aug",
+  "flag_variant": "nob11_rhat",
+  "rule": "Exp34 predeclared lock + flag rules (FINDING.md Exp34)",
+  "wave": "7 (2026-12-29 07:05 Asia/Tehran)"
+ },
+ "config": {
+  "bands": [
+   "B2",
+   "B3",
+   "B4",
+   "B5",
+   "B6",
+   "B7",
+   "B8",
+   "B8A",
+   "B11",
+   "B12"
+  ],
+  "n_members": 4,
+  "member_seeds": [
+   700,
+   701,
+   702,
+   703
+  ],
+  "hidden": [
+   192,
+   96
+  ],
+  "features": "idx (guarded spectra + 8 guarded indices)",
+  "blend": 0.25,
+  "transform": "std",
+  "guard_max_repairs": 3,
+  "lut": {
+   "reference": "arm D own-training set, 71825 rows",
+   "transform": "shape x/mean(x)",
+   "k": 40,
+   "weighting": "inverse distance",
+   "y_ref_columns": [
+    "Cw",
+    "Cab",
+    "CWC",
+    "CCC",
+    "LAI"
+   ]
+  },
+  "flag_thresholds_rhat_kg_m2": [
+   0.12,
+   0.18
+  ],
+  "flag_labels": [
+   "good",
+   "caution",
+   "uncertain"
+  ],
+  "masking": "none: every input row returns a prediction"
+ },
+ "members": [
+  {
+   "seed": 700,
+   "train_secs": 70.1,
+   "n_iter": 212
+  },
+  {
+   "seed": 701,
+   "train_secs": 66.3,
+   "n_iter": 192
+  },
+  {
+   "seed": 702,
+   "train_secs": 68.8,
+   "n_iter": 209
+  },
+  {
+   "seed": 703,
+   "train_secs": 62.7,
+   "n_iter": 180
+  }
+ ],
+ "uncertainty": {
+  "cwc": {
+   "coef": [
+    0.591782,
+    0.0,
+    2.874215,
+    0.042117,
+    0.767873,
+    0.0,
+    0.004737
+   ],
+   "alpha": 1.25,
+   "beta": 0.2,
+   "gamma": 0.0,
+   "delta": 0.0,
+   "eps_drop": 0.0,
+   "cap": 10.0,
+   "use_b11": false,
+   "variant": "nob11_rhat",
+   "source": "experiments/34_full_physical_dropout_dose/outputs/flag_ab.csv (coef stored rounded to 6 decimals there)"
+  },
+  "ccc": {
+   "coef": [
+    0.6432278384778701,
+    0.0,
+    2.3077473098394226,
+    0.0,
+    0.0,
+    0.000604222312366981,
+    0.0006545251264634471,
+    0.006154425745902925
+   ],
+   "alpha": 1.0,
+   "beta": 0.35,
+   "gamma": 1.0,
+   "delta": 2.0,
+   "eps_drop": 0.0,
+   "cap": 10.0,
+   "use_b11": true,
+   "calib_coverage_eq_scen": 0.8999305555555556,
+   "calib_width_med_eq_scen": 0.7263567095407732,
+   "calib_coverage_min_scen": 0.7655,
+   "variant": "base_cap10_b11",
+   "source": "experiments/34_full_physical_dropout_dose/outputs/summary.json arms D uncertainty.ccc (flag A/B refit only the CWC layer)"
+  }
+ },
+ "split": {
+  "train": 51000,
+  "test": 5000,
+  "calibration": 4000,
+  "seed_split": 20261227,
+  "seed_edge": 20261229
+ },
+ "sources": [
+  {
+   "path": "experiments/34_full_physical_dropout_dose/outputs/cache/member_cache.pkl",
+   "sha256": "097822aa8b5787d278d4d5a8b0a3023186c398ed45a3862c4a81d7fa4297d41f",
+   "bytes": 735228
+  },
+  {
+   "path": "experiments/34_full_physical_dropout_dose/outputs/flag_ab.csv",
+   "sha256": "9bf7e3d3f8ed07602cfebba09c038150c1b7cf9170357c099a1a9242c016b913",
+   "bytes": 10864
+  },
+  {
+   "path": "experiments/34_full_physical_dropout_dose/outputs/summary.json",
+   "sha256": "68a4b396b5f62df0ce8c4d4fb3b507f16673c608511b7d9996c9ed0037262a15",
+   "bytes": 70918
+  },
+  {
+   "path": "experiments/25_pgml/outputs/lut_v31.npz",
+   "sha256": "3271af9d87cc019fc4fd5b5a3be3c3dfda6c18464eb6056b49b34fe9fc7d3c57",
+   "bytes": 6753681
+  },
+  {
+   "path": "experiments/25_pgml/outputs/lut_v31_parameters.csv",
+   "sha256": "9c53c78e9b000be660c6f78742977631d20d626b9a8e4f5f4a39b37a100112fb",
+   "bytes": 23392148
+  },
+  {
+   "path": "experiments/35_frozen_bundle_d_nob11/src/inference.py",
+   "sha256": "44338a64f217a737cb012243e08a29187de9e2d2cf6ecc8ea2ef10e921d3878d",
+   "bytes": 10237
+  }
+ ],
+ "env": {
+  "python": "3.12.3",
+  "executable": "/home/hatch/workspace/RS/Thesis/data/priors-env/bin/python",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scipy": "1.18.1",
+  "sklearn": "1.10.0",
+  "geo": "unavailable (~/micromamba/envs absent), as Exp33/34"
+ },
+ "load_command": "from inference import load_bundle; model = load_bundle('outputs/bundle'); out = model.predict(x)  # x (n,10) B2,B3,B4,B5,B6,B7,B8,B8A,B11,B12 reflectance",
+ "honest_gaps": [
+  "No field-accuracy claim; synthetic + phenology-candidate evidence only; SL2P not used and is not truth.",
+  "Physical wet-proxy coverage 0.758 (Exp34, base flag).",
+  "No robustness claim against whole-spectrum darkening (report-only nonphysical bound D 0.509 kg/m2, cov 0.471).",
+  "Rice-like candidate median shifted 0.604 (C) -> 0.719 (D); value not quotable as rice CWC.",
+  "Winter-cereal candidate Aug uncertain 0.22% under nob11 cannot be distinguished from under-flagging without real labels; base flag (3.2%) is the conservative alternative."
+ ],
+ "created": "2026-12-29 (wave 7)"
+}

@@ -1,0 +1,49 @@
+{
+ "runtime_s": 946.4,
+ "clean_cwc": {
+  "lut": 0.13437648584809914,
+  "mlp_exp22": 0.12452134042404035,
+  "pgml_v31": 0.12527771521395073,
+  "pgml_v32lite": 0.12769199275785753
+ },
+ "edge_mean_cwc": {
+  "lut": 0.17893107055726318,
+  "mlp_exp22": 0.7003147169511521,
+  "pgml_v31": 4.262785368422402,
+  "pgml_v32lite": 0.1504072674756278
+ },
+ "edge_worst_cwc": {
+  "lut": 0.4966799055503547,
+  "mlp_exp22": 11.061079041813976,
+  "pgml_v31": 85.94350759230545,
+  "pgml_v32lite": 0.3800653136864096
+ },
+ "ranked_failures_pgml": {
+  "noise_spikes": 85.944,
+  "saturated_wet_soil": 0.609,
+  "band_dropout_b11": 0.447,
+  "thin_cloud": 0.26,
+  "senescence_brown": 0.235,
+  "very_high_lai": 0.201,
+  "water_edge_mix": 0.174,
+  "geometry_extreme": 0.169,
+  "band_dropout_b5": 0.169,
+  "prior_shift_high_cw": 0.158,
+  "extreme_dust": 0.155,
+  "prior_shift_high_cab": 0.148,
+  "cloud_shadow": 0.135,
+  "harvest_residue": 0.131,
+  "srf_s2a_s2b_shift": 0.128,
+  "salinity_bright_soil": 0.112,
+  "phenology_senescence": 0.112,
+  "road_edge_mix": 0.101,
+  "phenology_emergence": 0.071,
+  "prior_shift_low_cw": 0.037,
+  "very_low_lai": 0.024
+ },
+ "acceptance": {
+  "clean_within_2pct": true,
+  "edge_mean_better": true
+ },
+ "note": "synthetic edge proxies only; no field claim; no masking"
+}

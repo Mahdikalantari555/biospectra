@@ -55,5 +55,5 @@ console.log("\n=== E8 EWT inversion (n=" + results.e8.nTruth + ") ===");
 for (const p of results.e8.perParam) console.log(`  ${p.key.padEnd(14)} RMSE=${String(p.rmse.toPrecision(3)).padEnd(9)} R²=${p.r2.toFixed(3)} bias=${String(p.bias.toPrecision(2)).padEnd(9)} cov90=${p.coverage90Pct.toFixed(0)}% CIw=${p.meanCIWidth.toPrecision(3)}`);
 console.log("  mean ESS:", results.e8.ess);
 
-writeFileSync("/home/user/tools/data/results.json", JSON.stringify(results));
+writeFileSync(new URL("./data/results.json", import.meta.url), JSON.stringify(results));
 console.log("\nSaved tools/data/results.json (" + (JSON.stringify(results).length / 1024).toFixed(0) + " KB)");

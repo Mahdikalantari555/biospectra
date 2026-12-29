@@ -19,6 +19,10 @@ const cache = new Map<string, Float64Array>();
 
 /** Convolve a 2101-point 1nm spectrum into S2 band reflectances. */
 export function toS2Bands(R: Float64Array, bands: readonly string[] = S2_BANDS): Record<string, number> {
+  if (R.length !== 2101) throw new Error(`Spectrum must have 2101 points (400-2500 nm); got ${R.length}`);
+  for (let i = 0; i < R.length; i++) {
+    if (!Number.isFinite(R[i])) throw new Error(`Non-finite reflectance at ${400 + i} nm`);
+  }
   const out: Record<string, number> = {};
   for (const b of bands) {
     let w = cache.get(b);

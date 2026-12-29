@@ -1,0 +1,20 @@
+{
+ "runtime_s": 57.0,
+ "dates": [
+  "20200116",
+  "20200215",
+  "20200301",
+  "20200405",
+  "20200614",
+  "20200719",
+  "20200828",
+  "20201017",
+  "20201226"
+ ],
+ "shape": [
+  735,
+  733
+ ],
+ "farm_frac": 0.5600115080138467,
+ "note": "candidate phenology classes only, no crop labels; LUT v3.1 shape-distance; flag approx without MLP-LUT disagreement term"
+}

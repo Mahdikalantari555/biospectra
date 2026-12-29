@@ -103,3 +103,45 @@ thresholds were calibrated on farm means and pixel spread grows at peak
 season (43% on 2020-08-28); pixel-level threshold recalibration is the
 honest next step before map delivery. Persian maps fig4–fig6 in figures/.
 No field accuracy claimed; SL2P is not ground truth.
+
+## Calibrated pixel uncertainty, no masking (2026-12-27)
+
+Decision: no pixel is greyed/masked by default. Every valid pixel keeps its
+CWC/CCC value plus neighbour spread, spectral distance, a 90% interval from
+the weighted 40-neighbour distribution, a calibrated expected-RMSE estimate
+and a three-level flag (good / use with caution / uncertain). Masking is an
+output-side choice. Code: `src/pixel_uncertainty.py` (tests:
+`tests/test_pixel_uncertainty.py`, 3 passed), seed 20261227, Python 3.12.3
+(`data/priors-env`; numpy 2.5.5, scipy 1.18.1, pandas 3.1.2). Sample output
+only — season start 2020-03-01, peak 2020-08-28, dust 2020-09-02, autumn
+2020-10-17 — in `~/workspace/RS/Thesis/data/pixel-uncertainty-sample/`
+(per-date npz + summary + README). The full 96-date product is generated
+only when actually needed or prepared for upload. Sample values verified
+identical to the 96-date run (same pixels, max CWC diff 0.0).
+
+Calibration (synthetic only; no field accuracy claimed, SL2P not truth):
+5-fold cross-fitting of the 40k final LUT (clean RMSE 0.092 kg/m²) plus
+stress tests on a held-out fold (reflectance noise, per-band gain,
+blue-decaying haze, spectral tilt; pooled RMSE 0.126). Expected squared
+error model E[err²] = 0.869·sd² + 0.338·max(dist−0.05,0)² + 0.0006, fitted
+on clean+stress with equal total weight. Flag tiers are an explicit
+decision tolerance on expected RMSE: good ≤0.12, caution ≤0.18,
+uncertain >0.18 kg/m². Actual synthetic RMSE by class — clean:
+0.063 / 0.140 / 0.187; stress: 0.080 / 0.160 / 0.210 — i.e. the flag
+separates real error levels in both blocks, and distance alone is a weak
+error predictor under stress (its clean-tail coefficient would over-flag
+early season); spread is the dominant term, distance adds the OOD signal.
+Neighbour q05–q95 interval coverage: 92.7% clean, 78–91% under stress
+raw; widening by 0.4·max(dist−0.05,0) restores ~90% stress coverage
+(93.1% clean).
+
+Sample-date flag shares (good/caution/uncertain vs old greyed share):
+season start 96/3/1% (old 23% greyed), peak 30/43/28% (old 43%),
+dust 19/27/54% (old 81% — now graded, values retained), autumn
+48/45/7% (old 17%). Median 90% interval width: 0.10 / 0.54 / 0.69 /
+0.43 kg/m². Peak-season uncertainty is intrinsic ill-posedness (median
+sd 0.163), not a threshold artefact; the honest reading is that roughly
+a quarter of peak pixels carry expected RMSE above 0.18 kg/m² in
+simulation. Figures: `figures/fig7-fa-uncertainty-calibration.png`,
+`figures/fig8-fa-uncertainty-maps.png` (CWC, flag, spread, distance,
+interval width; nothing greyed).

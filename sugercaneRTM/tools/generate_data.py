@@ -18,14 +18,23 @@ All arrays encoded as base64 Float32 (little-endian) for compact embedding.
 """
 import base64
 import hashlib
+import importlib.util
 import json
+import os
+from pathlib import Path
 import struct
 import sys
 
 import numpy as np
 
-PKG = "/usr/local/lib/python3.13/site-packages/prosail"
-OUT = "/home/user/src/data"
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.find_spec("prosail")
+if _spec is None or not _spec.submodule_search_locations:
+    raise SystemExit("prosail package not found; install prosail==2.0.5 in this environment")
+PKG = Path(list(_spec.submodule_search_locations)[0])
+OUT = Path(os.environ.get("SUGARCANE_RTM_DATA_OUT", ROOT / "src" / "data"))
+SRF_WORKBOOK = Path(os.environ.get("SUGARCANE_RTM_SRF_WORKBOOK",
+                                   ROOT / "tools" / "data" / "s2_srf_v4.xlsx"))
 
 WV = np.arange(400, 2501, 1.0)          # 2101 points, matches prosail
 WV5 = np.arange(400, 2501, 5.0)         # 421 points for fixture curves
@@ -92,7 +101,7 @@ print(f"   soilSpectra.ts: {len(ts)/1024:.0f} KB")
 # ----------------------------------------------------------------------------
 print("[3/4] Sentinel-2A SRF (ESA COPE-GSEG-EOPG-TN-15-0007 v4.0) ...")
 import openpyxl
-wb = openpyxl.load_workbook("/home/user/tools/data/s2_srf_v4.xlsx", read_only=True, data_only=True)
+wb = openpyxl.load_workbook(SRF_WORKBOOK, read_only=True, data_only=True)
 ws = wb["Spectral Responses (S2A)"]
 rows = list(ws.iter_rows(values_only=True))
 header = [str(c) for c in rows[0]]
@@ -163,7 +172,9 @@ export function srf(band: string): Float64Array {
   if (out) return out;
   out = new Float64Array(2101);
   let total = 0;
-  for (const seg of RAW_SEGMENTS[band] ?? []) {
+  const segments = RAW_SEGMENTS[band];
+  if (!segments) throw new Error(`Unknown Sentinel-2 band: ${band}`);
+  for (const seg of segments) {
     const vals = b64ToF64(seg.b64);
     for (let i = 0; i < vals.length; i++) { out[seg.start + i] = vals[i]; total += vals[i]; }
   }
@@ -179,7 +190,6 @@ print(f"   sentinel2Srf.ts: {len(ts)/1024:.0f} KB")
 # 4. Validation fixtures from the prosail reference implementation
 # ----------------------------------------------------------------------------
 print("[4/4] Validation fixtures (prosail v2.0.5 reference) ...")
-sys.path.insert(0, "/usr/local/lib/python3.13/site-packages")
 import prosail
 
 leaf_cases = [

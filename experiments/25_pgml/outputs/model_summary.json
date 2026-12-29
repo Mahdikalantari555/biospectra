@@ -1,0 +1,176 @@
+{
+ "dataset": "/home/hatch/workspace/RS/Thesis/biospectra/experiments/21_synthetic_v3/outputs/lut_v3.npz",
+ "params": "/home/hatch/workspace/RS/Thesis/biospectra/experiments/21_synthetic_v3/outputs/lut_v3_parameters.csv",
+ "aux_dataset": "/home/hatch/workspace/RS/Thesis/biospectra/experiments/20_domain_gap_repair/outputs/lut_final_mix.npz",
+ "split": {
+  "train": 35000,
+  "val": 7500,
+  "test": 7500,
+  "seed": 20261227
+ },
+ "ladder_best": "lr0.0015",
+ "best_cfg": {
+  "hidden": [
+   192,
+   96
+  ],
+  "alpha": 0.03,
+  "lr": 0.0015,
+  "features": "idx",
+  "w_aux": 0.3,
+  "w_cons": 0.1,
+  "w_range": 0.1,
+  "aug": 0.5,
+  "transform": "std",
+  "w_auxdata": 0.0,
+  "blend": 0.25
+ },
+ "blend_scores": {
+  "0": 1.9541577353051731,
+  "0.25": 1.9524774450060474,
+  "0.5": 1.956811809759289,
+  "0.75": 1.9671191361068479,
+  "1.0": 1.9833036523821337
+ },
+ "test_clean": {
+  "pgml_ens": {
+   "cwc_rmse": 0.14209425528198183,
+   "ccc_rmse": 0.2891672816187865
+  },
+  "pgml_ens_single": {
+   "cwc_rmse": 0.1433295168007941,
+   "ccc_rmse": 0.2919238370613008
+  },
+  "exp22_style_ens": {
+   "cwc_rmse": 0.14033483555477513,
+   "ccc_rmse": 0.2891988803582996
+  },
+  "exp22_style_ens_single": {
+   "cwc_rmse": 0.14331534096092985,
+   "ccc_rmse": 0.29422273479677696
+  },
+  "lut_top40": {
+   "cwc_rmse": 0.1610145168265527,
+   "ccc_rmse": 0.310235557177669
+  },
+  "extratrees": {
+   "cwc_rmse": 0.15465190017312175,
+   "ccc_rmse": 0.32893242064371525
+  },
+  "heuristic_v1": {
+   "cwc_rmse": 0.17579396553403323,
+   "ccc_rmse": 0.3329666206846493
+  }
+ },
+ "test_stress_mean": {
+  "exp22_style_ens": {
+   "cwc_rmse": 0.17769222183109157,
+   "ccc_rmse": 0.3614689823927883
+  },
+  "exp22_style_ens_single": {
+   "cwc_rmse": 0.18105300410045086,
+   "ccc_rmse": 0.36853839276078476
+  },
+  "extratrees": {
+   "cwc_rmse": 0.1814066118287972,
+   "ccc_rmse": 0.39403020854457094
+  },
+  "heuristic_v1": {
+   "cwc_rmse": 0.2018816417126295,
+   "ccc_rmse": 0.41199507889828396
+  },
+  "lut_top40": {
+   "cwc_rmse": 0.19036405520754038,
+   "ccc_rmse": 0.367750842180053
+  },
+  "pgml_ens": {
+   "cwc_rmse": 0.1737203237684772,
+   "ccc_rmse": 0.3504300259699454
+  },
+  "pgml_ens_single": {
+   "cwc_rmse": 0.17462935451573985,
+   "ccc_rmse": 0.3526079925922647
+  }
+ },
+ "members_pgml": [
+  {
+   "seed": 500,
+   "n_iter": 97,
+   "train_s": 41.7
+  },
+  {
+   "seed": 501,
+   "n_iter": 75,
+   "train_s": 34.5
+  },
+  {
+   "seed": 502,
+   "n_iter": 58,
+   "train_s": 28.2
+  },
+  {
+   "seed": 503,
+   "n_iter": 111,
+   "train_s": 60.4
+  },
+  {
+   "seed": 504,
+   "n_iter": 51,
+   "train_s": 35.7
+  },
+  {
+   "seed": 505,
+   "n_iter": 151,
+   "train_s": 126.5
+  },
+  {
+   "seed": 506,
+   "n_iter": 144,
+   "train_s": 109.3
+  },
+  {
+   "seed": 507,
+   "n_iter": 60,
+   "train_s": 72.4
+  }
+ ],
+ "members_baseline": [
+  {
+   "seed": 600,
+   "n_iter": 56,
+   "train_s": 71.6
+  },
+  {
+   "seed": 601,
+   "n_iter": 98,
+   "train_s": 99.4
+  },
+  {
+   "seed": 602,
+   "n_iter": 98,
+   "train_s": 73.7
+  },
+  {
+   "seed": 603,
+   "n_iter": 160,
+   "train_s": 101.9
+  },
+  {
+   "seed": 604,
+   "n_iter": 111,
+   "train_s": 79.0
+  },
+  {
+   "seed": 605,
+   "n_iter": 72,
+   "train_s": 40.2
+  }
+ ],
+ "runtime_s": 1331.9,
+ "env": {
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ },
+ "note": "Synthetic locked test + real farm protocol only; no field accuracy; SL2P comparison-only."
+}

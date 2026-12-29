@@ -1,0 +1,268 @@
+{
+ "runtime_s": 24.0,
+ "bundle": {
+  "file": "pgml_d_nob11_bundle.npz",
+  "sha256": "0d589e547d804e55dd3f73f211e578bd5276a27efda070686f51b786dceed7b3",
+  "bytes": 9000236,
+  "format": "numpy .npz (uncompressed) + this manifest; loader verifies sha256 and refuses mismatch"
+ },
+ "locked_version": {
+  "arm": "D_full_physical_dropout_aug",
+  "flag_variant": "nob11_rhat",
+  "rule": "Exp34 predeclared lock + flag rules (FINDING.md Exp34)",
+  "wave": "7 (2026-12-29 07:05 Asia/Tehran)"
+ },
+ "env": {
+  "python": "3.12.3",
+  "executable": "/home/hatch/workspace/RS/Thesis/data/priors-env/bin/python",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scipy": "1.18.1",
+  "sklearn": "1.10.0",
+  "geo": "unavailable (~/micromamba/envs absent), as Exp33/34"
+ },
+ "separate_process_check": {
+  "max_cwc_diff": 0.0,
+  "max_ccc_diff": 0.0,
+  "flag_equal": true,
+  "n": 128
+ },
+ "reproduction": {
+  "clean_cwc_rmse": {
+   "bundle": 0.12743936071802434,
+   "exp34": 0.12743936071802434,
+   "abs_diff": 0.0
+  },
+  "clean_ccc_rmse": {
+   "bundle": 0.26751895011646254,
+   "exp34": 0.26751895011646254,
+   "abs_diff": 0.0
+  },
+  "pooled_cov90": {
+   "bundle": 0.9007555555555555,
+   "exp34_nob11": 0.9007555555555555,
+   "abs_diff": 0.0
+  },
+  "b11_cov90": {
+   "bundle": 0.8152,
+   "exp34_nob11": 0.8152,
+   "abs_diff": 0.0
+  },
+  "b11_cwc_rmse": {
+   "bundle": 0.23271171294698909,
+   "exp34": 0.23271171294698909,
+   "abs_diff": 0.0
+  },
+  "physical_wet_cov90": {
+   "bundle": 0.819,
+   "exp34_nob11": 0.819,
+   "abs_diff": 0.0
+  },
+  "physical_wet_cwc_rmse": {
+   "bundle": 0.17936022483894384,
+   "exp34": 0.17936022483894384,
+   "abs_diff": 0.0
+  },
+  "clean_cov90": {
+   "bundle": 0.9336,
+   "exp34_nob11": 0.9336,
+   "abs_diff": 0.0
+  },
+  "wet_proxy_cov90_bundle_nob11": 0.7482,
+  "wet_proxy_cov90_exp34_base": 0.758,
+  "old_nonphysical": {
+   "cwc_rmse_bundle": 0.5088724474100506,
+   "cov90_bundle_nob11": 0.4644,
+   "cwc_rmse_exp34": 0.5088724474100506,
+   "cov90_exp34_base": 0.471
+  }
+ },
+ "acceptance": {
+  "separate_process_max_diff_le_1e12": true,
+  "clean_rmse_diff_le_1e6": true,
+  "pooled_cov_diff_le_0p001": true,
+  "b11_cov_diff_le_0p001": true,
+  "physical_wet_cov_diff_le_0p001": true,
+  "clean_cov_diff_le_0p001": true,
+  "real_uncertain_share_diffs_le_0p002": true,
+  "real_median_diffs_le_1e6": true,
+  "smoke_no_nan_no_mask": true
+ },
+ "acceptance_pass": 9,
+ "acceptance_total": 9,
+ "smoke": {
+  "dates": [
+   "20200301",
+   "20200405",
+   "20200828",
+   "20201017"
+  ],
+  "blocks_per_date": 21462,
+  "note": "sample dates only; full 96-date product NOT produced; all blocks predicted, none masked",
+  "uncertain_share_diffs_vs_exp34_nob11": {
+   "farms_20200301": {
+    "bundle": 0.013057671381936888,
+    "exp34_nob11": 0.013057671381936888,
+    "abs_diff": 0.0
+   },
+   "bare_20200301": {
+    "bundle": 0.0003257328990228013,
+    "exp34_nob11": 0.0003257328990228013,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200301": {
+    "bundle": 0.0,
+    "exp34_nob11": 0.0,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200301": {
+    "bundle": 0.13852813852813853,
+    "exp34_nob11": 0.13852813852813853,
+    "abs_diff": 0.0
+   },
+   "farms_20200405": {
+    "bundle": 0.03554588320638375,
+    "exp34_nob11": 0.03554588320638375,
+    "abs_diff": 0.0
+   },
+   "bare_20200405": {
+    "bundle": 0.0013029315960912053,
+    "exp34_nob11": 0.0013029315960912053,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200405": {
+    "bundle": 0.0,
+    "exp34_nob11": 0.0,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200405": {
+    "bundle": 0.05411255411255411,
+    "exp34_nob11": 0.05411255411255411,
+    "abs_diff": 0.0
+   },
+   "farms_20200828": {
+    "bundle": 0.48618063112078347,
+    "exp34_nob11": 0.48618063112078347,
+    "abs_diff": 0.0
+   },
+   "bare_20200828": {
+    "bundle": 0.0026058631921824105,
+    "exp34_nob11": 0.0026058631921824105,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200828": {
+    "bundle": 0.6731034482758621,
+    "exp34_nob11": 0.6731034482758621,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200828": {
+    "bundle": 0.0021645021645021645,
+    "exp34_nob11": 0.0021645021645021645,
+    "abs_diff": 0.0
+   },
+   "farms_20201017": {
+    "bundle": 0.2140007254261879,
+    "exp34_nob11": 0.2140007254261879,
+    "abs_diff": 0.0
+   },
+   "bare_20201017": {
+    "bundle": 0.0071661237785016286,
+    "exp34_nob11": 0.0071661237785016286,
+    "abs_diff": 0.0
+   },
+   "rice_like_20201017": {
+    "bundle": 0.2482758620689655,
+    "exp34_nob11": 0.2482758620689655,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20201017": {
+    "bundle": 0.006493506493506494,
+    "exp34_nob11": 0.006493506493506494,
+    "abs_diff": 0.0
+   }
+  },
+  "cwc_median_diffs_vs_exp34": {
+   "farms_20200301": {
+    "bundle": 0.018329792033624375,
+    "exp34": 0.018329792033624375,
+    "abs_diff": 0.0
+   },
+   "bare_20200301": {
+    "bundle": 0.01692038144173829,
+    "exp34": 0.01692038144173829,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200301": {
+    "bundle": 0.02910444142278642,
+    "exp34": 0.02910444142278642,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200301": {
+    "bundle": 0.41395266780884177,
+    "exp34": 0.41395266780884177,
+    "abs_diff": 0.0
+   },
+   "farms_20200405": {
+    "bundle": 0.055529815089094506,
+    "exp34": 0.055529815089094506,
+    "abs_diff": 0.0
+   },
+   "bare_20200405": {
+    "bundle": 0.023701220779591456,
+    "exp34": 0.023701220779591456,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200405": {
+    "bundle": 0.027779554576272826,
+    "exp34": 0.027779554576272826,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200405": {
+    "bundle": 0.24984380706999887,
+    "exp34": 0.24984380706999887,
+    "abs_diff": 0.0
+   },
+   "farms_20200828": {
+    "bundle": 0.8402879454942024,
+    "exp34": 0.8402879454942024,
+    "abs_diff": 0.0
+   },
+   "bare_20200828": {
+    "bundle": 0.021146801843381226,
+    "exp34": 0.021146801843381226,
+    "abs_diff": 0.0
+   },
+   "rice_like_20200828": {
+    "bundle": 0.718880249008705,
+    "exp34": 0.718880249008705,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20200828": {
+    "bundle": 0.04933600978249614,
+    "exp34": 0.04933600978249614,
+    "abs_diff": 0.0
+   },
+   "farms_20201017": {
+    "bundle": 0.6461862922460001,
+    "exp34": 0.6461862922460001,
+    "abs_diff": 0.0
+   },
+   "bare_20201017": {
+    "bundle": 0.02167388625255889,
+    "exp34": 0.02167388625255889,
+    "abs_diff": 0.0
+   },
+   "rice_like_20201017": {
+    "bundle": 0.6059168411781962,
+    "exp34": 0.6059168411781962,
+    "abs_diff": 0.0
+   },
+   "winter_cereal_20201017": {
+    "bundle": 0.016976305503165624,
+    "exp34": 0.016976305503165624,
+    "abs_diff": 0.0
+   }
+  }
+ },
+ "note": "frozen bundle verification only; no retraining/refit; synthetic + phenology-candidate evidence; no field claim; candidate values not quotable as crop CWC; no masking"
+}

@@ -75,3 +75,6 @@ experiments/18_khuzestan_cwc_presentation/outputs/
 
 experiments/19_prior_constrained_inversion/outputs/
 experiments/19_prior_constrained_inversion/figures/
+
+# Regenerable ensemble member caches (wave 2+)
+experiments/*/outputs/member_cache.pkl

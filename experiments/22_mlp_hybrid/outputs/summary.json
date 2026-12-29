@@ -1,0 +1,72 @@
+{
+ "seed": 20261227,
+ "best_cfg": {
+  "hidden": "(192, 96)",
+  "alpha": "0.03",
+  "lr": "0.001"
+ },
+ "train_info": {
+  "mlp_old": {
+   "n_iter": 60,
+   "train_s": 111.8
+  },
+  "extratrees": {
+   "train_s": 39.4
+  },
+  "mlp_spectra_ens": {
+   "n_seeds": 6,
+   "train_s_total": 144.6,
+   "n_iter": [
+    139,
+    169,
+    73,
+    100,
+    100,
+    135
+   ]
+  },
+  "mlp_hybrid_ens": {
+   "n_seeds": 8,
+   "train_s_total": 183.9,
+   "n_iter": [
+    127,
+    159,
+    145,
+    127,
+    112,
+    157,
+    123,
+    136
+   ]
+  }
+ },
+ "calib": {
+  "cwc": {
+   "a": 4.9229156078278455,
+   "b": 0.004656387924286746,
+   "k90": 1.5813534063561687,
+   "val_coverage": 0.9
+  },
+  "ccc": {
+   "a": 3.544308898635848,
+   "b": 0.050526586018231096,
+   "k90": 1.606438600999185,
+   "val_coverage": 0.9
+  },
+  "lai": {
+   "a": 3.855961027916905,
+   "b": 0.2524955949727546,
+   "k90": 1.6623864628509557,
+   "val_coverage": 0.9
+  }
+ },
+ "env": {
+  "python": "3.12.3",
+  "sklearn": "1.10.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pandas": "3.1.2"
+ },
+ "runtime_s": 1193.8,
+ "note": "Synthetic + real-protocol comparison only; no field accuracy; SL2P not truth."
+}
