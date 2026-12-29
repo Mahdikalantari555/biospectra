@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.argv[1], str(Path(__file__).with_name('srf_probe.ts')),
                     '--bundle', '--platform=node', '--format=esm', f'--outfile={bundle}'], check=True)
     actual = json.loads(subprocess.check_output(['node', str(bundle)], text=True))
-wb = load_workbook(root / 'sugercaneRTM/tools/data/s2_srf_v4.xlsx', read_only=True, data_only=True)
+wb = load_workbook(root / 'sugarcaneRTM/tools/data/s2_srf_v4.xlsx', read_only=True, data_only=True)
 rows = iter(wb['Spectral Responses (S2A)'].iter_rows(values_only=True))
 header = next(rows)
 ix = header.index('SR_WL')

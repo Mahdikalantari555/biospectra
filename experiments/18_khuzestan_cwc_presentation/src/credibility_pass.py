@@ -87,7 +87,7 @@ S2_BAND_TO_XML_ID = {
 def inspect_all_srf_sheets(srf_dir: Path = DEFAULT_SRF_DIR) -> dict:
     """Inspect all sheets in official ESA SRF v5 workbook (+ v4 workbook) and CSVs."""
     xlsx_v5 = srf_dir / "source" / "sentinel-2-spectral-response-functions-v5.xlsx"
-    xlsx_v4 = REPO_ROOT / "sugercaneRTM" / "tools" / "data" / "s2_srf_v4.xlsx"
+    xlsx_v4 = REPO_ROOT / "sugarcaneRTM" / "tools" / "data" / "s2_srf_v4.xlsx"
 
     def _sheets(path: Path) -> list[str]:
         if not path.exists():

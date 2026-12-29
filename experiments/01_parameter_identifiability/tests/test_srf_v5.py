@@ -47,7 +47,7 @@ def test_workbook_conversion_and_band_integration(tmp_path):
 
 
 def test_converter_refuses_version_mislabel(tmp_path):
-    v4 = ROOT / 'sugercaneRTM' / 'tools' / 'data' / 's2_srf_v4.xlsx'
+    v4 = ROOT / 'sugarcaneRTM' / 'tools' / 'data' / 's2_srf_v4.xlsx'
     if not v4.is_file():
         pytest.skip('v4 workbook not present')
     with pytest.raises(ValueError, match='mislabel'):

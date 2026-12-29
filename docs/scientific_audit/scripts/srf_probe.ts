@@ -1,5 +1,5 @@
 // Probe the actual SugarcaneRTM observation operator on three analytic spectra.
-import { toS2Bands, S2_BANDS } from '../../../sugercaneRTM/src/model/sentinel2';
+import { toS2Bands, S2_BANDS } from '../../../sugarcaneRTM/src/model/sentinel2';
 const wavelengths = Array.from({ length: 2101 }, (_, i) => i + 400);
 const spectra = {
   constant: wavelengths.map(() => 0.37),

@@ -80,7 +80,7 @@ See [04_srf_followup.md](04_srf_followup.md) for v5 conversion and package versi
 
 ```bash
 python experiments/01_parameter_identifiability/tools/convert_srf_v5.py --out-dir /tmp/biospectra-srf-v5
-python experiments/01_parameter_identifiability/tools/convert_srf_v5.py --workbook sugercaneRTM/tools/data/s2_srf_v4.xlsx --out-dir /tmp/biospectra-srf-v4
+python experiments/01_parameter_identifiability/tools/convert_srf_v5.py --workbook sugarcaneRTM/tools/data/s2_srf_v4.xlsx --out-dir /tmp/biospectra-srf-v4
 python docs/scientific_audit/scripts/experiment_physics.py --v4-dir /tmp/biospectra-srf-v4 --v5-dir /tmp/biospectra-srf-v5 --samples 48 --seed 9813 --out /tmp/physics.json
 python docs/scientific_audit/scripts/experiment_transfer.py --srf /tmp/biospectra-srf-v5/srf_s2a_msi_v5.csv --per-regime 20 --seed 21597 --out /tmp/transfer.json
 python docs/scientific_audit/scripts/singular_covariance.py

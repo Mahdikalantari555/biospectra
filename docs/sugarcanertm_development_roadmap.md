@@ -1,8 +1,8 @@
 # SugarcaneRTM — Development Roadmap and Research Protocol
 
 **Baseline commit:** `247e364b0d6a56e4e165c8d48b8ef45ae0636d83`  
-**Application root:** `sugercaneRTM/` (retain this spelling until a deliberate migration)  
-**Status:** research prototype; forward-model core has reference tests; no independent local field validation.
+**Application root:** `sugarcaneRTM/` (renamed from the misspelled `sugercaneRTM/` on 2026-12-29; all references updated)  
+**Status:** FUTURE WORK — not under active development. Owner decision 2026-12-29: sugarcaneRTM is to be done in the future; it is currently too ambitious for him and must not be developed now. Research prototype; forward-model core has reference tests; no independent local field validation.
 
 > This document is an implementation and research plan, not a claim that the proposed work has already been completed. Synthetic experiments establish internal consistency and controlled behaviour only. They do not establish retrieval accuracy for Khuzestan sugarcane.
 
