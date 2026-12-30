@@ -1,0 +1,64 @@
+{
+ "seed": 20261229,
+ "runtime_s": 22.2,
+ "n_farms": 490,
+ "n_dates": 746,
+ "phase_share": {
+  "bare": 0.239,
+  "establishment": 0.185,
+  "active": 0.088,
+  "peak": 0.425,
+  "senescence": 0.063
+ },
+ "cycles_total": 5435,
+ "cycles_complete": 4857,
+ "cycle_length_median_d": 384.0,
+ "cycle_length_iqr": [
+  343.0,
+  576.0
+ ],
+ "harvest_month_counts": {
+  "1.0": 824,
+  "2.0": 1024,
+  "3.0": 376,
+  "4.0": 168,
+  "5.0": 20,
+  "6.0": 3,
+  "8.0": 14,
+  "9.0": 25,
+  "10.0": 161,
+  "11.0": 1131,
+  "12.0": 1111
+ },
+ "cycles_per_farm_median": 10.0,
+ "thr_ungated": 0.8172926692477386,
+ "thr_phase": {
+  "bare": 1.6520856089062725,
+  "establishment": 1.3951250847926961,
+  "active": 0.762266158441119,
+  "peak": 0.7565797876261282,
+  "senescence": 2.7287911809562333
+ },
+ "auc_ungated": 0.8965005619822185,
+ "auc_gated": 0.9171702237825824,
+ "detect1_ungated": 0.5625,
+ "detect1_gated": 0.57375,
+ "auc_by_phase": {
+  "active": {
+   "n": 123,
+   "auc_ungated": 0.8632246433561176
+  },
+  "peak": {
+   "n": 647,
+   "auc_ungated": 0.9139167487517392
+  },
+  "senescence": {
+   "n": 26,
+   "auc_ungated": 0.8095775460381746
+  }
+ },
+ "fa_winter_spring_ungated": 0.23387597181853725,
+ "fa_winter_spring_gated": 0.05751363735549407,
+ "fa_summer_ungated": 0.03948253994354297,
+ "fa_summer_gated": 0.023541502477932335
+}

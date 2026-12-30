@@ -1,0 +1,8 @@
+cluster,candidate,area_ha,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12
+0,bare_bright_candidate,3070.0,rest,rest,rest,rest,rest,rest,rest,rest,rest,rest,rest,rest
+1,perennial_or_sugarcane_like_candidate,603.0,decline,decline,rest,rest,rest,rising,peak,peak,peak,peak,decline,decline
+2,summer_crop_candidate,1733.0,rest,rest,rest,rest,rest,rest,rest,rest,rest,rest,rest,rising
+3,perennial_or_sugarcane_like_candidate,401.0,rising,peak,peak,decline,decline,rest,rest,rest,peak,peak,decline,rest
+4,rice_like_flooded_summer_candidate,725.0,rest,rest,rest,rest,rest,rest,rest,rest,peak,peak,decline,decline
+5,winter_cereal_like_candidate,462.0,rising,peak,peak,decline,decline,decline,rest,rest,rest,rest,rest,rising
+6,perennial_or_sugarcane_like_candidate,518.0,rest,rest,rest,rest,rest,rest,rest,rising,peak,peak,decline,decline

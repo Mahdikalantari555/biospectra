@@ -1,0 +1,33 @@
+{
+ "seed": 20261229,
+ "runtime_s": 10.9,
+ "n_rows": 330952,
+ "agreement_exp38": {
+  "v1": 0.7419818600816085,
+  "v1_heldout_farms": 0.7409350539454199,
+  "v1_heldout_years": 0.7651896178273798,
+  "v2": 0.7151948244148925,
+  "v2_heldout_farms": 0.7123334038502221,
+  "v2_heldout_years": 0.7212452733213407,
+  "v3": 0.6945812807881774,
+  "v3_heldout_farms": 0.6914745081447007,
+  "v3_heldout_years": 0.6976394140754066
+ },
+ "harvest_timing": {
+  "cycles": 4977,
+  "matched_90d_share": 0.8286116134217401,
+  "median_err_d": -41.0,
+  "mae_d": 42.67580019398642
+ },
+ "winter_spring_alert": {
+  "ungated": 0.23328281297362838,
+  "exp38_gate": 0.09984843892088512,
+  "index_gate": 0.031464080024249774
+ },
+ "state_share_v3": {
+  "peak": 0.372,
+  "rest": 0.368,
+  "rising": 0.152,
+  "decline": 0.107
+ }
+}

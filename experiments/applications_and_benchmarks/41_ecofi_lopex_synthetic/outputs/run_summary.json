@@ -1,0 +1,9 @@
+{
+ "runtime_s": 2049.5,
+ "seed": 20261229,
+ "env": {
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "interpreter": "/home/hatch/workspace/RS/Thesis/data/priors-env/bin/python"
+ }
+}

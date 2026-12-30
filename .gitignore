@@ -78,3 +78,15 @@ experiments/19_prior_constrained_inversion/figures/
 
 # Regenerable ensemble member caches (wave 2+)
 experiments/*/outputs/member_cache.pkl
+
+# Applications/benchmarks group (36-41): regenerable bulk outputs stay out
+experiments/applications_and_benchmarks/*/outputs/*.npz
+experiments/applications_and_benchmarks/*/outputs/*.pkl
+experiments/applications_and_benchmarks/*/outputs/farm_series_landsat.csv
+experiments/applications_and_benchmarks/*/outputs/farm_phase_index.csv
+experiments/applications_and_benchmarks/*/outputs/phase_sample.csv
+experiments/applications_and_benchmarks/*/outputs/lut_v4_parameters.csv
+experiments/applications_and_benchmarks/*/outputs/leaf_prior_pool.csv
+experiments/applications_and_benchmarks/*/outputs/real_landsat_sample.csv
+experiments/applications_and_benchmarks/*/outputs/run.log
+data/srf/landsat/*.xlsx

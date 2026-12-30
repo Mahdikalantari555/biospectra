@@ -1,0 +1,117 @@
+{
+ "seed": 20261229,
+ "runtime_s": 150.4,
+ "n_rows": 330952,
+ "n_dates": 746,
+ "date_range": [
+  "20130404",
+  "20261215"
+ ],
+ "flag_coef": [
+  0.51330264198847,
+  0.0,
+  0.08723971576333607,
+  0.0
+ ],
+ "flag_synth_cover90": 0.92,
+ "flag_shares": {
+  "good": 0.4658,
+  "uncertain": 0.2977,
+  "caution": 0.2366
+ },
+ "ranking": [
+  {
+   "method": "combined_temporal",
+   "auc": 0.8965,
+   "detect_obs1": 0.5625,
+   "detect_obs2": 0.355,
+   "thr95": 0.8173
+  },
+  {
+   "method": "cwc_temporal",
+   "auc": 0.8736,
+   "detect_obs1": 0.5162,
+   "detect_obs2": 0.4012,
+   "thr95": 1.0014
+  },
+  {
+   "method": "lst_temporal",
+   "auc": 0.771,
+   "detect_obs1": 0.075,
+   "detect_obs2": 0.055,
+   "thr95": 1.5754
+  },
+  {
+   "method": "lst_pop",
+   "auc": 0.7648,
+   "detect_obs1": 0.0012,
+   "detect_obs2": 0.0,
+   "thr95": 6.2261
+  },
+  {
+   "method": "cwsi_like",
+   "auc": 0.7646,
+   "detect_obs1": 0.0012,
+   "detect_obs2": 0.0,
+   "thr95": 6.1978
+  },
+  {
+   "method": "combined",
+   "auc": 0.7551,
+   "detect_obs1": 0.0012,
+   "detect_obs2": 0.0,
+   "thr95": 3.8795
+  },
+  {
+   "method": "zscore_ti",
+   "auc": 0.7001,
+   "detect_obs1": 0.0,
+   "detect_obs2": 0.0025,
+   "thr95": 7.4659
+  },
+  {
+   "method": "ndvi_dev",
+   "auc": 0.6829,
+   "detect_obs1": 0.0,
+   "detect_obs2": 0.0012,
+   "thr95": 4.353
+  },
+  {
+   "method": "ndwi_dev",
+   "auc": 0.6814,
+   "detect_obs1": 0.0,
+   "detect_obs2": 0.0012,
+   "thr95": 4.3367
+  },
+  {
+   "method": "isolation_ti",
+   "auc": 0.6798,
+   "detect_obs1": 0.0062,
+   "detect_obs2": 0.005,
+   "thr95": 0.5258
+  },
+  {
+   "method": "evi_dev",
+   "auc": 0.627,
+   "detect_obs1": 0.0,
+   "detect_obs2": 0.0012,
+   "thr95": 3.7247
+  },
+  {
+   "method": "cwc_drop_unc",
+   "auc": 0.5616,
+   "detect_obs1": 0.0,
+   "detect_obs2": 0.0,
+   "thr95": 1.762
+  },
+  {
+   "method": "causal_ti",
+   "auc": 0.4083,
+   "detect_obs1": 0.0425,
+   "detect_obs2": 0.0325,
+   "thr95": 4.26
+  }
+ ],
+ "reuse": "thesis_implementation detection/methods.py: robust_zscore, isolation_forest_scores, causal_temporal_deviation_scores",
+ "note": "Injection validation on real series; output=visit priority, not cause."
+}
