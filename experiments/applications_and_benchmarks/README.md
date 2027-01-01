@@ -1,4 +1,4 @@
-# Applications and benchmarks (Experiments 36–41)
+# Applications and benchmarks (Experiments 36–41, 44)
 
 Grouped 2026-12-30 so `experiments/` stays uncluttered, like
 `experiments/robustness/` (27–35). These run after the frozen PGML
@@ -20,3 +20,4 @@ Large regenerable outputs (farm series, LUTs, caches, bundles) stay
 outside git; code, findings, small summaries and tests are tracked.
 No ground-accuracy claim anywhere in this group; SL2P is not ground
 truth.
+- `44_regime_conformal_uncertainty` — Mondrian conformal recalibration of the frozen uncertainty layer; cell coverage fixed, scenario gaps remain, not adopted.
