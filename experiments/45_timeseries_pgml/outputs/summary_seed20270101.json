@@ -1,0 +1,146 @@
+{
+ "q_per_sqrt_day": 0.16,
+ "phase_stats": {
+  "0": [
+   0.02652154462697267,
+   0.08
+  ],
+  "1": [
+   0.34141092327639955,
+   0.336030147397033
+  ],
+  "2": [
+   0.6223586542808502,
+   0.37154704373845876
+  ],
+  "3": [
+   0.37662624711529624,
+   0.34209192082902534
+  ]
+ },
+ "global_prior": [
+  0.37578574937175413,
+  0.37857700053573445
+ ],
+ "coverage_scale": 0.7576828378480023,
+ "n_farm": 240,
+ "n_dates": 96,
+ "dust_date": "2020-09-02",
+ "synthetic": {
+  "single": {
+   "cwc_rmse_test": 0.116932414287546,
+   "cwc_rmse_clean_test": 0.1148899865349775,
+   "cwc_rmse_dust_test": 0.14519617012631172,
+   "ccc_rmse_test": 0.3024958006630888,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3392565023951205,
+   "cwc_gain_pct_vs_single": 0.0,
+   "coverage90_test": 0.9467881944444444
+  },
+  "smoother": {
+   "cwc_rmse_test": 0.10519224649945286,
+   "cwc_rmse_clean_test": 0.10412526185985183,
+   "cwc_rmse_dust_test": 0.12066514138913953,
+   "ccc_rmse_test": 0.2718378672217997,
+   "coverage90_test": 0.8909722222222223,
+   "cwc_rmse_vs_unscaled_truth_test": 0.33248201899842794,
+   "cwc_gain_pct_vs_single": 10.040131181438833
+  },
+  "context": {
+   "cwc_rmse_test": 0.1372004968789267,
+   "cwc_rmse_clean_test": 0.13566568661298223,
+   "cwc_rmse_dust_test": 0.15930182943988802,
+   "ccc_rmse_test": 0.34202535696801917,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3469017011666561,
+   "cwc_gain_pct_vs_single": -17.333160112079682
+  },
+  "phase_prior": {
+   "cwc_rmse_test": 0.10788089943498956,
+   "cwc_rmse_clean_test": 0.10700385269565406,
+   "cwc_rmse_dust_test": 0.12077772720087598,
+   "ccc_rmse_test": 0.25089362707189,
+   "coverage90_test": 0.8886284722222222,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3632413882628427,
+   "cwc_gain_pct_vs_single": 7.740809002966493
+  },
+  "global_prior": {
+   "cwc_rmse_test": 0.10935940361413461,
+   "cwc_rmse_clean_test": 0.10837857572724878,
+   "cwc_rmse_dust_test": 0.12369798762666369,
+   "ccc_rmse_test": 0.3024958006630888,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3697711625093767,
+   "cwc_gain_pct_vs_single": 6.476399824251262
+  },
+  "phase_plus_smoother": {
+   "cwc_rmse_test": 0.11071505773456018,
+   "cwc_rmse_clean_test": 0.10976102517567782,
+   "cwc_rmse_dust_test": 0.12469610734395133,
+   "ccc_rmse_test": 0.3024958006630888,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3611108079629,
+   "cwc_gain_pct_vs_single": 5.3170513846544285
+  }
+ },
+ "real": {
+  "n_farms_complete": 287,
+  "n_dates": 96,
+  "jitter_median_per10d": {
+   "single": 0.07672633746919466,
+   "smoother": 0.05550329366402206,
+   "context": 0.03485359711390511,
+   "phase_prior": 0.06702104236856421,
+   "phase_plus_smoother": 0.05073647752839886
+  },
+  "roughness_median": {
+   "single": 0.11242331632249286,
+   "smoother": 0.07252750335421154,
+   "context": 0.026183462568472315,
+   "phase_prior": 0.09437945818607524,
+   "phase_plus_smoother": 0.06584416817595773
+  },
+  "n_large_drops": 1135,
+  "step_amplitude_retained": {
+   "smoother": 0.8568145311137838,
+   "context": 0.5568326234206201,
+   "phase_prior": 0.8358841327356062,
+   "phase_plus_smoother": 0.7581290829085399
+  },
+  "flag_share": {
+   "0": 0.4358727715788124,
+   "1": 0.31289812320978155,
+   "2": 0.2512291052114061
+  },
+  "rank_stability_median": 0.9252143314396619,
+  "rank_stability_smoother_median": 0.9617237437359388,
+  "dust_jump_single": -0.08171459856581786,
+  "dust_jump_smoother": -0.07458382398185515,
+  "dust_jump_phase_prior": -0.08762829067367905,
+  "dust_jump_phase_plus_smoother": -0.07028348712502619
+ },
+ "detection_delay_days_median": {
+  "single": 0.0,
+  "smoother": 0.0,
+  "context": 0.0,
+  "phase_prior": 0.0,
+  "phase_plus_smoother": 0.0
+ },
+ "detection_rate": {
+  "single": 1.0,
+  "smoother": 1.0,
+  "context": 0.9772727272727273,
+  "phase_prior": 1.0,
+  "phase_plus_smoother": 1.0
+ },
+ "n_stress_test": 44,
+ "flag_auc_corrupt_test": 0.5158446390326087,
+ "flag_auc_rhat_test": 0.6468126949826077,
+ "criterion": {
+  "gain_pct": 10.040131181438833,
+  "gain_ok": true,
+  "coverage": 0.8909722222222223,
+  "coverage_ok": true,
+  "delay_ok": true,
+  "jitter_ok": true,
+  "step_ok": true
+ },
+ "positive": true,
+ "runtime_s": 89.7
+}

@@ -1,0 +1,146 @@
+{
+ "q_per_sqrt_day": 0.16,
+ "phase_stats": {
+  "0": [
+   0.025815194461407814,
+   0.08
+  ],
+  "1": [
+   0.32520541152157284,
+   0.3586530853463208
+  ],
+  "2": [
+   0.641343507816933,
+   0.4117398927148864
+  ],
+  "3": [
+   0.3870789484334935,
+   0.357298935420333
+  ]
+ },
+ "global_prior": [
+  0.370092620301676,
+  0.4082286586292079
+ ],
+ "coverage_scale": 0.7536482159942102,
+ "n_farm": 240,
+ "n_dates": 96,
+ "dust_date": "2020-09-02",
+ "synthetic": {
+  "single": {
+   "cwc_rmse_test": 0.11756855944004119,
+   "cwc_rmse_clean_test": 0.11582382374136398,
+   "cwc_rmse_dust_test": 0.1428140998195144,
+   "ccc_rmse_test": 0.2867344471268759,
+   "cwc_rmse_vs_unscaled_truth_test": 0.37043552345895014,
+   "cwc_gain_pct_vs_single": 0.0,
+   "coverage90_test": 0.95234375
+  },
+  "smoother": {
+   "cwc_rmse_test": 0.10799647311660353,
+   "cwc_rmse_clean_test": 0.10729632521624417,
+   "cwc_rmse_dust_test": 0.11872893853539913,
+   "ccc_rmse_test": 0.2569273442424459,
+   "coverage90_test": 0.8947916666666667,
+   "cwc_rmse_vs_unscaled_truth_test": 0.36439057380878764,
+   "cwc_gain_pct_vs_single": 8.141705885508726
+  },
+  "context": {
+   "cwc_rmse_test": 0.14380412749816124,
+   "cwc_rmse_clean_test": 0.14296750528328417,
+   "cwc_rmse_dust_test": 0.15669273626991176,
+   "ccc_rmse_test": 0.32223034658375715,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3809717234986394,
+   "cwc_gain_pct_vs_single": -22.315122497949748
+  },
+  "phase_prior": {
+   "cwc_rmse_test": 0.11411005786068314,
+   "cwc_rmse_clean_test": 0.11341219699303334,
+   "cwc_rmse_dust_test": 0.12483689379651038,
+   "ccc_rmse_test": 0.2376291932739127,
+   "coverage90_test": 0.8974826388888889,
+   "cwc_rmse_vs_unscaled_truth_test": 0.4003720690928821,
+   "cwc_gain_pct_vs_single": 2.941689169136968
+  },
+  "global_prior": {
+   "cwc_rmse_test": 0.1171184891118543,
+   "cwc_rmse_clean_test": 0.11662079487712697,
+   "cwc_rmse_dust_test": 0.12487854206209639,
+   "ccc_rmse_test": 0.2867344471268759,
+   "cwc_rmse_vs_unscaled_truth_test": 0.4067388456935209,
+   "cwc_gain_pct_vs_single": 0.38281521040191246
+  },
+  "phase_plus_smoother": {
+   "cwc_rmse_test": 0.11933571607227912,
+   "cwc_rmse_clean_test": 0.11846189941084075,
+   "cwc_rmse_dust_test": 0.13264751007264372,
+   "ccc_rmse_test": 0.2867344471268759,
+   "cwc_rmse_vs_unscaled_truth_test": 0.3986530028946481,
+   "cwc_gain_pct_vs_single": -1.503086063701552
+  }
+ },
+ "real": {
+  "n_farms_complete": 287,
+  "n_dates": 96,
+  "jitter_median_per10d": {
+   "single": 0.07672633746919466,
+   "smoother": 0.05550329366402206,
+   "context": 0.03485359711390511,
+   "phase_prior": 0.06702104236856421,
+   "phase_plus_smoother": 0.05073647752839886
+  },
+  "roughness_median": {
+   "single": 0.11242331632249286,
+   "smoother": 0.07252750335421154,
+   "context": 0.026183462568472315,
+   "phase_prior": 0.09437945818607524,
+   "phase_plus_smoother": 0.06584416817595773
+  },
+  "n_large_drops": 1135,
+  "step_amplitude_retained": {
+   "smoother": 0.8568145311137838,
+   "context": 0.5568326234206201,
+   "phase_prior": 0.8358841327356062,
+   "phase_plus_smoother": 0.7581290829085399
+  },
+  "flag_share": {
+   "0": 0.4358727715788124,
+   "1": 0.31289812320978155,
+   "2": 0.2512291052114061
+  },
+  "rank_stability_median": 0.9252143314396619,
+  "rank_stability_smoother_median": 0.9617237437359388,
+  "dust_jump_single": -0.08171459856581786,
+  "dust_jump_smoother": -0.07458382398185515,
+  "dust_jump_phase_prior": -0.08762829067367905,
+  "dust_jump_phase_plus_smoother": -0.07028348712502619
+ },
+ "detection_delay_days_median": {
+  "single": 0.0,
+  "smoother": 0.0,
+  "context": 0.0,
+  "phase_prior": 0.0,
+  "phase_plus_smoother": 0.0
+ },
+ "detection_rate": {
+  "single": 1.0,
+  "smoother": 1.0,
+  "context": 1.0,
+  "phase_prior": 1.0,
+  "phase_plus_smoother": 1.0
+ },
+ "n_stress_test": 50,
+ "flag_auc_corrupt_test": 0.5119946127879618,
+ "flag_auc_rhat_test": 0.633658607248209,
+ "criterion": {
+  "gain_pct": 8.141705885508726,
+  "gain_ok": true,
+  "coverage": 0.8947916666666667,
+  "coverage_ok": true,
+  "delay_ok": true,
+  "jitter_ok": true,
+  "step_ok": true
+ },
+ "positive": true,
+ "runtime_s": 53.7
+}
